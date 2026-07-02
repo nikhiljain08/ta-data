@@ -159,14 +159,17 @@ def decimal_amount(
 ) -> Decimal:
     """Parse a Tally amount — handles plain numbers, negative, and Dr/Cr suffix.
 
-    Tally examples: "50000", "-25000", "50000 Dr", "1800 Cr"
-    'Dr' (debit) flips sign to negative; 'Cr' is already positive.
+    Tally examples: "50000", "-25000", "50000 Dr", "1800 Cr", "(-)117.82"
+    '(-)' prefix (AllLedgerEntries) and 'Dr' suffix both mean negative (debit).
     """
     raw = text(elem, path)
     if not raw:
         return default
     parts = raw.split()
     numeric = parts[0].replace(",", "")
+    # TallyPrime AllLedgerEntries encodes negative amounts as "(-)value".
+    if numeric.startswith("(-)"):
+        numeric = "-" + numeric[3:]
     try:
         value = Decimal(numeric)
     except InvalidOperation:

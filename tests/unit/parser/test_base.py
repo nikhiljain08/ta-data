@@ -221,6 +221,14 @@ class TestDecimalAmount:
         elem = _elem("<X><AMT>N/A</AMT></X>")
         assert decimal_amount(elem, "AMT") == Decimal(0)
 
+    def test_tally_paren_minus_prefix_negative(self) -> None:
+        elem = _elem("<X><AMT>(-)117.82</AMT></X>")
+        assert decimal_amount(elem, "AMT") == Decimal("-117.82")
+
+    def test_tally_paren_minus_with_commas(self) -> None:
+        elem = _elem("<X><AMT>(-)1,234.56</AMT></X>")
+        assert decimal_amount(elem, "AMT") == Decimal("-1234.56")
+
 
 # ── quantity ──────────────────────────────────────────────────────────────────
 

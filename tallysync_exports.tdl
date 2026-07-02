@@ -783,11 +783,13 @@
 ;; STATICVARIABLES.  Python sends 19000101 – today so Tally returns every
 ;; voucher ever entered in the company.
 ;; Fetch is required for PartyLedgerName and Narration — without it TallyPrime
-;; returns empty strings for both, even though the data exists on disk.
+;; returns empty strings for both.  Sub-collection fields (AllLedgerEntries.*,
+;; AllInventoryEntries.*) must also be listed in Fetch, otherwise Tally only
+;; pre-loads the scalar fields and the Explode sub-parts return nothing.
 
 [Collection : TS_VOC_COLL]
     Type  : Voucher
-    Fetch : VoucherNumber, Date, VoucherTypeName, PartyLedgerName, Narration, IsInvoice, IsCancelled, IsOptional, GUID, AlterID
+    Fetch : VoucherNumber, Date, VoucherTypeName, PartyLedgerName, Narration, IsInvoice, IsCancelled, IsOptional, GUID, AlterID, AllLedgerEntries.LedgerName, AllLedgerEntries.Amount, AllLedgerEntries.IsDeemedPositive, AllInventoryEntries.StockItemName, AllInventoryEntries.Amount, AllInventoryEntries.IsDeemedPositive, AllInventoryEntries.ActualQty, AllInventoryEntries.Rate, AllInventoryEntries.GodownName
 
 ;; ── Ledger Entries sub-part ──────────────────────────────────────────────
 
@@ -1375,3 +1377,64 @@
 [Collection : TS_PC3_COLL]
     Type  : Company
     Fetch : Name, GSTIN
+
+;; ── P_V4: Voucher — extended Fetch including sub-collection field paths ──
+;; Tests whether listing AllLedgerEntries.* in Fetch restores sub-part output.
+;; Use a narrow date window (June 2025) to keep response size manageable.
+
+[Report : TS_PV4_REPORT]
+    Form : TS_PV4_FORM
+
+[Form : TS_PV4_FORM]
+    Parts   : TS_PV4_PART
+    XML Tag : "TS_PV4_LIST"
+
+[Part : TS_PV4_PART]
+    Lines    : TS_PV4_LINE
+    Repeat   : TS_PV4_LINE : TS_PV4_COLL
+    Scrolled : Vertical
+
+[Line : TS_PV4_LINE]
+    Fields  : TS_PV4_F0, TS_PV4_F1, TS_PV4_F2, TS_PV4_F3
+    Explode : TS_PV4_SP
+    XML Tag : "VOUCHER"
+
+[Field : TS_PV4_F0]
+    Set as  : $VoucherNumber
+    XML Tag : "VOUCHERNUMBER"
+
+[Field : TS_PV4_F1]
+    Set as  : $VoucherTypeName
+    XML Tag : "VOUCHERTYPENAME"
+
+[Field : TS_PV4_F2]
+    Set as  : $PartyLedgerName
+    XML Tag : "PARTYLEDGERNAME"
+
+[Field : TS_PV4_F3]
+    Set as  : $Narration
+    XML Tag : "NARRATION"
+
+[Part : TS_PV4_SP]
+    Lines  : TS_PV4_SL
+    Repeat : TS_PV4_SL : AllLedgerEntries
+
+[Line : TS_PV4_SL]
+    Fields  : TS_PV4_SF0, TS_PV4_SF1, TS_PV4_SF2
+    XML Tag : "ALLLEDGERENTRIES.LIST"
+
+[Field : TS_PV4_SF0]
+    Set as  : $LedgerName
+    XML Tag : "LEDGERNAME"
+
+[Field : TS_PV4_SF1]
+    Set as  : $$YesNo:$IsDeemedPositive
+    XML Tag : "ISDEEMEDPOSITIVE"
+
+[Field : TS_PV4_SF2]
+    Set as  : $Amount
+    XML Tag : "AMOUNT"
+
+[Collection : TS_PV4_COLL]
+    Type  : Voucher
+    Fetch : VoucherNumber, Date, VoucherTypeName, PartyLedgerName, Narration, GUID, AlterID, AllLedgerEntries.LedgerName, AllLedgerEntries.Amount, AllLedgerEntries.IsDeemedPositive
