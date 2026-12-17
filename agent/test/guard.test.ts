@@ -1,40 +1,64 @@
 import { describe, expect, it } from "vitest";
-import { ALLOWED_ELEMENTS, assertExportOnly, EXPORT_REQUEST_VALUE, WriteBlockedError } from "../src/tally/guard";
+import {
+  ALLOWED_ELEMENTS,
+  assertExportOnly,
+  EXPORT_REQUEST_VALUE,
+  PARENT_RULES,
+  WriteBlockedError,
+} from "../src/tally/guard";
+import { cases, round2Cases } from "./attack-cases";
 
 const OK = "<TALLYREQUEST>Export</TALLYREQUEST>";
-const env = (hdr: string, body = "<BODY/>") => `<ENVELOPE><HEADER><VERSION>1</VERSION>${hdr}</HEADER>${body}</ENVELOPE>`;
+const BODY0 = "<BODY><DESC/></BODY>";
+const env = (hdr: string, body = BODY0) => `<ENVELOPE><HEADER><VERSION>1</VERSION>${hdr}</HEADER>${body}</ENVELOPE>`;
 const valid = (type = "Data") => env(`${OK}<TYPE>${type}</TYPE><ID>Day Book</ID>`);
 const blocked = (x: unknown) => expect(() => assertExportOnly(x as string)).toThrow(WriteBlockedError);
+const inDesc = (inner: string, type = "Data") => env(`${OK}<TYPE>${type}</TYPE><ID>X</ID>`, `<BODY><DESC>${inner}</DESC></BODY>`);
+const sv = (inner: string) => inDesc(`<STATICVARIABLES>${inner}</STATICVARIABLES>`);
+const tdl = (inner: string) => inDesc(`<TDL><TDLMESSAGE>${inner}</TDLMESSAGE></TDL>`, "Collection");
+const coll = (inner: string, attrs = 'NAME="TSLedgers"') => tdl(`<COLLECTION ${attrs}>${inner}</COLLECTION>`);
 
-const collection = `<?xml version="1.0" encoding="utf-8"?><ENVELOPE><HEADER><VERSION>1</VERSION>${OK}<TYPE>Collection</TYPE><ID>X</ID></HEADER><BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>A &amp; B</SVCURRENTCOMPANY></STATICVARIABLES><TDL><TDLMESSAGE><COLLECTION NAME="X" ISMODIFY="No"><TYPE>Ledger</TYPE><FETCH>Name</FETCH><NATIVEMETHOD>Name</NATIVEMETHOD><FILTER>F</FILTER></COLLECTION><SYSTEM TYPE="Formulae" NAME="F">$Name != ""</SYSTEM></TDLMESSAGE></TDL></DESC></BODY></ENVELOPE>`;
+const minimalData = `<?xml version="1.0" encoding="utf-8"?>${inDesc(
+  `<STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>A &amp; B Co</SVCURRENTCOMPANY><SVFROMDATE>20240401</SVFROMDATE><SVTODATE>20250331</SVTODATE></STATICVARIABLES>`,
+)}`;
+const minimalCollection = env(
+  `${OK}<TYPE>Collection</TYPE><ID>TSLedgers</ID>`,
+  `<BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT></STATICVARIABLES><TDL><TDLMESSAGE><COLLECTION NAME="TSLedgers" ISMODIFY="No" ISINITIALIZE="Yes" ISOPTION="No" ISINTERNAL="No"><TYPE>Ledger</TYPE><FETCH>Name, Parent</FETCH><NATIVEMETHOD>Name</NATIVEMETHOD><FILTER>TSNotEmpty</FILTER></COLLECTION><SYSTEM TYPE="Formulae" NAME="TSNotEmpty">$Name &lt;&gt; ""</SYSTEM></TDLMESSAGE></TDL></DESC></BODY>`,
+);
 
-describe("assertExportOnly: accepts", () => {
-  it("valid envelopes", () => {
-    expect(assertExportOnly(valid("Data"))).toBeUndefined();
-    expect(() => assertExportOnly(valid("Collection"))).not.toThrow();
-    expect(() => assertExportOnly(valid("Object"))).not.toThrow();
+describe("accepts legitimate exports", () => {
+  it("minimal Data export (with declaration)", () => {
+    expect(assertExportOnly(minimalData)).toBeUndefined();
   });
-  it("inline collection with declaration", () => {
-    expect(() => assertExportOnly(collection)).not.toThrow();
+  it("minimal Collection export", () => {
+    expect(() => assertExportOnly(minimalCollection)).not.toThrow();
   });
-  it("exposes the single allowed value and element list", () => {
+  it("all three header types", () => {
+    for (const t of ["Data", "Collection", "Object"]) expect(() => assertExportOnly(valid(t))).not.toThrow();
+  });
+  it("declaration with UTF-8 casing", () => {
+    expect(() => assertExportOnly(`<?xml version="1.0" encoding="UTF-8"?>` + valid())).not.toThrow();
+  });
+  it("exposes constants", () => {
     expect(EXPORT_REQUEST_VALUE).toBe("Export");
     expect(ALLOWED_ELEMENTS).toContain("ENVELOPE");
+    expect(PARENT_RULES.COLLECTION).toEqual(["TDLMESSAGE"]);
+    expect([...ALLOWED_ELEMENTS].sort()).toEqual(Object.keys(PARENT_RULES).sort());
   });
 });
 
-describe("assertExportOnly: request value", () => {
+describe("request value", () => {
   it.each(["Import", "Import Data", "Create", "Alter", "Delete", "Cancel", "export", "EXPORT", "", " Export", "Export ", "Export\n"])(
     "rejects %j",
-    (v) => blocked(env(`<TALLYREQUEST>${v}</TALLYREQUEST><TYPE>Data</TYPE>`)),
+    (v) => blocked(env(`<TALLYREQUEST>${v}</TALLYREQUEST><TYPE>Data</TYPE><ID>X</ID>`)),
   );
   it("rejects missing / duplicate / misplaced request", () => {
     blocked("<ENVELOPE/>");
-    blocked(env("<TYPE>Data</TYPE>"));
-    blocked(env(`${OK}${OK}<TYPE>Data</TYPE>`));
-    blocked(env(`${OK}<TALLYREQUEST>Import</TALLYREQUEST><TYPE>Data</TYPE>`));
-    blocked(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><X>${OK}</X></BODY>`));
-    blocked(env(`${OK}<TYPE>Data</TYPE>`, `<BODY>${OK}</BODY>`));
+    blocked(env("<TYPE>Data</TYPE><ID>X</ID>"));
+    blocked(env(`${OK}${OK}<TYPE>Data</TYPE><ID>X</ID>`));
+    blocked(env(`${OK}<TALLYREQUEST>Import</TALLYREQUEST><TYPE>Data</TYPE><ID>X</ID>`));
+    blocked(env(`${OK}<TYPE>Data</TYPE><ID>X</ID>`, `<BODY><X>${OK}</X></BODY>`));
+    blocked(env(`${OK}<TYPE>Data</TYPE><ID>X</ID>`, `<BODY>${OK}</BODY>`));
   });
   it("rejects bad or missing TYPE", () => {
     blocked(valid("Function"));
@@ -43,43 +67,44 @@ describe("assertExportOnly: request value", () => {
     blocked(env(OK));
   });
   it("rejects tag disguises", () => {
-    blocked(env(`<tallyrequest>Export</tallyrequest><TYPE>Data</TYPE>`));
-    blocked(env(`<TALLYREQUEST a="1">Export</TALLYREQUEST><TYPE>Data</TYPE>`));
-    blocked(env(`<x:TALLYREQUEST>Export</x:TALLYREQUEST><TYPE>Data</TYPE>`));
-    blocked(env(`<TALLYREQUEST/><TYPE>Data</TYPE>`));
-    blocked(env(`<TALLYREQUEST><![CDATA[Export]]></TALLYREQUEST><TYPE>Data</TYPE>`));
-    blocked(env(`<TALLY&#82;EQUEST>Export</TALLY&#82;EQUEST><TYPE>Data</TYPE>`));
-    blocked(env(`<TALLYREQUEST>Expo&#114;t</TALLYREQUEST><TYPE>Data</TYPE>`));
+    for (const t of [
+      `<tallyrequest>Export</tallyrequest>`,
+      `<TALLYREQUEST a="1">Export</TALLYREQUEST>`,
+      `<x:TALLYREQUEST>Export</x:TALLYREQUEST>`,
+      `<TALLYREQUEST/>`,
+      `<TALLYREQUEST><![CDATA[Export]]></TALLYREQUEST>`,
+      `<TALLY&#82;EQUEST>Export</TALLY&#82;EQUEST>`,
+      `<TALLYREQUEST>Expo&#114;t</TALLYREQUEST>`,
+    ]) blocked(env(`${t}<TYPE>Data</TYPE><ID>X</ID>`));
   });
 });
 
-describe("assertExportOnly: decoys and XML features", () => {
-  const body = "<BODY><IMPORTDATA><REQUESTDATA><TALLYMESSAGE><VOUCHER ACTION=\"Create\"/></TALLYMESSAGE></REQUESTDATA></IMPORTDATA></BODY>";
-  it("comment decoy holding ]]>", () => blocked(`<!-- ]]> ${OK} -->` + env(`<TALLYREQUEST>Import</TALLYREQUEST><TYPE>Data</TYPE>`, body)));
-  it("cdata decoy holding -->", () => blocked(`<![CDATA[ --> ${OK} ]]><ENVELOPE/>`));
+describe("decoys and XML features", () => {
+  const body = '<BODY><IMPORTDATA><REQUESTDATA><TALLYMESSAGE><VOUCHER ACTION="Create"/></TALLYMESSAGE></REQUESTDATA></IMPORTDATA></BODY>';
+  it("comment decoy holding ]]>", () => blocked(`<!-- ]]> ${OK} -->` + env(`<TALLYREQUEST>Import</TALLYREQUEST><TYPE>Data</TYPE><ID>X</ID>`, body)));
+  it("cdata decoy", () => blocked(`<![CDATA[ --> ${OK} ]]><ENVELOPE/>`));
   it("PI decoy", () => blocked(`<?x ${OK}?>` + valid()));
-  it("any comment inside", () => blocked(env(`${OK}<TYPE>Data</TYPE><!-- hi -->`)));
-  it("any CDATA inside", () => blocked(env(`${OK}<TYPE>Data</TYPE><ID><![CDATA[x]]></ID>`)));
+  it("any comment / CDATA inside", () => {
+    blocked(env(`${OK}<TYPE>Data</TYPE><ID>X</ID><!-- hi -->`));
+    blocked(env(`${OK}<TYPE>Data</TYPE><ID><![CDATA[x]]></ID>`));
+  });
   it("DOCTYPE / entity expansion", () => {
-    blocked(`<!DOCTYPE ENVELOPE [<!ENTITY e "&#60;TALLY&#82;EQUEST&#62;Import&#60;/TALLY&#82;EQUEST&#62;">]>` + env(`${OK}<TYPE>Data</TYPE>&e;`));
+    blocked(`<!DOCTYPE ENVELOPE [<!ENTITY e "&#60;TALLY&#82;EQUEST&#62;Import&#60;/TALLY&#82;EQUEST&#62;">]>` + valid());
     blocked(`<!DOCTYPE ENVELOPE>` + valid());
   });
   it("odd declarations", () => {
     blocked(`<?xml version="1.0" encoding="UTF-7"?>` + valid());
     blocked(`<?xml version="1.0" encoding="utf-16"?>` + valid());
     blocked(`<?xml version="1.0" standalone="yes"?>` + valid());
-    expect(() => assertExportOnly(`<?xml version="1.0" encoding="UTF-8"?>` + valid())).not.toThrow();
   });
-  it("leading BOM / whitespace / text", () => {
+  it("leading BOM / whitespace / text, trailing content", () => {
     blocked("\uFEFF" + valid());
     blocked(" " + valid());
     blocked("x" + valid());
-  });
-  it("trailing content and multiple roots", () => {
     blocked(valid() + valid());
     blocked(valid() + "junk");
     blocked(valid() + "<!-- c -->");
-    blocked(valid() + env(`<TALLYREQUEST>Import</TALLYREQUEST><TYPE>Data</TYPE>`));
+    blocked(valid() + "\n");
   });
   it("malformed documents", () => {
     blocked("<ENVELOPE><HEADER>" + OK);
@@ -97,26 +122,102 @@ describe("assertExportOnly: decoys and XML features", () => {
   });
 });
 
-describe("assertExportOnly: write routes inside an Export envelope", () => {
+describe("shape and placement (round 2)", () => {
+  it("requires VERSION, TALLYREQUEST, TYPE, ID in order, once each", () => {
+    blocked(`<ENVELOPE><HEADER>${OK}<TYPE>Data</TYPE><ID>X</ID></HEADER>${BODY0}</ENVELOPE>`);
+    blocked(`<ENVELOPE><HEADER><VERSION>1</VERSION><TYPE>Data</TYPE>${OK}<ID>X</ID></HEADER>${BODY0}</ENVELOPE>`);
+    blocked(`<ENVELOPE><HEADER><VERSION>1</VERSION>${OK}<TYPE>Data</TYPE><TYPE>Data</TYPE><ID>X</ID></HEADER>${BODY0}</ENVELOPE>`);
+  });
+  it("HEADER children are text-only", () => {
+    blocked(`<ENVELOPE><HEADER><VERSION>1</VERSION>${OK}<TYPE>Data<ID/></TYPE><ID>X</ID></HEADER>${BODY0}</ENVELOPE>`);
+    blocked(`<ENVELOPE><HEADER><VERSION>1</VERSION>${OK}<TYPE>Data</TYPE><ID>a b<ID/></ID></HEADER>${BODY0}</ENVELOPE>`);
+  });
+  it("whitespace between elements is rejected", () => {
+    blocked(valid().replace("<HEADER>", "<HEADER> "));
+  });
+  it("ID charset", () => {
+    blocked(env(`${OK}<TYPE>Data</TYPE><ID>$$X</ID>`));
+    blocked(env(`${OK}<TYPE>Data</TYPE><ID>a &lt;b&gt;</ID>`));
+  });
+  it("BODY holds exactly one DESC", () => {
+    blocked(env(`${OK}<TYPE>Data</TYPE><ID>X</ID>`, "<BODY/>"));
+    blocked(env(`${OK}<TYPE>Data</TYPE><ID>X</ID>`, "<BODY><DESC/><DESC/></BODY>"));
+  });
+  it("TDL only for TYPE Collection", () => {
+    blocked(inDesc(`<TDL><TDLMESSAGE><COLLECTION NAME="TSX"><TYPE>Ledger</TYPE></COLLECTION></TDLMESSAGE></TDL>`, "Data"));
+    expect(() => assertExportOnly(coll("<TYPE>Ledger</TYPE>"))).not.toThrow();
+  });
+  it("misplaced element message names element and parent", () => {
+    expect(() => assertExportOnly(env(`${OK}<TYPE>Data</TYPE><ID>X</ID>`, "<BODY><TYPE>Data</TYPE></BODY>"))).toThrow(/TYPE.*BODY/);
+  });
+});
+
+describe("static variables (exact allow-list)", () => {
+  it.each(["SVIMPORT", "SVEXPORTLOCATION", "SVCURRENTDATE", "SVFOO"])("denies %s", (n) => blocked(sv(`<${n}>1</${n}>`)));
+  it("denies duplicates, children, bad values", () => {
+    blocked(sv("<SVFROMDATE>20240101</SVFROMDATE><SVFROMDATE>20240102</SVFROMDATE>"));
+    blocked(sv("<SVFROMDATE>2024<ID/>0101</SVFROMDATE>"));
+    blocked(sv("<SVFROMDATE>2024-01-01</SVFROMDATE>"));
+    blocked(sv("<SVEXPORTFORMAT>$$SysName:HTML</SVEXPORTFORMAT>"));
+    blocked(sv("<SVCURRENTCOMPANY></SVCURRENTCOMPANY>"));
+    blocked(sv("<SVCURRENTCOMPANY>a\u0001b</SVCURRENTCOMPANY>"));
+  });
+});
+
+describe("collections and expressions", () => {
   it.each([
-    "IMPORTDATA", "REQUESTDATA", "TALLYMESSAGE", "FUNCTION", "EXECUTE", "IMPORTX", "importdata", "Function",
-  ])("denies element %s", (n) => blocked(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><${n}/></BODY>`)));
-  it("denies import body with ACTION", () => {
-    blocked(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><IMPORTDATA><REQUESTDATA><TALLYMESSAGE><LEDGER NAME="x" ACTION="Delete"/></TALLYMESSAGE></REQUESTDATA></IMPORTDATA></BODY>`));
+    'NAME="Ledger"', 'NAME="TS"+x', 'NAME="TSLedgers" ISMODIFY="Yes"', 'NAME="TSL" ISINITIALIZE="Maybe"',
+    'NAME="TSL" ISOPTION="Yes"', 'NAME="TSL" ISINTERNAL="Yes"', 'NAME="TSL" FOO="1"', 'NAME="TSL" ACTION="x"',
+    '', `NAME="TS${"a".repeat(70)}"`, 'NAME="TS;x"',
+  ])("denies attributes %s", (a) => blocked(coll("<TYPE>Ledger</TYPE>", a)));
+  it("requires collection TYPE once", () => {
+    blocked(coll(""));
+    blocked(coll("<TYPE>Ledger</TYPE><TYPE>Voucher</TYPE>"));
   });
-  it("denies ACTION attribute any case, even on allowed elements", () => {
-    blocked(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><DESC ACTION="Delete"/></BODY>`));
-    blocked(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><DESC action="x"/></BODY>`));
+  it.each(["FORMAT", "KEYWORDS", "PARENT", "METHOD", "EXPLODEFLAG", "FILTERS", "COMPUTE", "BELONGSTO", "CHILDOF", "SORT"])(
+    "drops %s from inside COLLECTION",
+    (n) => blocked(coll(`<TYPE>Ledger</TYPE><${n}>x</${n}>`)),
+  );
+  it("SYSTEM only TYPE Formulae, TS name, text-only", () => {
+    const sys = (a: string, t = "$Name &lt;&gt; \"\"") => tdl(`<COLLECTION NAME="TSL"><TYPE>Ledger</TYPE></COLLECTION><SYSTEM ${a}>${t}</SYSTEM>`);
+    expect(() => assertExportOnly(sys('TYPE="Formulae" NAME="TSF"'))).not.toThrow();
+    blocked(sys('TYPE="Function" NAME="TSF"'));
+    blocked(sys('TYPE="UDF" NAME="TSF"'));
+    blocked(sys('NAME="TSF"'));
+    blocked(sys('TYPE="Formulae"'));
+    blocked(sys('TYPE="Formulae" NAME="F"'));
+    blocked(sys('TYPE="Formulae" NAME="TSF"', "a<FILTER>b</FILTER>"));
   });
-  it("denies inline TDL FUNCTION with Function type", () => {
-    blocked(env(`${OK}<TYPE>Function</TYPE><ID>F</ID>`, `<BODY><DESC><TDL><TDLMESSAGE><FUNCTION NAME="F"><ACTION>New Object: Ledger</ACTION></FUNCTION></TDLMESSAGE></TDL></DESC></BODY>`));
+  it.each([
+    "$$CallX", "$$Execute:x", "$$RunIt", "$$SaveFile", "$$CreateX", "$$DeleteX", "$$ImportX", "$$WriteX", "$$PostX",
+    "$$AlterX", "$$CancelX", "$$ModifyX", "$$SetX", "$$NewX", "$$UpdateX", "$$RemoveX", "$$FileX", "$$DosX",
+    "$$HttpX", "$$UrlX", "$$PrintX", "$$MailX", "$$SysInfoX", "$$ callx", "$$callx",
+  ])("denies expression %s", (e) => blocked(coll(`<TYPE>Ledger</TYPE><FILTER>${e}</FILTER>`)));
+  it("denies bad characters in expressions", () => {
+    for (const e of ["a;b", "a\\b", "a{b}", "a&amp;b", "a[b]", "a%b", "a@b", "a|b", ""]) {
+      blocked(coll(`<TYPE>Ledger</TYPE><FETCH>${e}</FETCH>`));
+      blocked(coll(`<TYPE>Ledger</TYPE><NATIVEMETHOD>${e}</NATIVEMETHOD>`));
+    }
   });
-  it("denies unknown elements and attributes, naming the element", () => {
-    expect(() => assertExportOnly(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><LEDGER/></BODY>`))).toThrow(/LEDGER/);
-    blocked(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><DESC FOO="1"/></BODY>`));
-    blocked(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><DESC TYPE="x"/></BODY>`));
+  it("allows a benign $$ function", () => {
+    expect(() => assertExportOnly(coll("<TYPE>Ledger</TYPE><FILTER>$$IsEmpty:$Name</FILTER>"))).not.toThrow();
   });
-  it("allows SV* variables", () => {
-    expect(() => assertExportOnly(env(`${OK}<TYPE>Data</TYPE>`, `<BODY><DESC><STATICVARIABLES><SVFROMDATE>20240401</SVFROMDATE></STATICVARIABLES></DESC></BODY>`))).not.toThrow();
+  it("redefining built-ins is blocked", () => {
+    blocked(coll("<FILTER>F</FILTER><TYPE>Ledger</TYPE>", 'NAME="Ledger" ISMODIFY="Yes"'));
   });
+});
+
+describe("denied routes", () => {
+  it.each(["IMPORTDATA", "REQUESTDATA", "TALLYMESSAGE", "FUNCTION", "EXECUTE", "IMPORTX", "importdata", "Function"])(
+    "denies element %s",
+    (n) => blocked(env(`${OK}<TYPE>Data</TYPE><ID>X</ID>`, `<BODY><${n}/></BODY>`)),
+  );
+  it("denies ACTION attribute any case", () => {
+    blocked(inDesc("").replace("<DESC>", '<DESC ACTION="Delete">'));
+    blocked(inDesc("").replace("<DESC>", '<DESC action="x">'));
+  });
+});
+
+describe("reviewer probe attack inputs stay blocked", () => {
+  it.each([...cases, ...round2Cases])("%s", (_n, x) => blocked(x));
 });

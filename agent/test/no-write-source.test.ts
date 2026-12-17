@@ -30,8 +30,16 @@ describe("source never builds write requests", () => {
   it("no Import word near the request tag", () => {
     expect(hits(/TALLYREQUEST[\s\S]{0,120}\bImport\b|\bImport\b[\s\S]{0,120}TALLYREQUEST/i)).toEqual([]);
   });
-  it.each(["IMPORTDATA", "REQUESTDATA", "TALLYMESSAGE", "ACTION=", "<FUNCTION", "Execute"])("deny token %s", (t) => {
+  it.each(["IMPORTDATA", "REQUESTDATA", "TALLYMESSAGE", "<FUNCTION", "Execute"])("deny token %s", (t) => {
     expect(hits(new RegExp(t.replace(/[<=]/g, "\\$&")))).toEqual([]);
+  });
+  it("no ACTION attribute assignment", () => {
+    expect(hits(/ACTION\s*=/)).toEqual([]);
+  });
+  it("no join/fromCharCode near quoted TALLY/REQUEST fragments (heuristic, 200 chars; cannot catch every obfuscation)", () => {
+    const frag = "[\"'`]\\s*(?:TALLY|REQUEST)\\s*[\"'`]";
+    const re = new RegExp(`${frag}[\\s\\S]{0,200}(?:\\.join\\(|fromCharCode)|(?:\\.join\\(|fromCharCode)[\\s\\S]{0,200}${frag}`);
+    expect(hits(re)).toEqual([]);
   });
   it("no string-concatenation tricks to build the tag name", () => {
     expect(hits(/["'`]TALLY["'`]\s*\+|\+\s*["'`]REQUEST["'`]|TALLY\$\{|["'`]TALLY["'`]\s*,\s*["'`]REQUEST["'`]/)).toEqual([]);
