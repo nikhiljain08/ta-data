@@ -23,6 +23,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Fixes log (from `git log`)
 | Date | Fix |
 |---|---|
+| 2026-12-17 | `agent/`: scaffold, DEFAULTS, `assertExportOnly` write block + source-scan test (Plan 2 Task 1) |
 | 2026-12-17 | CLAUDE.md: cross-repo map added |
 | 2026-12-17 | `settings.py`: `settings_customise_sources` signature matched to BaseSettings (mypy, `file_secret_settings`) |
 | 2026-12-17 | `settings.py`: fall back to config DB URL when no keyring backend (5 tests) |

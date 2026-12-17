@@ -52,3 +52,7 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Specs outside repos: `/home/user/docs/specs/` (design, plan-0, plan-1, plan-2).
 - Open PRs: ta-mcp #2, ta-data #1, ta-dashboard #1. Dashboard CI "Type check" fails from GitHub billing, not code.
 - `ta-mcp` is separate and not part of v2.
+
+## Agent (v2, agent/)
+- `agent/` = Plan 2 desktop agent (TypeScript strict, ESM, vitest). Task 1 done: scaffold, `src/config/defaults.ts` (all load-budget numbers), `src/tally/guard.ts` (`assertExportOnly`, Rule 0 write block, fail closed), source scan test.
+- Run: `cd agent && npx vitest run && npx tsc --noEmit`. Electron/React/SQLite/saxes added by later tasks.
