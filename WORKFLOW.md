@@ -20,6 +20,9 @@
 ```
 Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows, on push to main).
 
+## Release (local)
+- `scripts/release.sh [--tag] [--yes]`: v1 + agent checks; on Windows also builds the PyInstaller zip + sha256. Dry run by default (D28). Never touches Tally.
+
 ## Fixes log (from `git log`)
 | Date | Fix |
 |---|---|

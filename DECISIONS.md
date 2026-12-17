@@ -31,9 +31,10 @@ Same 17 decisions, same numbering, in all 3 repos. Source: v2 design in `/home/u
 | D25 | v2 migrations (`supabase/migrations/`) target a NEW Supabase project, never the live v1 project | Table names collide (v1 uses integer ids and the live v1 dashboard on main reads them) | Active |
 | D26 | CI: job `backend` stays, but `deploy` needs `ci` only until `backend` has a first green run on GitHub (Actions billing is blocked); then add it back | Do not block v1 deploys on a workflow that has never run. Supersedes the `needs: [ci, backend]` part of D24 | Active |
 | D27 | Agent Tally path: `send()` is guard-first and the only network code (source-scan test); response decode is UTF-8 then cp1252; Governor wait is a monotonic sleep from a clamped duration (`[0, timeout+5 s]`), never a wall-clock deadline; parser skips are reported through `onSkip`, never silent | Rule 0, no burst after clock jumps, no silent data loss. Add this row to the other two repos too | Active |
+| D28 | Each repo has `scripts/release.sh`: runs checks, then deploys only with an explicit flag (default is a dry run; clean `main` required; asks before any push, tag or deploy). Dashboard: `--vercel`, `--supabase` (needs `SUPABASE_PROJECT_REF`, no default, ref typed back), `--tag`. ta-data: checks, Windows-only PyInstaller zip, `--tag`. ta-mcp: `uv build`, `--tag`, `--publish` | Owner wants releases deployable from a local machine. Never default a Supabase target (D25). A release never touches Tally (Rule 0) | Active; scripts dry-run tested here, deploy paths untested |
 
 ## How to add a decision
-- Next ID is **D28**. Never renumber or reuse an ID.
+- Next ID is **D29**. Never renumber or reuse an ID.
 - Add the same row to `DECISIONS.md` in all 3 repos.
 - To change a decision, add a new row and mark the old one "Superseded by Dn".
 - v1 architecture decisions in `CLAUDE.md` ("approved, do not revisit") still apply to the v1 agent.
