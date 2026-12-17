@@ -201,3 +201,33 @@ Phase 5-7  (db models, db layer, repos):    53/53 passing
 Phase 8-15 (sync, services, api, parser):   38/38 passing
 Total:                                     262/262 passing
 ```
+
+## Cross-repo map (keep identical in all 3 repos)
+
+| Repo | Role | Talks to |
+|---|---|---|
+| `ta-data` | Windows agent. Tally XML -> Postgres (Supabase). **Owns the DB schema** (Alembic 0001-0003). | Tally :9000, Postgres |
+| `ta-dashboard` | Next.js UI + `/api/data/*`. **Read-only consumer** of the DB, via Supabase anon key. | Supabase |
+| `ta-mcp` | MCP server + Python SDK. Reads/writes Tally directly. **No DB.** Standalone. | Tally :9000 |
+
+Data flow: `Tally -> ta-data -> Postgres -> ta-dashboard`. `ta-mcp` is a separate path: `Tally -> ta-mcp -> AI client`.
+
+### Contracts: change one side, check the other
+
+| If you change... | Source of truth | Also check |
+|---|---|---|
+| A table or column (18 tables) | `ta-data/app/models/db/*.py` + `app/database/migrations/versions/` | `ta-dashboard`: `supabase/schema.sql`, `docs/claude-memory/reference_supabase_schema.md`, `src/lib/supabase/types.ts`, `src/lib/domain-types.ts`, `src/lib/data.ts`, `src/app/api/data/*` |
+| A Tally XML field name | `ta-data/tallysync_exports.tdl` + `app/parser/` (validated on live TallyPrime 7) | `ta-mcp/src/tally_mcp/sdk/parsers/` and `sdk/builders/` (field names there are not live-verified) |
+| XML parse helpers (dates, Dr/Cr amounts, cp1252, LINEERROR) | `ta-data/app/parser/base.py` | `ta-mcp/src/tally_mcp/sdk/parsers/_base.py` and `sdk/transport.py` (copy-pasted, not shared) |
+| `sync_runs` / `sync_checkpoints` columns | `ta-data/app/models/db/sync_state.py` | Dashboard sync pages: `src/app/api/sync/*`, `/sync` |
+| `tally_raw_archive` / `tally_entity_versions` | `ta-data/app/models/db/raw_archive.py` | Dashboard: `src/app/api/raw`, `src/app/api/versions` |
+
+### Impact rule
+
+Before changing anything in the Contracts table: grep the other repos for the table, column or field name, and list what breaks. The dashboard only reads, so a column rename or drop in `ta-data` breaks it silently at runtime, not at build time.
+
+### Known gaps
+
+- `schema.sql` in `ta-dashboard` is a hand-kept reference. There is no check that it matches Alembic.
+- RLS statements in `schema.sql` are commented out. Actual RLS state in Supabase is not recorded in any repo.
+- `ta-data` and `ta-mcp` duplicate XML parsing code on purpose (no shared package).
