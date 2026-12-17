@@ -60,3 +60,4 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Unverified until the Plan 0 trial: native collection tag names, `<STATUS>1</STATUS>` as error (v1 rule), "company not open" wording, voucher GST details (not requested yet), booleans as native Yes/No.
 - Parsed records use null for unknown scalars; the uploader must call `omitNulls` (contract schema has no nulls).
 - Release: `scripts/release.sh` per repo (D28). Dry run by default; deploys only with explicit flags.
+- Plan 2 Task 5 done: `src/sync/planner.ts` (`planInitial`, masters then month windows oldest first, `windowKey`), `store.ts` (`SyncStore`, SQLite ledger via `node:sqlite` loaded with `createRequire` because Vite cannot resolve it; D29), `runner.ts` (`Runner.runWindow`, `Batch` type, extra dep `guidOf`; steady mode uses `steadyUploadBatch`). Task 6 should import `Batch` from here or move it. Open: Electron's bundled Node may lack `node:sqlite`.
