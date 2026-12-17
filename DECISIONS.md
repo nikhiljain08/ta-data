@@ -28,9 +28,11 @@ Same 17 decisions, same numbering, in all 3 repos. Source: v2 design in `/home/u
 | D22 | Heartbeat hardening (0006): duplicate guids in one list are deduped in SQL (last wins), an org is capped at 500 companies (over the cap raises SQLSTATE TS001, mapped to 400 `{error:"company limit"}`, whole call rolls back so `last_seen_at` is not stamped); `revoke_agent` search_path gets `pg_temp` | Heartbeat must not 500 on agent input; bound table growth per org | Active |
 | D23 | Ingest record contract = per-entity zod record schemas in `_shared/entities.ts` (natural keys required, children as arrays), generated to `supabase/contract/entities.schema.json`; `scripts/check-contract.ts` fails CI if the JSON is stale or any field has no column in the migrated DB. Ingest validation itself stays loose (BatchSchema takes any records; SQL ignores unknown keys) | Agent repo copies the JSON and tests against it; drift between schema and contract is caught in CI | Active |
 | D24 | `supabase/schema.sql` replaced by a pointer to `supabase/migrations/`; CI job `backend` uses a plain Postgres 16 service container + `run.sh` + deno (no Supabase CLI/Docker stack); `deploy` needs `[ci, backend]` | One schema source; same test method locally and in CI | Active (workflow not run on GitHub yet) |
+| D25 | v2 migrations (`supabase/migrations/`) target a NEW Supabase project, never the live v1 project | Table names collide (v1 uses integer ids and the live v1 dashboard on main reads them) | Active |
+| D26 | CI: job `backend` stays, but `deploy` needs `ci` only until `backend` has a first green run on GitHub (Actions billing is blocked); then add it back | Do not block v1 deploys on a workflow that has never run. Supersedes the `needs: [ci, backend]` part of D24 | Active |
 
 ## How to add a decision
-- Next ID is **D25**. Never renumber or reuse an ID.
+- Next ID is **D27**. Never renumber or reuse an ID.
 - Add the same row to `DECISIONS.md` in all 3 repos.
 - To change a decision, add a new row and mark the old one "Superseded by Dn".
 - v1 architecture decisions in `CLAUDE.md` ("approved, do not revisit") still apply to the v1 agent.

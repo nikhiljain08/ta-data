@@ -206,8 +206,8 @@ Total:                                     262/262 passing
 
 | Repo | Role | Talks to |
 |---|---|---|
-| `ta-data` | Windows agent. Tally XML -> Postgres (Supabase). **Owns the DB schema** (Alembic 0001-0003). | Tally :9000, Postgres |
-| `ta-dashboard` | Next.js UI + `/api/data/*`. **Read-only consumer** of the DB, via Supabase anon key. | Supabase |
+| `ta-data` | Windows agent. Tally XML -> Postgres (Supabase). **Owns the v1 DB schema only** (Alembic 0001-0003). | Tally :9000, Postgres |
+| `ta-dashboard` | Next.js UI + `/api/data/*`. **Read-only consumer** of the DB, via Supabase anon key. **Owns the v2 schema** (`supabase/migrations/`) and Edge Functions. | Supabase |
 | `ta-mcp` | MCP server + Python SDK. Reads/writes Tally directly. **No DB.** Standalone. | Tally :9000 |
 
 Data flow: `Tally -> ta-data -> Postgres -> ta-dashboard`. `ta-mcp` is a separate path: `Tally -> ta-mcp -> AI client`.
@@ -216,7 +216,8 @@ Data flow: `Tally -> ta-data -> Postgres -> ta-dashboard`. `ta-mcp` is a separat
 
 | If you change... | Source of truth | Also check |
 |---|---|---|
-| A table or column (18 tables) | `ta-data/app/models/db/*.py` + `app/database/migrations/versions/` | `ta-dashboard`: `supabase/schema.sql`, `docs/claude-memory/reference_supabase_schema.md`, `src/lib/supabase/types.ts`, `src/lib/domain-types.ts`, `src/lib/data.ts`, `src/app/api/data/*` |
+| A v2 table, column or ingest record field | `ta-dashboard/supabase/migrations/` + `supabase/functions/_shared/entities.ts`; contract `supabase/contract/entities.schema.json` (checked by `scripts/check-contract.ts` in CI) | `ta-dashboard`: `supabase/tests/`, `src/lib/*`, `src/app/api/data/*`; the v2 agent's copy of the contract |
+| A v1 table or column (18 tables) | `ta-data/app/models/db/*.py` + `app/database/migrations/versions/` | `ta-dashboard`: `docs/claude-memory/reference_supabase_schema.md`, `src/lib/supabase/types.ts`, `src/lib/domain-types.ts`, `src/lib/data.ts`, `src/app/api/data/*` |
 | A Tally XML field name | `ta-data/tallysync_exports.tdl` + `app/parser/` (validated on live TallyPrime 7) | `ta-mcp/src/tally_mcp/sdk/parsers/` and `sdk/builders/` (field names there are not live-verified) |
 | XML parse helpers (dates, Dr/Cr amounts, cp1252, LINEERROR) | `ta-data/app/parser/base.py` | `ta-mcp/src/tally_mcp/sdk/parsers/_base.py` and `sdk/transport.py` (copy-pasted, not shared) |
 | `sync_runs` / `sync_checkpoints` columns | `ta-data/app/models/db/sync_state.py` | Dashboard sync pages: `src/app/api/sync/*`, `/sync` |
@@ -228,8 +229,8 @@ Before changing anything in the Contracts table: grep the other repos for the ta
 
 ### Known gaps
 
-- `schema.sql` in `ta-dashboard` is a hand-kept reference. There is no check that it matches Alembic.
-- RLS statements in `schema.sql` are commented out. Actual RLS state in Supabase is not recorded in any repo.
+- v2 migrations target a NEW Supabase project, never the live v1 project (table names collide, D25). RLS is defined and SQL-tested in the migrations; the state of any live project is not recorded.
+- The `backend` CI job (SQL tests, Deno tests, contract check) has not run on GitHub yet (D26).
 - `ta-data` and `ta-mcp` duplicate XML parsing code on purpose (no shared package).
 
 ## Keep docs current
