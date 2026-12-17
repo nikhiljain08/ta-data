@@ -26,9 +26,11 @@ Same 17 decisions, same numbering, in all 3 repos. Source: v2 design in `/home/u
 | D20 | Rate limit uses a fixed 1-second window (4 batches per window per agent), not a sliding window | Simple, one upsert; bursts across a boundary can reach 8 in 1s | Active |
 | D21 | Heartbeat adds `agents.paused` (default false) and `companies.sync` (default true) in 0005, written only by service role / SECURITY DEFINER `heartbeat()`; authenticated has no UPDATE grant on them. Heartbeat response is exactly `{ok, settings:{paused, companies:[{guid,sync}]}}`, locked by a key-set test; max 100 companies per call; org comes from the token, never the body | Rule 0 (settings only, no work items); minimal flags to deliver the spec'd settings | Active |
 | D22 | Heartbeat hardening (0006): duplicate guids in one list are deduped in SQL (last wins), an org is capped at 500 companies (over the cap raises SQLSTATE TS001, mapped to 400 `{error:"company limit"}`, whole call rolls back so `last_seen_at` is not stamped); `revoke_agent` search_path gets `pg_temp` | Heartbeat must not 500 on agent input; bound table growth per org | Active |
+| D23 | Ingest record contract = per-entity zod record schemas in `_shared/entities.ts` (natural keys required, children as arrays), generated to `supabase/contract/entities.schema.json`; `scripts/check-contract.ts` fails CI if the JSON is stale or any field has no column in the migrated DB. Ingest validation itself stays loose (BatchSchema takes any records; SQL ignores unknown keys) | Agent repo copies the JSON and tests against it; drift between schema and contract is caught in CI | Active |
+| D24 | `supabase/schema.sql` replaced by a pointer to `supabase/migrations/`; CI job `backend` uses a plain Postgres 16 service container + `run.sh` + deno (no Supabase CLI/Docker stack); `deploy` needs `[ci, backend]` | One schema source; same test method locally and in CI | Active (workflow not run on GitHub yet) |
 
 ## How to add a decision
-- Next ID is **D23**. Never renumber or reuse an ID.
+- Next ID is **D25**. Never renumber or reuse an ID.
 - Add the same row to `DECISIONS.md` in all 3 repos.
 - To change a decision, add a new row and mark the old one "Superseded by Dn".
 - v1 architecture decisions in `CLAUDE.md` ("approved, do not revisit") still apply to the v1 agent.
