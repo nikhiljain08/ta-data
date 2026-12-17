@@ -1,0 +1,54 @@
+# MEMORY.md — context memory (ta-data)
+
+Update after every result. Mark unknowns "unverified".
+
+## What this repo does (verified from code)
+- v1 TallySync agent: Windows service that reads TallyPrime over HTTP/XML (`POST localhost:9000`) and syncs to PostgreSQL.
+- Incremental sync by Tally `ALTERID`; max AlterID per entity per company is kept in `sync_checkpoints`.
+- Streaming parse with `lxml.iterparse`. Upsert via repositories (bulk).
+- Local control API (FastAPI, `127.0.0.1:8765`). Scheduler: APScheduler 3.x. Windows Service: pywin32. Packaged with PyInstaller (`tallysync.spec`, `install.ps1`).
+- Owns the v1 DB schema (Alembic 0001 initial, 0002 purchase orders, 0003 fidelity upgrade; 18 tables per CLAUDE.md map).
+- All 14 request templates in `app/xml/` use `<TALLYREQUEST>Export Data</TALLYREQUEST>` (read only). `tallysync_exports.tdl` defines the collections.
+
+## Layout
+| Path | Role |
+|---|---|
+| `app/main.py`, `app/agent.py` | CLI (click), composition root |
+| `app/client/` | HTTP client (retry, stream), health checker |
+| `app/xml/` | 14 XML request templates + TemplateEngine |
+| `app/parser/` | iterparse parsers; `base.py` holds shared helpers (dates, Dr/Cr, cp1252, LINEERROR) |
+| `app/models/db/`, `app/models/domain/` | SQLAlchemy models, Pydantic DTOs |
+| `app/database/` | engine, session, bulk upsert, Alembic migrations |
+| `app/repositories/`, `app/services/`, `app/sync/` | persistence, per-entity sync, SyncEngine |
+| `app/scheduler/`, `app/api/`, `app/windows_service/` | jobs, control API, service |
+| `app/tally_sdk/` | request builder helpers |
+| `scripts/` | probe and field-audit scripts for live Tally |
+| `tests/unit/`, `tests/mock_tally/` | tests, mock TCP server |
+
+## How to run / test
+See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-run for this doc; unverified today).
+
+## Findings (verified facts, fixes, gotchas)
+- Tally returns HTTP 200 even on errors: check `<STATUS>1</STATUS>` / `<LINEERROR>`.
+- Parsing was validated on live TallyPrime 7 (per CLAUDE.md). Earlier fixes (Jul 2026): TDL field access for voucher party/narration and ledger GSTIN/email/address, voucher sub-parts, negative amount parsing, upsert.
+- Dec 2026 fix: `settings.py` falls back to the config DB URL when no keyring backend exists (5 tests added).
+- Dec 2026 fix: `settings_customise_sources` signature matched to BaseSettings (mypy: `file_secret_settings`).
+- Settings priority: init kwargs > env (`TALLYSYNC_`, `__` nested) > config.yaml > defaults. DB secret via keyring (service `tallysync`, user `db_url`).
+- CI (`.github/workflows/build.yml`) builds the Windows exe on push to main; it does not run tests (unverified beyond this file read).
+- Duplicate XML plumbing with ta-mcp is intentional (D2).
+
+## Open gaps
+- No v2 code here yet. Plan 2 Electron+TypeScript agent is planned in `agent/` (not built).
+- Plan 0 (Tally trial checklist) must be run by the user on a Tally copy; D10 (inline collection, no TDL) is unverified on live Tally until then.
+- `ta-dashboard/supabase/schema.sql` vs Alembic: no automated match check.
+- RLS state in Supabase not recorded in any repo.
+- `tests/integration/` is empty.
+- No README in this repo.
+
+## v2 rebuild status (this repo)
+- TallySync v2 = self-serve cloud product for small businesses on Tally. Supabase-centric (Postgres, Auth, Edge Functions).
+- Plan 1 cloud backend lives in `ta-dashboard/supabase/` (migrations 0001 tenancy, 0002 data, 0003 sync/ingest_batch; Tasks 4-6 pending: Edge Functions pair/ingest/heartbeat, rate limit, contract check).
+- Plan 2 desktop agent (Electron + TypeScript) planned in `ta-data/agent/`, not built. This repo's Python code is the v1 agent and its parsers are the reference for Tally field names.
+- Specs outside repos: `/home/user/docs/specs/` (design, plan-0, plan-1, plan-2).
+- Open PRs: ta-mcp #2, ta-data #1, ta-dashboard #1. Dashboard CI "Type check" fails from GitHub billing, not code.
+- `ta-mcp` is separate and not part of v2.

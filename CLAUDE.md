@@ -231,3 +231,7 @@ Before changing anything in the Contracts table: grep the other repos for the ta
 - `schema.sql` in `ta-dashboard` is a hand-kept reference. There is no check that it matches Alembic.
 - RLS statements in `schema.sql` are commented out. Actual RLS state in Supabase is not recorded in any repo.
 - `ta-data` and `ta-mcp` duplicate XML parsing code on purpose (no shared package).
+
+## Keep docs current
+
+After any result (code change, finding, decision, fix, pull/merge), update `MEMORY.md`, `DECISIONS.md` and `WORKFLOW.md` in the same change. Obey `AGENTS.md` (Rule 0: never touch Tally data).
