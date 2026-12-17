@@ -17,10 +17,9 @@ import { SaxesParser } from "saxes";
  * plus a raw-text second layer. Fail closed: any doubt or internal error is a
  * WriteBlockedError.
  *
- * Known limit: TDL expression text (FILTER, FETCH, NATIVEMETHOD, SYSTEM) is
- * only restricted by a character allow-list and a deny-list of `$$` function
- * prefixes. Without a full inventory of Tally's write functions this stays
- * open until the Plan 0 live trial.
+ * TDL expression text (FILTER, FETCH, NATIVEMETHOD, SYSTEM) is an allow-list:
+ * no `$$`, no `:`, no function-call syntax, only `$Field` references,
+ * operators, literals and grouping. Widen only with a test.
  *
  * To allow a new element, attribute or static variable, add it to RULES with
  * a test; nothing is allowed by pattern.
@@ -56,13 +55,23 @@ interface Rule {
 
 const WRITE_FN =
   /\$\$\s*(?:call|exec|run|save|create|delete|import|write|post|alter|cancel|modify|set|new|update|remove|file|dos|http|url|print|mail|sysinfo)/i;
-const EXPR_CHARS = /^[A-Za-z0-9 .,$_:()+\-*/<>=#"']{1,2000}$/;
-const expr = (t: string): boolean => EXPR_CHARS.test(t) && !WRITE_FN.test(t);
+// No `:` and no `$$` at all: only plain `$Field` references, operators, literals and grouping.
+const EXPR_CHARS = /^[A-Za-z0-9 .,$_()+\-*/<>=#"']{1,2000}$/;
+const BARE_DOLLAR = /\$(?![A-Za-z_])|\$\$/;
+const FUNCTION_CALL = /[A-Za-z0-9_]\(/;
+const expr = (t: string): boolean =>
+  EXPR_CHARS.test(t) && !BARE_DOLLAR.test(t) && !FUNCTION_CALL.test(t) && !WRITE_FN.test(t);
 const eq = (v: string) => (t: string) => t === v;
 const re = (r: RegExp) => (t: string) => r.test(t);
 const oneOf = (...v: string[]) => (t: string) => v.includes(t);
 const NAME_TS = /^TS[A-Za-z0-9 _]{0,62}$/;
-const COMPANY = /^[^\u0000-\u001f\u007f-\u009f]{1,256}$/;
+// TODO(Plan 0 trial): real company names may use other characters; decide there.
+const COMPANY = /^[A-Za-z0-9 .,&'()/_-]{1,256}$/;
+/** Task 4 may add object types one at a time, each with a test. */
+export const COLLECTION_TYPES: readonly string[] = [
+  "Company", "Group", "Ledger", "Unit", "StockGroup", "StockItem", "Godown",
+  "VoucherType", "Voucher", "Currency", "CostCentre", "Employee",
+];
 
 const RULES: Readonly<Record<string, Rule>> = {
   ENVELOPE: { parents: [], kids: [["HEADER", 1, 1], ["BODY", 1, 1]], ordered: true },
@@ -75,7 +84,7 @@ const RULES: Readonly<Record<string, Rule>> = {
   [TAG]: { parents: ["HEADER"], text: eq(EXPORT_REQUEST_VALUE) },
   TYPE: {
     parents: ["HEADER", "COLLECTION"],
-    text: (t, parent) => (parent === "HEADER" ? HEADER_TYPES.includes(t) : /^[A-Za-z][A-Za-z ]{0,39}$/.test(t)),
+    text: (t, parent) => (parent === "HEADER" ? HEADER_TYPES.includes(t) : COLLECTION_TYPES.includes(t)),
   },
   ID: { parents: ["HEADER"], text: re(/^[A-Za-z0-9 _.-]{1,100}$/) },
   BODY: { parents: ["ENVELOPE"], kids: [["DESC", 1, 1]] },

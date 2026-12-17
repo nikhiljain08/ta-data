@@ -199,8 +199,38 @@ describe("collections and expressions", () => {
       blocked(coll(`<TYPE>Ledger</TYPE><NATIVEMETHOD>${e}</NATIVEMETHOD>`));
     }
   });
-  it("allows a benign $$ function", () => {
-    expect(() => assertExportOnly(coll("<TYPE>Ledger</TYPE><FILTER>$$IsEmpty:$Name</FILTER>"))).not.toThrow();
+  it("allows single-$ field references and grouping parentheses", () => {
+    for (const e of ["$Name", "$Parent", "$ClosingBalance", "($Name = \"A\") + ($Parent = \"B\")"]) {
+      expect(() => assertExportOnly(coll(`<TYPE>Ledger</TYPE><FILTER>${e}</FILTER>`))).not.toThrow();
+    }
+    expect(() => assertExportOnly(coll("<TYPE>Ledger</TYPE><FETCH>Name, Parent.Name</FETCH>"))).not.toThrow();
+  });
+  it.each([
+    "$$ExportObject:x", "$$MakeFile:x", "$$SendMail:x", "$$OpenFile:x", "$$AppendX", "$$CopyFile:x", "$$MoveFile:x",
+    "$$Shell:x", "$$Launch", "$$StoreX", "$$Backup", "$$PutX", "$$ChangeX", "$$RejectX", "$$ReadFile:x", "$$AddX:x",
+    "$ $Call:x", "$ Name", "$", "$Name$", "a:b", "Call(x)", "x1(y)", "_f($Name)", "$Name:x",
+  ])("denies doubtful expression %s", (e) => {
+    blocked(coll(`<TYPE>Ledger</TYPE><FILTER>${e}</FILTER>`));
+    blocked(coll(`<TYPE>Ledger</TYPE><FETCH>${e}</FETCH>`));
+    blocked(coll(`<TYPE>Ledger</TYPE><NATIVEMETHOD>${e}</NATIVEMETHOD>`));
+  });
+  it("applies the same rule to SYSTEM text", () => {
+    blocked(tdl(`<COLLECTION NAME="TSL"><TYPE>Ledger</TYPE></COLLECTION><SYSTEM TYPE="Formulae" NAME="TSF">$$MakeFile:x</SYSTEM>`));
+  });
+  it.each(["Company", "Group", "Ledger", "Unit", "StockGroup", "StockItem", "Godown", "VoucherType", "Voucher", "Currency", "CostCentre", "Employee"])(
+    "allows collection TYPE %s",
+    (t) => expect(() => assertExportOnly(coll(`<TYPE>${t}</TYPE>`))).not.toThrow(),
+  );
+  it.each(["Function", "ledger", "Stock Item", "Report", "UDF", "Ledger "])("denies collection TYPE %j", (t) =>
+    blocked(coll(`<TYPE>${t}</TYPE>`)),
+  );
+  it("SVCURRENTCOMPANY charset", () => {
+    for (const c of ["Acme Pvt. Ltd.", "A &amp; B (India)/2024_x-y", "O'Neil, Co"]) {
+      expect(() => assertExportOnly(sv(`<SVCURRENTCOMPANY>${c}</SVCURRENTCOMPANY>`))).not.toThrow();
+    }
+    for (const c of ["a$b", "a;b", "a\\b", "a{b}", "a\"b", "a%b", "a|b", "Caf\u00e9"]) {
+      blocked(sv(`<SVCURRENTCOMPANY>${c}</SVCURRENTCOMPANY>`));
+    }
   });
   it("redefining built-ins is blocked", () => {
     blocked(coll("<FILTER>F</FILTER><TYPE>Ledger</TYPE>", 'NAME="Ledger" ISMODIFY="Yes"'));
