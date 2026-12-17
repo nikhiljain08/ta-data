@@ -30,9 +30,10 @@ Same 17 decisions, same numbering, in all 3 repos. Source: v2 design in `/home/u
 | D24 | `supabase/schema.sql` replaced by a pointer to `supabase/migrations/`; CI job `backend` uses a plain Postgres 16 service container + `run.sh` + deno (no Supabase CLI/Docker stack); `deploy` needs `[ci, backend]` | One schema source; same test method locally and in CI | Active (workflow not run on GitHub yet) |
 | D25 | v2 migrations (`supabase/migrations/`) target a NEW Supabase project, never the live v1 project | Table names collide (v1 uses integer ids and the live v1 dashboard on main reads them) | Active |
 | D26 | CI: job `backend` stays, but `deploy` needs `ci` only until `backend` has a first green run on GitHub (Actions billing is blocked); then add it back | Do not block v1 deploys on a workflow that has never run. Supersedes the `needs: [ci, backend]` part of D24 | Active |
+| D27 | Agent Tally path: `send()` is guard-first and the only network code (source-scan test); response decode is UTF-8 then cp1252; Governor wait is a monotonic sleep from a clamped duration (`[0, timeout+5 s]`), never a wall-clock deadline; parser skips are reported through `onSkip`, never silent | Rule 0, no burst after clock jumps, no silent data loss. Add this row to the other two repos too | Active |
 
 ## How to add a decision
-- Next ID is **D27**. Never renumber or reuse an ID.
+- Next ID is **D28**. Never renumber or reuse an ID.
 - Add the same row to `DECISIONS.md` in all 3 repos.
 - To change a decision, add a new row and mark the old one "Superseded by Dn".
 - v1 architecture decisions in `CLAUDE.md` ("approved, do not revisit") still apply to the v1 agent.

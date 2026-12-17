@@ -23,6 +23,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Fixes log (from `git log`)
 | Date | Fix |
 |---|---|
+| 2026-12-17 | `agent/`: TallyClient + decode, Governor + clock, requests/entities/parse (Plan 2 Tasks 2-4); ajv dev dependency; contract copy in `agent/contract/` |
 | 2026-12-17 | `agent/`: scaffold, DEFAULTS, `assertExportOnly` write block + source-scan test (Plan 2 Task 1) |
 | 2026-12-17 | CLAUDE.md: cross-repo map added |
 | 2026-12-17 | `settings.py`: `settings_customise_sources` signature matched to BaseSettings (mypy, `file_secret_settings`) |

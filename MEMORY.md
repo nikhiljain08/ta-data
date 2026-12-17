@@ -55,4 +55,7 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## Agent (v2, agent/)
 - `agent/` = Plan 2 desktop agent (TypeScript strict, ESM, vitest). Task 1 done: scaffold, `src/config/defaults.ts` (all load-budget numbers), `src/tally/guard.ts` (`assertExportOnly`, Rule 0 write block, fail closed), source scan test.
-- Run: `cd agent && npx vitest run && npx tsc --noEmit`. Electron/React/SQLite/saxes added by later tasks.
+- Run: `cd agent && npx vitest run && npx tsc --noEmit`. Electron/React/SQLite added by later tasks.
+- Plan 2 Tasks 2-4 done: `src/tally/client.ts` (only file allowed node:http; guard runs first; localhost-only host unless `allowRemoteHost`; 256 MB response cap; errors in `errors.ts`), `decode.ts` (UTF-8 then cp1252, streaming decoder), `src/sched/governor.ts` + `clock.ts` (serial queue, duty wait as monotonic sleep, clamped durations, FakeClock), `requests.ts`/`entities.ts`/`parse.ts`/`values.ts` (inline Collection requests that pass the guard; saxes streaming parsers; `agent/contract/entities.schema.json` is a MANUAL copy of the dashboard file, byte-compare test skips if the sibling repo is absent).
+- Unverified until the Plan 0 trial: native collection tag names, `<STATUS>1</STATUS>` as error (v1 rule), "company not open" wording, voucher GST details (not requested yet), booleans as native Yes/No.
+- Parsed records use null for unknown scalars; the uploader must call `omitNulls` (contract schema has no nulls).
