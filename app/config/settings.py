@@ -26,7 +26,9 @@ from pathlib import Path
 from typing import Any
 
 import keyring
+import keyring.errors
 import yaml
+from loguru import logger
 from pydantic import Field, field_validator, model_validator
 from pydantic.fields import FieldInfo
 from pydantic_settings import (
@@ -207,7 +209,7 @@ class Settings(BaseSettings):
         init_settings: PydanticBaseSettingsSource,
         env_settings: PydanticBaseSettingsSource,
         dotenv_settings: PydanticBaseSettingsSource,
-        **kwargs: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         yaml_path = _yaml_path_ctx.get()
         return (
@@ -238,6 +240,10 @@ class Settings(BaseSettings):
 
 def _maybe_inject_db_url_from_keyring(db: DatabaseSettings) -> None:
     """Replace placeholder password in DB URL with keyring-stored credential."""
-    stored = keyring.get_password("tallysync", "db_url")
+    try:
+        stored = keyring.get_password("tallysync", "db_url")
+    except keyring.errors.KeyringError as exc:
+        logger.warning("keyring_unavailable", error=str(exc))
+        return
     if stored:
         db.url = stored
