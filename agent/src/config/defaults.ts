@@ -13,13 +13,18 @@ export interface AgentConfig {
   uploadGapMs: number;
   queueMax: number;
   steadyPollMs: number;
-  /** Steady-state parallel uploads (the plan names this field). */
+  /** Alias of maxUploadsInFlightSteady (single source of truth). */
   maxUploadsInFlight: number;
   maxUploadsInFlightInitial: number;
   maxUploadsInFlightSteady: number;
   /** Max records per upload in steady state. */
   steadyUploadBatch: number;
+  /** One month per request. */
+  maxWindowDays: number;
+  processPriority: "belowNormal";
 }
+
+const UPLOADS_IN_FLIGHT_STEADY = 4;
 
 export const DEFAULTS: AgentConfig = {
   tallyTimeoutMs: 60_000,
@@ -36,8 +41,10 @@ export const DEFAULTS: AgentConfig = {
   uploadGapMs: 250,
   queueMax: 3,
   steadyPollMs: 300_000,
-  maxUploadsInFlight: 4,
+  maxUploadsInFlight: UPLOADS_IN_FLIGHT_STEADY,
   maxUploadsInFlightInitial: 1,
-  maxUploadsInFlightSteady: 4,
+  maxUploadsInFlightSteady: UPLOADS_IN_FLIGHT_STEADY,
   steadyUploadBatch: 50,
+  maxWindowDays: 31,
+  processPriority: "belowNormal",
 };
