@@ -1,0 +1,45 @@
+# WORKFLOW.md — how work runs (ta-data)
+
+## Branch and commit rules
+- Branch: `claude/amazing-keller-oskdw2` (tracks `origin/claude/amazing-keller-oskdw2`). Do not push elsewhere.
+- Commit or push only when the user asks. PRs only when the user asks.
+- No secrets (`.env`, DB URLs, keys). `.gitignore` already covers `.env`, `*.key`, `secrets/`.
+- Commit messages: short, say what changed.
+
+## Pull / merge notes
+- Open PRs into `main`: ta-mcp #2, ta-data #1, ta-dashboard #1.
+- To sync: fetch the branch by name (`git fetch origin claude/amazing-keller-oskdw2`). If the remote is ahead, merge, do not rebase.
+
+## Commands (ta-data)
+```powershell
+.venv\Scripts\pytest tests\unit\ --no-cov -v          # all unit tests
+.venv\Scripts\pytest tests\unit\ --cov=app --cov-report=term-missing
+.venv\Scripts\ruff check --fix app\
+.venv\Scripts\ruff format app\
+.venv\Scripts\mypy app                                  # strict (config in pyproject)
+```
+Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows, on push to main).
+
+## Fixes log (from `git log`)
+| Date | Fix |
+|---|---|
+| 2026-12-17 | `agent/`: TallyClient + decode, Governor + clock, requests/entities/parse (Plan 2 Tasks 2-4); ajv dev dependency; contract copy in `agent/contract/` |
+| 2026-12-17 | `agent/`: scaffold, DEFAULTS, `assertExportOnly` write block + source-scan test (Plan 2 Task 1) |
+| 2026-12-17 | CLAUDE.md: cross-repo map added |
+| 2026-12-17 | `settings.py`: `settings_customise_sources` signature matched to BaseSettings (mypy, `file_secret_settings`) |
+| 2026-12-17 | `settings.py`: fall back to config DB URL when no keyring backend (5 tests) |
+| 2026-07-02 | Amount parsing fix; voucher sub-parts and negative amounts; TDL field access (voucher party/narration, ledger GSTIN/email/address); upsert fix |
+| 2026-06-30 | Track `tallysync.spec` for CI; pywin32 Windows-only dependency |
+| 2026-06-29 | GitHub Actions Windows exe build; sync fixes |
+
+## Subagent-driven flow
+- Implementer -> reviewer -> fix loop, one task at a time.
+- Ledger in `.superpowers/sdd/` (git-excluded; not present in this repo yet, unverified).
+- Reviewer checks spec match and Rule 0 before approval.
+
+## Update checklist (after each result)
+- [ ] `MEMORY.md`: findings, open gaps, status
+- [ ] `DECISIONS.md`: new decision row (next D18) if any
+- [ ] `WORKFLOW.md`: fixes log, pull notes
+- [ ] Tests and lint run and reported honestly
+- [ ] `CLAUDE.md` map still identical in all 3 repos
