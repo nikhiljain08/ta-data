@@ -66,7 +66,7 @@ const re = (r: RegExp) => (t: string) => r.test(t);
 const oneOf = (...v: string[]) => (t: string) => v.includes(t);
 const NAME_TS = /^TS[A-Za-z0-9 _]{0,62}$/;
 // TODO(Plan 0 trial): real company names may use other characters; decide there.
-const COMPANY = /^[A-Za-z0-9 .,&'()/_-]{1,256}$/;
+export const COMPANY_NAME_PATTERN = /^[A-Za-z0-9 .,&'()/_-]{1,256}$/;
 /** Task 4 may add object types one at a time, each with a test. */
 export const COLLECTION_TYPES: readonly string[] = [
   "Company", "Group", "Ledger", "Unit", "StockGroup", "StockItem", "Godown",
@@ -94,7 +94,7 @@ const RULES: Readonly<Record<string, Rule>> = {
     kids: [["SVEXPORTFORMAT", 0, 1], ["SVCURRENTCOMPANY", 0, 1], ["SVFROMDATE", 0, 1], ["SVTODATE", 0, 1]],
   },
   SVEXPORTFORMAT: { parents: ["STATICVARIABLES"], text: eq("$$SysName:XML") },
-  SVCURRENTCOMPANY: { parents: ["STATICVARIABLES"], text: re(COMPANY) },
+  SVCURRENTCOMPANY: { parents: ["STATICVARIABLES"], text: re(COMPANY_NAME_PATTERN) },
   SVFROMDATE: { parents: ["STATICVARIABLES"], text: re(/^[0-9]{8}$/) },
   SVTODATE: { parents: ["STATICVARIABLES"], text: re(/^[0-9]{8}$/) },
   TDL: { parents: ["DESC"], kids: [["TDLMESSAGE", 1, 1]] },

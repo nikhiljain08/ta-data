@@ -1,55 +1,22 @@
 import { request } from "node:http";
 import { decodeBody } from "./decode";
+import {
+  TallyAppError,
+  TallyEmptyResponse,
+  TallyResponseTooLarge,
+  TallyTimeout,
+  TallyUnreachable,
+  appErrorKind,
+} from "./errors";
 import { assertExportOnly } from "./guard";
+
+export { TallyAppError, TallyEmptyResponse, TallyError, TallyParseError, TallyResponseTooLarge, TallyTimeout, TallyUnreachable, appErrorKind } from "./errors";
 
 /**
  * The only place in src/ that opens a network connection to Tally. Everything
  * sent goes through assertExportOnly first, on the exact final string, and the
  * guard's verdict is checked before any socket exists.
  */
-export class TallyError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = new.target.name;
-  }
-}
-export class TallyUnreachable extends TallyError {
-  constructor(message: string, readonly status?: number) {
-    super(message);
-  }
-}
-export class TallyTimeout extends TallyError {}
-export class TallyEmptyResponse extends TallyError {}
-export class TallyResponseTooLarge extends TallyError {}
-export class TallyAppError extends TallyError {
-  constructor(
-    message: string,
-    readonly lineError: string,
-    readonly kind: "not_open" | "other" = "other",
-  ) {
-    super(message);
-  }
-}
-
-// Substring list for "company not open"-style messages. v1 saw "Company not available" and
-// "No active company open in Tally"; the rest are expected wordings. Verify in the Plan 0 trial.
-const NOT_OPEN = [
-  "no active company",
-  "company not available",
-  "company is not available",
-  "not open",
-  "not opened",
-  "not loaded",
-  "could not set 'svcurrentcompany'",
-  "unable to find company",
-  "company not found",
-];
-
-export function appErrorKind(message: string): "not_open" | "other" {
-  const m = message.toLowerCase();
-  return NOT_OPEN.some((s) => m.includes(s)) ? "not_open" : "other";
-}
-
 function unescapeXml(s: string): string {
   return s.replace(/&(lt|gt|amp|quot|apos|#\d+|#x[0-9a-fA-F]+);/g, (_m, e: string) => {
     switch (e) {

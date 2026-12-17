@@ -251,3 +251,14 @@ describe("denied routes", () => {
 describe("reviewer probe attack inputs stay blocked", () => {
   it.each([...cases, ...round2Cases])("%s", (_n, x) => blocked(x));
 });
+
+describe("COMPANY_NAME_PATTERN export (used by requests.ts)", () => {
+  it("is the exact pattern the guard enforces for SVCURRENTCOMPANY", async () => {
+    const { COMPANY_NAME_PATTERN } = await import("../src/tally/guard");
+    for (const ok of ["A", "A & B Co.", "X (Y)/Z_1-2", "a'b"]) {
+      expect(COMPANY_NAME_PATTERN.test(ok)).toBe(true);
+      expect(() => assertExportOnly(sv(`<SVCURRENTCOMPANY>${ok.replace(/&/g, "&amp;").replace(/'/g, "&apos;")}</SVCURRENTCOMPANY>`))).not.toThrow();
+    }
+    for (const bad of ["", "a<b", "a;b", "名"]) expect(COMPANY_NAME_PATTERN.test(bad)).toBe(false);
+  });
+});
