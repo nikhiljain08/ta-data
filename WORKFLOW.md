@@ -30,6 +30,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 | 2026-12-18 | `agent/`: pairing, token store, heartbeat, redacting log; `fetch` allow-list now also `cloud/pairing.ts`, `cloud/heartbeat.ts` (Plan 2 Task 7, D31) |
 | 2026-12-18 | `agent/`: window screens, IPC allow-list, sandboxed preload, Vite renderer build; react/jsdom/testing-library/vite devDependencies (Plan 2 Task 9, D33) |
 | 2026-12-18 | `agent/`: NSIS per-user installer config, signed-only updater, `footprint.ps1`, `agent.yml` workflow; yaml, electron-builder, electron-updater deps (Plan 2 Task 10, D34) |
+| 2026-12-18 | `agent/`: main-process build (`scripts/build-main.mjs`, esbuild devDependency), `main` in package.json, `build`/`dist`/`package` scripts, `files` globs, `build.test.ts` (D35). Run `cd agent && npm run build && npx vitest run && npx tsc --noEmit` |
 | 2026-12-18 | `agent/`: Controller, boot (single instance, priority), tray, Electron main; `companies` request; `electron` devDependency (Plan 2 Task 8, D32) |
 | 2026-12-17 | `agent/`: sync planner, SQLite window ledger, Runner with split-on-timeout (Plan 2 Task 5, D29) |
 | 2026-12-17 | `agent/`: TallyClient + decode, Governor + clock, requests/entities/parse (Plan 2 Tasks 2-4); ajv dev dependency; contract copy in `agent/contract/` |

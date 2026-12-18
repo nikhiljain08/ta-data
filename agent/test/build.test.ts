@@ -1,0 +1,87 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, matchesGlob } from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+import { parse } from "yaml";
+
+const AGENT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const pkg = JSON.parse(readFileSync(join(AGENT, "package.json"), "utf8")) as Record<string, any>;
+const cfg = parse(readFileSync(join(AGENT, "electron-builder.yml"), "utf8")) as Record<string, any>;
+const MAIN = join(AGENT, "dist/main");
+
+// The renderer is built by `vite build` (covered by `npm run build`); here only the main process is built.
+beforeAll(() => {
+  execFileSync(process.execPath, [join(AGENT, "scripts/build-main.mjs")], { cwd: AGENT });
+}, 60_000);
+
+describe("main-process build", () => {
+  it("package.json main points at a compiled file that exists", () => {
+    expect(pkg["main"]).toBe("dist/main/index.js");
+    expect(existsSync(join(AGENT, pkg["main"]))).toBe(true);
+  });
+  it("emits preload.js next to index.js, where the window code looks for it (D33)", () => {
+    expect(existsSync(join(MAIN, "preload.js"))).toBe(true);
+  });
+  it("is CommonJS even though the package is ESM", () => {
+    expect(JSON.parse(readFileSync(join(MAIN, "package.json"), "utf8"))).toEqual({ type: "commonjs" });
+  });
+  it("has build, dist and package scripts, and dist only calls electron-builder after build", () => {
+    expect(pkg["scripts"]["build"]).toContain("build:main");
+    expect(pkg["scripts"]["build"]).toContain("build:renderer");
+    expect(pkg["scripts"]["dist"]).toMatch(/npm run build.*electron-builder/);
+    expect(pkg["scripts"]["package"]).toMatch(/npm run build.*electron-builder/);
+  });
+  it("both compiled files parse (node --check)", () => {
+    for (const f of ["index.js", "preload.js"]) {
+      const r = spawnSync(process.execPath, ["--check", join(MAIN, f)], { encoding: "utf8" });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+    }
+  });
+  it("preload needs only electron, so the sandbox can load it", () => {
+    const src = readFileSync(join(MAIN, "preload.js"), "utf8");
+    const reqs = [...src.matchAll(/require\("([^"]+)"\)/g)].map((m) => m[1]);
+    expect(new Set(reqs)).toEqual(new Set(["electron"]));
+  });
+});
+
+describe("electron-builder files cover the real output", () => {
+  const globs = (cfg["files"] as string[]).filter((g) => !g.startsWith("!"));
+  const covered = (p: string): boolean => globs.some((g) => matchesGlob(p, g));
+  it("main, preload, main's package.json and the renderer page", () => {
+    for (const p of ["dist/main/index.js", "dist/main/preload.js", "dist/main/package.json", "dist/renderer/index.html", "package.json"]) {
+      expect(covered(p), p).toBe(true);
+    }
+  });
+  it("does not ship sources or tests", () => {
+    for (const p of ["src/main/index.ts", "test/build.test.ts"]) expect(covered(p), p).toBe(false);
+  });
+});
+
+describe("compiled main loads", () => {
+  it("requires the boot module with a fake electron and quits when the single-instance lock is taken", () => {
+    const script = `
+      const Module = require("node:module");
+      const events = [];
+      const fake = {
+        app: { getVersion: () => "0.0.0", requestSingleInstanceLock: () => false, quit: () => events.push("quit"),
+               whenReady: () => { events.push("ready"); return new Promise(() => {}); }, isPackaged: false },
+        BrowserWindow: class {}, ipcMain: {}, safeStorage: {}, Menu: {}, Tray: class {}, nativeImage: {},
+        contextBridge: {}, ipcRenderer: {},
+      };
+      const load = Module._load;
+      Module._load = function (req, ...rest) { return req === "electron" ? fake : load.call(this, req, ...rest); };
+      require(process.argv[1]);
+      console.log(JSON.stringify(events));
+    `;
+    const r = spawnSync(process.execPath, ["-e", script, join(MAIN, "index.js")], { encoding: "utf8" });
+    // node:sqlite prints an experimental warning; anything else on stderr is a load failure.
+    expect(r.stderr.replace(/.*ExperimentalWarning.*\n|.*trace-warnings.*\n/g, "")).toBe("");
+    expect(r.stdout.trim()).toBe('["quit"]');
+  });
+  it("keeps node:sqlite behind createRequire in the compiled output (loaded by the smoke test above)", () => {
+    const src = readFileSync(join(MAIN, "index.js"), "utf8");
+    expect(src).toMatch(/\("node:sqlite"\)/);
+  });
+});

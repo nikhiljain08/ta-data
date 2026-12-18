@@ -3,7 +3,8 @@ productName: TallySync Agent
 directories:
   output: release
 files:
-  - dist/**
+  - dist/main/**
+  - dist/renderer/**
   - package.json
   - "!**/*.map"
 win:
