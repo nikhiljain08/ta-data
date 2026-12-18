@@ -26,6 +26,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Fixes log (from `git log`)
 | Date | Fix |
 |---|---|
+| 2026-12-18 | `agent/`: paced Uploader + bounded BatchQueue, `fetch` allow-listed only in `cloud/uploader.ts` (Plan 2 Task 6, D30) |
 | 2026-12-17 | `agent/`: sync planner, SQLite window ledger, Runner with split-on-timeout (Plan 2 Task 5, D29) |
 | 2026-12-17 | `agent/`: TallyClient + decode, Governor + clock, requests/entities/parse (Plan 2 Tasks 2-4); ajv dev dependency; contract copy in `agent/contract/` |
 | 2026-12-17 | `agent/`: scaffold, DEFAULTS, `assertExportOnly` write block + source-scan test (Plan 2 Task 1) |
@@ -43,7 +44,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
-- [ ] `DECISIONS.md`: new decision row (next D18) if any
+- [ ] `DECISIONS.md`: new decision row (next D31) if any
 - [ ] `WORKFLOW.md`: fixes log, pull notes
 - [ ] Tests and lint run and reported honestly
 - [ ] `CLAUDE.md` map still identical in all 3 repos
