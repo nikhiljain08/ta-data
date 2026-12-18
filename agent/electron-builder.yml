@@ -1,0 +1,31 @@
+appId: com.tallysync.agent
+productName: TallySync Agent
+directories:
+  output: release
+files:
+  - dist/**
+  - package.json
+  - "!**/*.map"
+win:
+  target:
+    - nsis
+  # Never ask for admin: the agent needs no rights outside the user's own profile.
+  requestedExecutionLevel: asInvoker
+  # electron-updater rejects an update whose signature or publisher does not match.
+  verifyUpdateCodeSignature: true
+  signtoolOptions:
+    publisherName: TallySync
+    # Certificate comes from the CSC_LINK / CSC_KEY_PASSWORD secrets at build time.
+nsis:
+  # Per-user install goes to %LOCALAPPDATA%\Programs\TallySync Agent and cannot be moved.
+  oneClick: true
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: false
+  # Removes the agent's own userData folder (token, sync.db) and nothing else.
+  deleteAppDataOnUninstall: true
+  createDesktopShortcut: false
+publish:
+  provider: github
+  owner: nikhiljain08
+  repo: ta-data

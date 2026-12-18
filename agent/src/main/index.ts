@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, safeStorage } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { join } from "node:path";
+import electronUpdater from "electron-updater";
 import { Heartbeat } from "../cloud/heartbeat";
 import { pair } from "../cloud/pairing";
 import { SafeStorageTokenStore } from "../cloud/tokens";
@@ -15,6 +16,7 @@ import { boot } from "./boot";
 import { Controller } from "./controller";
 import { registerIpc, secureWebPreferences } from "./ipc";
 import { createTray } from "./tray";
+import { startUpdater } from "./updater";
 
 // Set by the installer config (Task 10). Never a Tally address: Tally is always 127.0.0.1.
 const CLOUD_URL = process.env["TALLYSYNC_CLOUD_URL"] ?? "";
@@ -77,6 +79,19 @@ function start(): void {
   showWindow();
   controller.start();
   app.on("second-instance", showWindow);
+  if (app.isPackaged) {
+    // The startup entry is the only thing written outside the app folder (per-user Run key).
+    app.setLoginItemSettings({ openAtLogin: true });
+    startUpdater({
+      updater: electronUpdater.autoUpdater,
+      packaged: true,
+      setTimer: (fn, ms) => {
+        const t = setInterval(fn, ms);
+        return { stop: () => clearInterval(t) };
+      },
+      log: (l) => console.log(l),
+    });
+  }
 }
 
 // The lock is taken before the app is ready, so a second copy quits without loading anything.

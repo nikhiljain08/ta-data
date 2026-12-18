@@ -7,7 +7,7 @@
 #   --skip-v1  skip the Python checks     --skip-v2  skip the agent/ (Node) checks
 # RULE 0: a release never connects to, installs into, or changes Tally. install.ps1 is for the
 # customer's PC and is shipped in the zip, never run here.
-# The v2 Electron installer does not exist yet (Plan 2 Task 10); only the v1 bundle is built.
+# The v2 Electron installer is built by CI on tag agent-v* (.github/workflows/agent.yml), not here; this script builds only the v1 bundle.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
