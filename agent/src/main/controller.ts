@@ -90,6 +90,11 @@ export class Controller {
     return this._state;
   }
 
+  /** What the window needs to draw its screens. Read-only copy; no Tally data beyond names. */
+  snapshot(): { companies: { guid: string; name: string; booksFrom: string }[]; selected: string[] | null } {
+    return { companies: this.companies.map((c) => ({ ...c })), selected: this.selected === null ? null : [...this.selected] };
+  }
+
   on(ev: "state" | "progress", fn: Listener): void {
     this.listeners.set(ev, [...(this.listeners.get(ev) ?? []), fn]);
   }

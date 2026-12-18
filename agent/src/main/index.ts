@@ -1,4 +1,4 @@
-import { app, BrowserWindow, safeStorage } from "electron";
+import { app, BrowserWindow, ipcMain, safeStorage } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { join } from "node:path";
@@ -13,6 +13,7 @@ import { SyncStore } from "../sync/store";
 import { TallyClient } from "../tally/client";
 import { boot } from "./boot";
 import { Controller } from "./controller";
+import { registerIpc, secureWebPreferences } from "./ipc";
 import { createTray } from "./tray";
 
 // Set by the installer config (Task 10). Never a Tally address: Tally is always 127.0.0.1.
@@ -48,10 +49,17 @@ function start(): void {
   });
 
   let win: BrowserWindow | null = null;
+  registerIpc(ipcMain, controller, (ch, payload) => {
+    if (win !== null && !win.isDestroyed()) win.webContents.send(ch, payload);
+  });
   const showWindow = (): void => {
     if (win === null || win.isDestroyed()) {
-      win = new BrowserWindow({ width: 900, height: 640, show: true });
-      // The screens arrive with Task 9; until then this file is absent and the window stays blank.
+      win = new BrowserWindow({
+        width: 900,
+        height: 640,
+        show: true,
+        webPreferences: secureWebPreferences(join(import.meta.dirname, "preload.js")),
+      });
       void win.loadFile(join(import.meta.dirname, "../renderer/index.html")).catch(() => {});
       win.on("close", (e) => {
         // Closing the window keeps syncing in the tray.

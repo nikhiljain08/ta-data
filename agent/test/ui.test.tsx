@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ChooseCompanies } from "../src/renderer/ChooseCompanies";
+import { Connect } from "../src/renderer/Connect";
+import { Home } from "../src/renderer/Home";
+import { TallyOff } from "../src/renderer/TallyOff";
+import type { ViewModel } from "../src/renderer/types";
+
+afterEach(cleanup);
+
+const co = (o: Partial<ViewModel["companies"][number]> = {}) => ({ guid: "g1", name: "Sharma Traders", status: "Up to date", lastSync: "2 min ago", records: 14203, ...o });
+const vm = (o: Partial<ViewModel> = {}): ViewModel => ({ state: "idle", companies: [co()], ...o });
+
+describe("Connect", () => {
+  it("sends the typed code", () => {
+    const onConnect = vi.fn();
+    render(<Connect vm={vm({ state: "unpaired", companies: [] })} onConnect={onConnect} />);
+    fireEvent.change(screen.getByLabelText(/code/i), { target: { value: "K7QX-4M2P" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect(onConnect).toHaveBeenCalledWith("K7QX-4M2P");
+  });
+
+  it("shows the error and keeps the code when the code is rejected", () => {
+    const base = vm({ state: "unpaired", companies: [] });
+    const { rerender } = render(<Connect vm={base} onConnect={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/code/i), { target: { value: "K7QX-4M2P" } });
+    rerender(<Connect vm={{ ...base, error: "That code was not accepted." }} onConnect={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("That code was not accepted.");
+    expect((screen.getByLabelText(/code/i) as HTMLInputElement).value).toBe("K7QX-4M2P");
+  });
+});
+
+describe("ChooseCompanies", () => {
+  it("sends the guids of the ticked companies", () => {
+    const onChoose = vi.fn();
+    const companies = [co({ guid: "a", name: "A" }), co({ guid: "b", name: "B" })];
+    render(<ChooseCompanies vm={vm({ state: "choose-companies", companies })} onChoose={onChoose} />);
+    fireEvent.click(screen.getByLabelText("B"));
+    fireEvent.click(screen.getByRole("button", { name: /start sync for 1 company/i }));
+    expect(onChoose).toHaveBeenCalledWith(["b"]);
+  });
+
+  it("cannot start with nothing ticked", () => {
+    render(<ChooseCompanies vm={vm({ state: "choose-companies" })} onChoose={vi.fn()} />);
+    expect((screen.getByRole("button", { name: /start sync/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("TallyOff", () => {
+  it("lists five steps and Check again calls onRetry", () => {
+    const onRetry = vi.fn();
+    render(<TallyOff vm={vm({ state: "tally-not-found", companies: [] })} onRetry={onRetry} />);
+    expect(within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem")).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Home", () => {
+  const handlers = () => ({ onPause: vi.fn(), onResume: vi.fn(), onSyncNow: vi.fn() });
+
+  it("shows Syncing vouchers with a progress bar for a company with progress", () => {
+    render(<Home vm={vm({ state: "syncing", companies: [co({ status: "Syncing", progress: 62 })] })} {...handlers()} />);
+    expect(screen.getByText("Syncing vouchers")).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("62");
+  });
+
+  it("shows no progress bar when nothing is syncing", () => {
+    render(<Home vm={vm()} {...handlers()} />);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("Up to date")).toBeTruthy();
+  });
+
+  it("shows a Tally busy chip when Tally is busy", () => {
+    render(<Home vm={vm({ state: "tally-busy" })} {...handlers()} />);
+    expect(screen.getByText("Tally busy")).toBeTruthy();
+  });
+
+  it("turns Pause into Resume when paused", () => {
+    const h = handlers();
+    const { rerender } = render(<Home vm={vm()} {...h} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(h.onPause).toHaveBeenCalled();
+    rerender(<Home vm={vm({ state: "paused" })} {...h} />);
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(h.onResume).toHaveBeenCalled();
+  });
+
+  it("Sync now calls onSyncNow", () => {
+    const h = handlers();
+    render(<Home vm={vm()} {...h} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    expect(h.onSyncNow).toHaveBeenCalled();
+  });
+});
+
+describe("Rule 0", () => {
+  it("offers no button that writes to Tally", () => {
+    const allowed = /^(Connect|Back|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard)$/;
+    const h = { onPause: vi.fn(), onResume: vi.fn(), onSyncNow: vi.fn() };
+    const screens = [
+      <Connect key="c" vm={vm({ state: "unpaired" })} onConnect={vi.fn()} />,
+      <ChooseCompanies key="s" vm={vm({ state: "choose-companies" })} onChoose={vi.fn()} />,
+      <TallyOff key="t" vm={vm({ state: "tally-not-found" })} onRetry={vi.fn()} />,
+      <Home key="h" vm={vm()} {...h} />,
+      <Home key="h2" vm={vm({ state: "paused" })} {...h} />,
+    ];
+    for (const s of screens) {
+      const { unmount } = render(s);
+      for (const b of screen.getAllByRole("button")) expect(b.textContent ?? "").toMatch(allowed);
+      unmount();
+    }
+  });
+
+  it("shows no token or secret field", () => {
+    const { container } = render(<Connect vm={vm({ state: "unpaired" })} onConnect={vi.fn()} />);
+    expect(container.querySelector("input[type=password]")).toBeNull();
+  });
+});
+
+describe("App", () => {
+  it("picks the screen from the state and turns progress into a percentage", async () => {
+    const { toViewModel, screenFor } = await import("../src/renderer/App");
+    expect(screenFor("unpaired")).toBe("connect");
+    expect(screenFor("tally-not-found")).toBe("tally-off");
+    expect(screenFor("choose-companies")).toBe("choose");
+    for (const s of ["syncing", "idle", "paused", "tally-busy"] as const) expect(screenFor(s)).toBe("home");
+    const m = toViewModel(
+      { state: "syncing", companies: [{ guid: "g", name: "A", booksFrom: "20200401" }], selected: ["g"] },
+      { g: { done: 1, total: 4 } },
+    );
+    expect(m.companies[0]?.progress).toBe(25);
+    expect(m.companies[0]?.status).toBe("Syncing");
+  });
+});
