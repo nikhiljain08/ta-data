@@ -15,7 +15,8 @@ const files = walk(SRC).map((p) => ({ rel: relative(SRC, p).split(sep).join("/")
 /** Only these files may open network connections. */
 const HTTP_ALLOWED = ["tally/client.ts"];
 // cloud/uploader.ts sends batches to our own cloud (Task 6). It has no Tally address and no Tally code.
-const FETCH_ALLOWED: string[] = ["cloud/uploader.ts"];
+// cloud/pairing.ts and cloud/heartbeat.ts (Task 7) talk only to our own cloud: one exchanges the pairing code, one sends the heartbeat. Neither has a Tally address.
+const FETCH_ALLOWED: string[] = ["cloud/uploader.ts", "cloud/pairing.ts", "cloud/heartbeat.ts"];
 
 const mod = (names: string) => new RegExp(`(?:from\\s*|import\\s*\\(\\s*|require\\s*\\(\\s*|import\\s+)["'\`](?:node:)?(?:${names})(?:/[a-z]+)?["'\`]`);
 const hits = (re: RegExp, allowed: string[] = []) => files.filter((f) => re.test(f.text) && !allowed.includes(f.rel)).map((f) => f.rel);
