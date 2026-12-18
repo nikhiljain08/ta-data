@@ -26,11 +26,11 @@ describe("buildCollectionRequest", () => {
     expect(buildCollectionRequest("vouchers", { company })).not.toMatch(/\.tdl|<TDLFILE|SVTDL/i);
   });
   it("collection TYPE is the Tally object type of each entity", () => {
-    const want: Record<EntityName, string> = {
+    const want: Record<Exclude<EntityName, "companies">, string> = {
       ledger_groups: "Group", ledgers: "Ledger", units: "Unit", stock_groups: "StockGroup", godowns: "Godown",
       voucher_types: "VoucherType", stock_items: "StockItem", vouchers: "Voucher", purchase_orders: "Voucher",
     };
-    for (const e of ENTITY_ORDER) expect(buildCollectionRequest(e, { company })).toContain(`<TYPE>${want[e]}</TYPE><FETCH>`);
+    for (const e of ENTITY_ORDER) expect(buildCollectionRequest(e, { company })).toContain(`<TYPE>${want[e as keyof typeof want]}</TYPE><FETCH>`);
   });
   it("purchase orders filter on the Purchase Order voucher type with a plain formula (no $$)", () => {
     const x = buildCollectionRequest("purchase_orders", { company });
@@ -107,7 +107,7 @@ describe("buildCollectionRequest", () => {
       expect(() => buildCollectionRequest("vouchers", { company, fromDate: "20240302", toDate: "20240301" })).toThrow(RequestBuildError);
     });
     it("unknown entity is rejected", () => {
-      expect(() => buildCollectionRequest("companies" as EntityName, { company })).toThrow(RequestBuildError);
+      expect(() => buildCollectionRequest("bogus" as EntityName, { company })).toThrow(RequestBuildError);
       expect(() => buildCollectionRequest("__proto__" as EntityName, { company })).toThrow(RequestBuildError);
     });
     it("a request the builder emits is never something the guard would block (company grid)", () => {
@@ -115,5 +115,18 @@ describe("buildCollectionRequest", () => {
         expect(() => assertExportOnly(buildCollectionRequest("ledgers", { company: c }))).not.toThrow(WriteBlockedError);
       }
     });
+  });
+});
+
+describe("company list request", () => {
+  it("is an Export of the Company collection, needs no company name and passes the guard", () => {
+    const x = buildCollectionRequest("companies", {});
+    expect(x).toContain("<TYPE>Company</TYPE><FETCH>");
+    expect(x).not.toContain("SVCURRENTCOMPANY");
+    expect(x.split("<TALLYREQUEST>Export</TALLYREQUEST>").length - 1).toBe(1);
+    assertExportOnly(x);
+  });
+  it("every other entity still requires a company name", () => {
+    expect(() => buildCollectionRequest("units", {})).toThrow(RequestBuildError);
   });
 });

@@ -33,12 +33,16 @@ function checkDate(label: string, v: string | undefined): string | undefined {
  */
 export function buildCollectionRequest(
   entity: EntityName,
-  o: { company: string; fromDate?: string; toDate?: string },
+  o: { company?: string; fromDate?: string; toDate?: string },
 ): string {
   const spec = Object.hasOwn(ENTITY_SPECS, entity) ? ENTITY_SPECS[entity] : undefined;
   if (spec === undefined) throw new RequestBuildError(`unknown entity: ${String(entity)}`);
-  if (typeof o.company !== "string" || !COMPANY_NAME_PATTERN.test(o.company)) {
-    throw new RequestBuildError("company name is empty or has characters the request guard does not allow");
+  // The company list is asked before any company is known, so only that entity may omit the name.
+  const needsCompany = entity !== "companies";
+  if (needsCompany || o.company !== undefined) {
+    if (typeof o.company !== "string" || !COMPANY_NAME_PATTERN.test(o.company)) {
+      throw new RequestBuildError("company name is empty or has characters the request guard does not allow");
+    }
   }
   const from = checkDate("fromDate", o.fromDate);
   const to = checkDate("toDate", o.toDate);
@@ -47,7 +51,7 @@ export function buildCollectionRequest(
   const { scalars, all } = fetchList(spec);
   const sv =
     "<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>" +
-    `<SVCURRENTCOMPANY>${escapeXml(o.company)}</SVCURRENTCOMPANY>` +
+    (o.company === undefined ? "" : `<SVCURRENTCOMPANY>${escapeXml(o.company)}</SVCURRENTCOMPANY>`) +
     (from === undefined ? "" : `<SVFROMDATE>${from}</SVFROMDATE>`) +
     (to === undefined ? "" : `<SVTODATE>${to}</SVTODATE>`);
   const collection =

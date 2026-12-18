@@ -1,0 +1,75 @@
+import { app, BrowserWindow, safeStorage } from "electron";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import { join } from "node:path";
+import { Heartbeat } from "../cloud/heartbeat";
+import { pair } from "../cloud/pairing";
+import { SafeStorageTokenStore } from "../cloud/tokens";
+import { Uploader } from "../cloud/uploader";
+import { DEFAULTS } from "../config/defaults";
+import { realClock } from "../sched/clock";
+import { Governor } from "../sched/governor";
+import { SyncStore } from "../sync/store";
+import { TallyClient } from "../tally/client";
+import { boot } from "./boot";
+import { Controller } from "./controller";
+import { createTray } from "./tray";
+
+// Set by the installer config (Task 10). Never a Tally address: Tally is always 127.0.0.1.
+const CLOUD_URL = process.env["TALLYSYNC_CLOUD_URL"] ?? "";
+const VERSION = app.getVersion();
+
+function start(): void {
+  const dir = app.getPath("userData");
+  mkdirSync(dir, { recursive: true });
+  const tokens = new SafeStorageTokenStore(safeStorage, join(dir, "token.bin"));
+  const selectionPath = join(dir, "companies.json");
+  const governor = new Governor(DEFAULTS, realClock);
+  const controller = new Controller({
+    tally: new TallyClient({ host: "127.0.0.1", port: 9000, timeoutMs: DEFAULTS.tallyTimeoutMs }),
+    governor,
+    store: new SyncStore(join(dir, "sync.db")),
+    cfg: DEFAULTS,
+    clock: realClock,
+    tokens,
+    pair: async (code) => void (await pair(CLOUD_URL, code, os.hostname(), { store: tokens })),
+    heartbeat: new Heartbeat({ baseUrl: CLOUD_URL, token: () => tokens.get() ?? "", version: VERSION }),
+    makeUploader: (mode) => new Uploader({ baseUrl: CLOUD_URL, token: () => tokens.get() ?? "", clock: realClock, cfg: DEFAULTS, mode }),
+    selection: {
+      load: () => {
+        try {
+          return JSON.parse(readFileSync(selectionPath, "utf8")) as string[];
+        } catch {
+          return null;
+        }
+      },
+      save: (g) => writeFileSync(selectionPath, JSON.stringify(g)),
+    },
+  });
+
+  let win: BrowserWindow | null = null;
+  const showWindow = (): void => {
+    if (win === null || win.isDestroyed()) {
+      win = new BrowserWindow({ width: 900, height: 640, show: true });
+      // The screens arrive with Task 9; until then this file is absent and the window stays blank.
+      void win.loadFile(join(import.meta.dirname, "../renderer/index.html")).catch(() => {});
+      win.on("close", (e) => {
+        // Closing the window keeps syncing in the tray.
+        e.preventDefault();
+        win?.hide();
+      });
+    } else {
+      win.show();
+    }
+  };
+  createTray(controller, showWindow, () => {
+    controller.stop();
+    app.exit(0);
+  });
+  showWindow();
+  controller.start();
+  app.on("second-instance", showWindow);
+}
+
+// The lock is taken before the app is ready, so a second copy quits without loading anything.
+boot({ app, os, pid: process.pid, start: () => void app.whenReady().then(start) });

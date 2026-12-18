@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENTITY_ORDER, ENTITY_SPECS, type EntityName } from "../src/tally/entities";
 
-const DEPS: Record<EntityName, EntityName[]> = {
+const DEPS: Record<Exclude<EntityName, "companies">, EntityName[]> = {
   ledger_groups: [],
   units: [],
   stock_groups: [],
@@ -19,7 +19,7 @@ describe("ENTITY_ORDER", () => {
     expect(new Set(ENTITY_ORDER).size).toBe(ENTITY_ORDER.length);
   });
   it("puts every dependency before its dependants (v1 FK order)", () => {
-    for (const [e, deps] of Object.entries(DEPS) as [EntityName, EntityName[]][])
+    for (const [e, deps] of Object.entries(DEPS) as [Exclude<EntityName, "companies">, EntityName[]][])
       for (const d of deps) expect(ENTITY_ORDER.indexOf(d)).toBeLessThan(ENTITY_ORDER.indexOf(e));
   });
   it("matches the v1 order ledger_groups, units, stock_groups, godowns, voucher_types, stock_items, ledgers, vouchers, purchase_orders", () => {

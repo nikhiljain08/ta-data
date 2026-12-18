@@ -8,7 +8,9 @@
  */
 export type EntityName =
   | "ledger_groups" | "ledgers" | "units" | "stock_groups" | "godowns"
-  | "voucher_types" | "stock_items" | "vouchers" | "purchase_orders";
+  | "voucher_types" | "stock_items" | "vouchers" | "purchase_orders"
+  /** Only for finding open companies (Task 8). Not part of ENTITY_ORDER and not sent to the cloud. */
+  | "companies";
 
 /** Foreign-key order (v1): a row's parents are synced before it. */
 export const ENTITY_ORDER: readonly EntityName[] = Object.freeze([
@@ -158,6 +160,10 @@ export const ENTITY_SPECS: Readonly<Record<EntityName, EntitySpec>> = Object.fre
     ],
     children: [ledgerEntry, inventoryEntry, gstDetail],
   }),
+  companies: spec({
+    name: "companies", tsName: "TSCompanies", type: "Company", tag: "COMPANY",
+    fields: [nameField, f("guid", "GUID"), f("books_from", "StartingFrom", "date")],
+  }),
   purchase_orders: spec({
     name: "purchase_orders", tsName: "TSPurchaseOrders", type: "Voucher", tag: "VOUCHER", key: ["voucher_number"],
     filter: { name: "TSIsPO", formula: '$VoucherTypeName = "Purchase Order"' },
@@ -179,7 +185,7 @@ export function fetchList(e: EntitySpec): { scalars: string[]; all: string[] } {
 
 /** Sub-collection fields needed by the nested fallbacks above (v1 TDL: LedGSTRegDetails, LedMailingDetails, GSTDetails). */
 const NESTED_FETCH: Readonly<Record<EntityName, readonly string[]>> = {
-  ledger_groups: [], units: [], stock_groups: [], godowns: [], voucher_types: [], vouchers: [], purchase_orders: [],
+  ledger_groups: [], units: [], stock_groups: [], godowns: [], voucher_types: [], vouchers: [], purchase_orders: [], companies: [],
   ledgers: ["LedGSTRegDetails.GSTIN", "LedMailingDetails.Email", "LedMailingDetails.Address"],
   stock_items: ["GSTDetails.HSNCode"],
 };

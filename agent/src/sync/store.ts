@@ -18,6 +18,7 @@ export class SyncStore {
     this.db.exec(
       "CREATE TABLE IF NOT EXISTS windows (key TEXT PRIMARY KEY, company TEXT NOT NULL, entity TEXT NOT NULL, max_alter_id INTEGER NOT NULL)",
     );
+    this.db.exec("CREATE TABLE IF NOT EXISTS initial_done (company TEXT PRIMARY KEY)");
   }
 
   isDone(w: Window): boolean {
@@ -28,6 +29,19 @@ export class SyncStore {
     this.db
       .prepare("INSERT OR REPLACE INTO windows (key, company, entity, max_alter_id) VALUES (?, ?, ?, ?)")
       .run(windowKey(w), w.company, w.entity, maxAlterId);
+  }
+
+  /** Steady polls re-run a window that is already recorded, so its record is dropped first. */
+  forget(w: Window): void {
+    this.db.prepare("DELETE FROM windows WHERE key = ?").run(windowKey(w));
+  }
+
+  isInitialDone(company: string): boolean {
+    return this.db.prepare("SELECT 1 FROM initial_done WHERE company = ?").get(company) !== undefined;
+  }
+
+  setInitialDone(company: string): void {
+    this.db.prepare("INSERT OR REPLACE INTO initial_done (company) VALUES (?)").run(company);
   }
 
   checkpoint(company: string, entity: EntityName): number {
