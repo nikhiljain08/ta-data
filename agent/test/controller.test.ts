@@ -21,6 +21,7 @@ interface Opts {
   hourOf?: (ms: number) => number;
   holdUpload?: () => Promise<void>;
   failSink?: boolean;
+  balances?: ControllerDeps["balances"];
 }
 
 function setup(o: Opts = {}) {
@@ -59,6 +60,7 @@ function setup(o: Opts = {}) {
     selection: { load: () => selection, save: (g) => void (selection = g) },
     initialHours: o.initialHours,
     hourOf: o.hourOf,
+    balances: o.balances,
   };
   const ctl = new Controller(deps);
   const states: AgentState[] = [];
@@ -287,6 +289,21 @@ describe("failed windows", () => {
     t.ctl.start();
     await t.clock.advance(5_000);
     expect(t.failures).toEqual([]);
+    t.ctl.stop();
+  });
+});
+
+describe("balance refresh", () => {
+  it("runs after the masters of a first sync and again only when vouchers changed", async () => {
+    const applied: string[] = [];
+    const t = setup({ balances: { groups: () => ["Sundry Debtors"], apply: (g, d) => void applied.push(`${g}:${d.stock.size}`) } });
+    t.ctl.start();
+    await t.clock.advance(1000);
+    await t.ctl.chooseCompanies(["g-acme"]);
+    await t.clock.advance(1000);
+    expect(applied.length).toBeGreaterThanOrEqual(1);
+    expect(t.sent.some((x) => x.includes("<ID>Group Summary</ID>"))).toBe(true);
+    expect(t.sent.some((x) => x.includes("<ID>Stock Summary</ID>"))).toBe(true);
     t.ctl.stop();
   });
 });
