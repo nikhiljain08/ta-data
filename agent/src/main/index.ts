@@ -12,6 +12,7 @@ import { boot } from "./boot";
 import { Controller } from "./controller";
 import { loadOrCreateDbKey } from "./dbkey";
 import { registerIpc, secureWebPreferences } from "./ipc";
+import { openReader } from "./query";
 import { openStore } from "./store/local-store";
 import { createTray } from "./tray";
 import { fetchLatestVersion } from "./release-check";
@@ -25,7 +26,10 @@ async function start(): Promise<void> {
   mkdirSync(dir, { recursive: true });
   // Never replaces an existing key or database: if either cannot be opened we stop and tell the user (D52).
   const keyHex = await loadOrCreateDbKey({ storage: safeStorage, path: join(dir, "db.key") });
-  const local = openStore({ path: join(dir, "tally.db"), keyHex });
+  const dbPath = join(dir, "tally.db");
+  const local = openStore({ path: dbPath, keyHex });
+  // The window reads through its own read-only connection (opened after the writer has migrated the file).
+  const reader = openReader({ path: dbPath, keyHex });
   const selectionPath = join(dir, "companies.json");
   const governor = new Governor(DEFAULTS, realClock);
   const controller = new Controller({
@@ -71,6 +75,7 @@ async function start(): Promise<void> {
       if (win !== null && !win.isDestroyed()) win.webContents.send(ch, payload);
     },
     { version: VERSION, getState: () => updater.getState(), onState: (fn) => updater.onState(fn), checkNow: () => updater.checkNow(), installNow: () => updater.installNow(), mode: updateMode, openDownload: () => void shell.openExternal(MANUAL_DOWNLOAD_URL).catch(() => {}) },
+    reader,
   );
   const showWindow = (): void => {
     if (win === null || win.isDestroyed()) {
@@ -92,6 +97,7 @@ async function start(): Promise<void> {
   };
   createTray(controller, showWindow, () => {
     controller.stop();
+    reader.close();
     local.close();
     app.exit(0);
   });

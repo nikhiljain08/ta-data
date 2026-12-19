@@ -68,7 +68,7 @@ describe("IPC allow-list", () => {
     api.onUpdateState(() => {});
     expect(invoke.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_IN].sort());
     expect(on.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_OUT].sort());
-    expect(Object.keys(api).sort()).toEqual(["checkForUpdates", "chooseCompanies", "connect", "downloadUpdate", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "resume", "retry", "syncNow"]);
+    expect(Object.keys(api).sort()).toEqual(["checkForUpdates", "chooseCompanies", "connect", "downloadUpdate", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "queryCompanies", "queryDetail", "queryKpis", "queryList", "querySyncHealth", "resume", "retry", "syncNow"]);
   });
 
   it("exposes only that API through contextBridge, never ipcRenderer", () => {
