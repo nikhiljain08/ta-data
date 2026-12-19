@@ -308,22 +308,27 @@ export function AgentSettings() {
 export const WIZARD_KEY = "ts-wizard";
 export const PIN_SKIPPED_KEY = "ts-pin-skipped";
 
-// A bar on every page for unfinished steps. A first run (Tally not connected or no companies chosen) starts the guided setup at /welcome and every page returns there until it is finished.
+// First run = no company chosen yet. That alone starts the guided setup at /welcome (a closed Tally later is NOT a first run: it only shows a bar).
+// While the first sync runs, every page returns to /welcome until "Open the dashboard" is clicked.
 export function SetupBanner() {
   const { data: s } = useAgentState();
   const pathname = usePathname();
   const router = useRouter();
-  const setupOpen = !!s && (s.state === "tally-not-found" || s.state === "choose-companies");
-  const [active, setActive] = useState(false);
+  const firstRun = !!s && s.selected === null;
+  const [flag, setFlag] = useState(false);
   useEffect(() => {
-    if (setupOpen) localStorage.setItem(WIZARD_KEY, "active");
-    setActive(localStorage.getItem(WIZARD_KEY) === "active");
-  }, [setupOpen, pathname]);
-  const goWelcome = setupOpen || active;
+    if (!s) return;
+    if (firstRun) localStorage.setItem(WIZARD_KEY, "active");
+    else if (s.state !== "syncing") localStorage.removeItem(WIZARD_KEY);
+    setFlag(localStorage.getItem(WIZARD_KEY) === "active");
+  }, [s, firstRun, pathname]);
+  const goWelcome = firstRun || (flag && s?.state === "syncing");
   useEffect(() => {
     if (goWelcome && !pathname.startsWith("/welcome")) router.replace("/welcome");
   }, [goWelcome, pathname, router]);
   if (!s || goWelcome) return null;
-  if (s.pinSet === false) return <Link href="/sync" className="block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400">Set a sign-in PIN so only you can open this website. Set it in the Sync Center →</Link>;
+  const cls = "block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400";
+  if (s.state === "tally-not-found") return <Link href="/sync" className={cls}>TallySync cannot reach Tally. Open TallyPrime with your company; it checks again by itself. Data shown is from the last sync.</Link>;
+  if (s.pinSet === false) return <Link href="/sync" className={cls}>Set a sign-in PIN so only you can open this website. Set it in the Sync Center →</Link>;
   return null;
 }
