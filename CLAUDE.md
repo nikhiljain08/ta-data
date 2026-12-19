@@ -207,7 +207,7 @@ Total:                                     262/262 passing
 | Repo | Role | Talks to |
 |---|---|---|
 | `ta-data` | Windows agent. Tally XML -> Postgres (Supabase). **Owns the v1 DB schema only** (Alembic 0001-0003). | Tally :9000, Postgres |
-| `ta-dashboard` | Next.js UI + `/api/data/*`. **Read-only consumer** of the DB, via Supabase anon key. **Owns the v2 schema** (`supabase/migrations/`) and Edge Functions. | Supabase |
+| `ta-dashboard` | Next.js UI. **Read-only consumer** of the v2 DB: reads Supabase with the signed-in user's session and the anon key (no `/api/data/*`, no service role). **Owns the v2 schema** (`supabase/migrations/`) and Edge Functions. | Supabase |
 | `ta-mcp` | MCP server + Python SDK. Reads/writes Tally directly. **No DB.** Standalone. | Tally :9000 |
 
 Data flow: `Tally -> ta-data -> Postgres -> ta-dashboard`. `ta-mcp` is a separate path: `Tally -> ta-mcp -> AI client`.
@@ -216,12 +216,12 @@ Data flow: `Tally -> ta-data -> Postgres -> ta-dashboard`. `ta-mcp` is a separat
 
 | If you change... | Source of truth | Also check |
 |---|---|---|
-| A v2 table, column or ingest record field | `ta-dashboard/supabase/migrations/` + `supabase/functions/_shared/entities.ts`; contract `supabase/contract/entities.schema.json` (checked by `scripts/check-contract.ts` in CI) | `ta-dashboard`: `supabase/tests/`, `src/lib/*`, `src/app/api/data/*`; the v2 agent's copy of the contract |
-| A v1 table or column (18 tables) | `ta-data/app/models/db/*.py` + `app/database/migrations/versions/` | `ta-dashboard`: `docs/claude-memory/reference_supabase_schema.md`, `src/lib/supabase/types.ts`, `src/lib/domain-types.ts`, `src/lib/data.ts`, `src/app/api/data/*` |
+| A v2 table, column or ingest record field | `ta-dashboard/supabase/migrations/` + `supabase/functions/_shared/entities.ts`; contract `supabase/contract/entities.schema.json` (checked by `scripts/check-contract.ts` in CI) | `ta-dashboard`: `supabase/tests/`, `src/lib/v2/*`, `src/lib/supabase/types.ts`, `src/app/o/*`, `src/app/clients`; the v2 agent's copy of the contract |
+| A v1 table or column (18 tables) | `ta-data/app/models/db/*.py` + `app/database/migrations/versions/` | `ta-dashboard`: nothing reads v1 tables any more (v1 dashboard code removed, D43); only the old notes in `docs/claude-memory/reference_supabase_schema.md` |
 | A Tally XML field name | `ta-data/tallysync_exports.tdl` + `app/parser/` (validated on live TallyPrime 7) | `ta-mcp/src/tally_mcp/sdk/parsers/` and `sdk/builders/` (field names there are not live-verified) |
 | XML parse helpers (dates, Dr/Cr amounts, cp1252, LINEERROR) | `ta-data/app/parser/base.py` | `ta-mcp/src/tally_mcp/sdk/parsers/_base.py` and `sdk/transport.py` (copy-pasted, not shared) |
-| `sync_runs` / `sync_checkpoints` columns | `ta-data/app/models/db/sync_state.py` | Dashboard sync pages: `src/app/api/sync/*`, `/sync` |
-| `tally_raw_archive` / `tally_entity_versions` | `ta-data/app/models/db/raw_archive.py` | Dashboard: `src/app/api/raw`, `src/app/api/versions` |
+| `sync_runs` / `sync_checkpoints` columns | `ta-data/app/models/db/sync_state.py` (v1); `ta-dashboard/supabase/migrations/` (v2) | v2 only: `ta-dashboard` `src/lib/v2/status.ts`, `src/app/o/[orgId]/c/[companyId]/sync`. The v1 sync API was removed (D43) |
+| `tally_raw_archive` / `tally_entity_versions` | `ta-data/app/models/db/raw_archive.py` | Dashboard: nothing (raw-XML and version-history screens were dropped, D43) |
 
 ### Impact rule
 
