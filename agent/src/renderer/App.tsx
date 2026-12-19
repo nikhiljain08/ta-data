@@ -82,6 +82,8 @@ export function App({ api }: { api: PreloadApi }) {
           onDownloadUpdate={() => void api.downloadUpdate()}
           onInstallUpdate={() => void api.installUpdate().then((r) => setInstallBusy(r === "busy"))}
           installBusy={installBusy}
+          onBackup={(p) => api.backupData(p)}
+          onRestore={(p) => api.restoreData(p)}
         />
           }
         />

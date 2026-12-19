@@ -51,6 +51,13 @@ export async function loadOrCreateDbKey({ storage, path, randomBytes = nodeRando
   return key;
 }
 
+/** Wraps an existing key (a restored backup's) with this computer's safeStorage and saves it. */
+export async function storeDbKey({ storage, path, keyHex }: { storage: AsyncSafeStorage; path: string; keyHex: string }): Promise<void> {
+  if (!HEX_KEY.test(keyHex)) throw new Error("database key must be 64 hex characters");
+  if (!(await storage.isAsyncEncryptionAvailable())) throw new Error("secure storage encryption is not available on this computer");
+  await writeWrapped(storage, path, keyHex);
+}
+
 async function writeWrapped(storage: AsyncSafeStorage, path: string, key: string): Promise<void> {
   const wrapped = await storage.encryptStringAsync(key);
   mkdirSync(dirname(path), { recursive: true });

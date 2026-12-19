@@ -38,8 +38,8 @@ nsis:
   perMachine: false
   allowElevation: false
   allowToChangeInstallationDirectory: false
-  # Removes the agent's own userData folder (token, sync.db) and nothing else.
-  deleteAppDataOnUninstall: true
+  # Uninstall keeps the user's data (D58): the encrypted database and its key stay in userData.
+  deleteAppDataOnUninstall: false
   createDesktopShortcut: false
   # Stable file name, so the /releases/latest/download/ link never changes.
   artifactName: TallySyncAgentSetup.${ext}

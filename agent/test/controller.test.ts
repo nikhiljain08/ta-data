@@ -20,6 +20,7 @@ interface Opts {
   initialHours?: { fromHour: number; toHour: number };
   hourOf?: (ms: number) => number;
   holdUpload?: () => Promise<void>;
+  failSink?: boolean;
 }
 
 function setup(o: Opts = {}) {
@@ -41,6 +42,7 @@ function setup(o: Opts = {}) {
   const governor = new Governor(c, clock);
   const store = new SyncStore(":memory:");
   const uploaded: Batch[] = [];
+  const failures: { guid: string; entity: string; message: string }[] = [];
   let selection: string[] | null = null;
   const deps: ControllerDeps = {
     tally,
@@ -48,7 +50,9 @@ function setup(o: Opts = {}) {
     store,
     cfg: c,
     clock,
+    onFailure: (guid, entity, message) => void failures.push({ guid, entity, message }),
     sink: async (b) => {
+      if (o.failSink) throw new Error("disk full");
       uploaded.push(b);
       await o.holdUpload?.();
     },
@@ -59,7 +63,7 @@ function setup(o: Opts = {}) {
   const ctl = new Controller(deps);
   const states: AgentState[] = [];
   ctl.on("state", (s) => states.push(s as AgentState));
-  return { ctl, clock, sent, store, uploaded, states, setSelection: (g: string[]) => void (selection = g), governor };
+  return { ctl, clock, sent, store, uploaded, failures, states, setSelection: (g: string[]) => void (selection = g), governor };
 }
 
 const requestsFor = (sent: string[], type: string) => sent.filter((x) => x.includes(`<TYPE>${type}</TYPE>`)).length;
@@ -264,6 +268,27 @@ describe("Rule 0", () => {
     await t.clock.advance(5_000);
     expect(t.sent.length).toBeGreaterThan(5);
     for (const x of t.sent) expect(x.split("<TALLYREQUEST>").length - 1).toBe(1), expect(x).toContain("<TALLYREQUEST>Export</TALLYREQUEST>");
+    t.ctl.stop();
+  });
+});
+
+describe("failed windows", () => {
+  it("reports a window that failed before reaching the sink, by class name only", async () => {
+    const t = setup({ respond: (xml) => (xml.includes("<TYPE>Company</TYPE>") ? wrap(company("Acme", "g-acme")) : new TallyTimeout("slow at C:\\secret")) });
+    t.setSelection(["g-acme"]);
+    t.ctl.start();
+    await t.clock.advance(5_000);
+    expect(t.failures.length).toBeGreaterThan(0);
+    expect(t.failures[0]).toEqual({ guid: "g-acme", entity: expect.any(String), message: "TallyTimeout" });
+    t.ctl.stop();
+  });
+
+  it("does not report it again when the sink failed (the store already recorded that)", async () => {
+    const t = setup({ failSink: true });
+    t.setSelection(["g-acme"]);
+    t.ctl.start();
+    await t.clock.advance(5_000);
+    expect(t.failures).toEqual([]);
     t.ctl.stop();
   });
 });

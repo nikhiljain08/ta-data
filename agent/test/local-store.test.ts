@@ -471,3 +471,39 @@ describe("company currency (migration 2)", () => {
     expect((s.selectAll("SELECT currency FROM companies")[0] as { currency: string }).currency).toBe("USD");
   });
 });
+
+describe("pruneSyncRuns", () => {
+  const runs = (s: LocalStore) => s.selectAll("SELECT id, entity, status FROM sync_runs ORDER BY id") as { id: number; entity: string; status: string }[];
+  it("keeps the newest N per entity and always the newest ok run", () => {
+    const s = open();
+    acme(s);
+    s.writeBatch(batch("ledgers", [ledger("A")], 5));
+    for (let i = 0; i < 6; i++) s.recordFailure(G, "ledgers", "TallyTimeout");
+    s.writeBatch(batch("units", [{ name: "Nos", guid: "u1", alter_id: 1 } as Batch["records"][number]], 1));
+    expect(runs(s).length).toBe(8);
+    const gone = s.pruneSyncRuns(2);
+    const left = runs(s);
+    expect(gone).toBe(8 - left.length);
+    // ledgers: two newest failures plus the older ok run; units: its one ok run
+    expect(left.filter((r) => r.entity === "ledgers").map((r) => r.status)).toEqual(["ok", "error", "error"]);
+    expect(left.filter((r) => r.entity === "units").length).toBe(1);
+  });
+  it("rejects a bad keep count", () => {
+    expect(() => open().pruneSyncRuns(0)).toThrow(RangeError);
+  });
+});
+
+describe("snapshotTo", () => {
+  it("copies an encrypted file that opens with the same key and not without it", () => {
+    const d = dir();
+    const s = open(join(d, "tally.db"));
+    acme(s);
+    s.writeBatch(batch("ledgers", [ledger("A")], 5));
+    const copy = join(d, "copy.db");
+    s.snapshotTo(copy);
+    const c = openStore({ path: copy, keyHex: KEY });
+    opened.push(c);
+    expect((c.selectAll("SELECT name FROM ledgers")[0] as { name: string }).name).toBe("A");
+    expect(() => openStore({ path: copy, keyHex: OTHER_KEY })).toThrow();
+  });
+});

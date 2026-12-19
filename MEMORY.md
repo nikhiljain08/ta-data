@@ -80,3 +80,6 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## A4 cloud removal (Dec 2026)
 - Agent cloud code removed (D57): no pairing, token store, heartbeat, uploader or queue; `Controller` needs a `sink`; Connect screen and `agent:connect` gone. Agent tests 1005 passing, tsc clean (run with `npm install --ignore-scripts`; the native sqlite build fails on Node 26 here). Still to do: `ta-dashboard` becomes a download site only (other repo); mirror D57 to the other 2 repos.
+
+## A5 (Dec 2026)
+- Encrypted passphrase backup/restore (`agent/src/main/backup.ts`, D58), Backup panel on the Agent page, uninstall keeps data (`deleteAppDataOnUninstall: false`), `sync_runs` pruning, window failures recorded. Uninstall prompt not built (needs custom NSIS). 1021 agent tests passing; Electron dialogs/relaunch never run for real.

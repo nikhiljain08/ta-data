@@ -154,12 +154,13 @@ describe("UpdateBar", () => {
 
 describe("Rule 0", () => {
   it("offers no button that writes to Tally", () => {
-    const allowed = /^(Back|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard|Check for updates|Restart and update|Download update)$/;
+    const allowed = /^(Back|Back up…|Restore…|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard|Check for updates|Restart and update|Download update)$/;
     const h = { onPause: vi.fn(), onResume: vi.fn(), onSyncNow: vi.fn() };
     const screens = [
       <ChooseCompanies key="s" vm={vm({ state: "choose-companies" })} onChoose={vi.fn()} />,
       <TallyOff key="t" vm={vm({ state: "tally-not-found" })} onRetry={vi.fn()} />,
       <Home key="h" vm={vm()} {...h} />,
+      <Home key="hb" vm={vm()} {...h} onBackup={vi.fn()} onRestore={vi.fn()} />,
       <Home key="h2" vm={vm({ state: "paused" })} {...h} />,
     ];
     for (const s of screens) {
@@ -182,5 +183,22 @@ describe("App", () => {
     );
     expect(m.companies[0]?.progress).toBe(25);
     expect(m.companies[0]?.status).toBe("Syncing");
+  });
+});
+
+describe("BackupPanel", () => {
+  it("needs a passphrase of 8 characters, then sends it, and shows the safe reply", async () => {
+    const { BackupPanel } = await import("../src/renderer/BackupPanel");
+    const onBackup = vi.fn(async () => ({ ok: true as const, message: "Backup saved." }));
+    render(<BackupPanel onBackup={onBackup} onRestore={vi.fn(async () => ({ ok: false as const, error: "Wrong passphrase" }))} />);
+    const btn = screen.getByRole("button", { name: "Back up…" }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/passphrase/i), { target: { value: "correct horse" } });
+    expect(btn.disabled).toBe(false);
+    fireEvent.click(btn);
+    expect(onBackup).toHaveBeenCalledWith("correct horse");
+    expect((await screen.findByRole("status")).textContent).toContain("Backup saved.");
+    fireEvent.click(screen.getByRole("button", { name: "Restore…" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Wrong passphrase");
   });
 });

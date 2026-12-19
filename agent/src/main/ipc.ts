@@ -7,7 +7,7 @@ import { QueryInputError } from "./query/validate";
 /** The only channels the window may use. Nothing here reads or writes Tally (Rule 0). */
 export const CHANNELS = {
   out: ["agent:state", "agent:progress", "agent:update-state"],
-  in: ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"],
+  in: ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download", "agent:backup", "agent:restore"],
   /** Read-only data requests. Each answers with a QueryReply; none can change anything (D54). */
   query: ["query:companies", "query:kpis", "query:list", "query:detail", "query:sync-health"],
 } as const;
@@ -53,6 +53,13 @@ export interface UpdatesLike {
   mode: UpdateMode;
 }
 
+/** Backup and restore as the window sees them. The window sends only a passphrase; main picks the files with its own dialogs. */
+export type BackupReply = { ok: true; message: string } | { ok: false; error: string };
+export interface BackupLike {
+  backup(passphrase: string): Promise<BackupReply>;
+  restore(passphrase: string): Promise<BackupReply>;
+}
+
 export interface UpdatePayload {
   state: UpdateState;
   version: string;
@@ -70,6 +77,7 @@ export function registerIpc(
   send: (ch: (typeof CHANNELS.out)[number], payload: unknown) => void,
   updates?: UpdatesLike,
   queries?: QueryApi,
+  backups?: BackupLike,
 ): void {
   const updatePayload = (): UpdatePayload | undefined => (updates === undefined ? undefined : { state: updates.getState(), version: updates.version, mode: updates.mode });
   const payload = (state: AgentState): StatePayload => {
@@ -94,6 +102,13 @@ export function registerIpc(
   ipc.handle("agent:update-install", () => updates?.installNow() ?? "not-ready");
   // Manual mode: the window sends no URL. Any argument is ignored; main opens its own fixed constant.
   ipc.handle("agent:update-download", () => void updates?.openDownload());
+
+  const passphrase = (v: unknown): string => {
+    if (typeof v !== "string") throw new Error("passphrase must be a string");
+    return v;
+  };
+  ipc.handle("agent:backup", (_e, p) => backups?.backup(passphrase(p)) ?? { ok: false, error: "Backup is not available." });
+  ipc.handle("agent:restore", (_e, p) => backups?.restore(passphrase(p)) ?? { ok: false, error: "Restore is not available." });
 
   if (queries !== undefined) {
     // Only the request object is read; the layer validates it again. There is no channel that takes SQL or writes.
@@ -123,6 +138,8 @@ export function createPreloadApi(r: RendererIpc) {
     checkForUpdates: () => r.invoke("agent:update-check"),
     installUpdate: () => r.invoke("agent:update-install") as Promise<InstallResult>,
     downloadUpdate: () => r.invoke("agent:update-download"),
+    backupData: (passphrase: string) => r.invoke("agent:backup", passphrase) as Promise<BackupReply>,
+    restoreData: (passphrase: string) => r.invoke("agent:restore", passphrase) as Promise<BackupReply>,
     queryCompanies: () => r.invoke("query:companies") as Promise<QueryReply<CompanyInfo[]>>,
     queryKpis: (req: { company: Scope }) => r.invoke("query:kpis", req) as Promise<QueryReply<KpiResult>>,
     queryList: (req: ListRequest) => r.invoke("query:list", req) as Promise<QueryReply<ListResult>>,

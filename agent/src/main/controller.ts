@@ -2,7 +2,7 @@ import type { AgentConfig } from "../config/defaults";
 import { log } from "../log";
 import type { Clock } from "../sched/clock";
 import { GovernorDisposedError, type Governor, type Mode } from "../sched/governor";
-import { ENTITY_ORDER } from "../tally/entities";
+import { ENTITY_ORDER, type EntityName } from "../tally/entities";
 import { TallyUnreachable } from "../tally/errors";
 import type { TallyClient } from "../tally/client";
 import { parseEntity } from "../tally/parse";
@@ -21,6 +21,8 @@ export interface ControllerDeps {
   clock: Clock;
   /** Where every batch goes (the local store). A window is marked done only after this resolved. */
   sink: (b: Batch) => Promise<void>;
+  /** A window failed before its batches were stored (Tally down, timeout). Not called when the sink itself failed: the store records that. */
+  onFailure?: (companyGuid: string, entity: EntityName, message: string) => void;
   /** Called with Tally's open companies each time they are read, before any batch of this cycle is sent. */
   onCompanies?: (companies: { guid: string; name: string; booksFrom: string }[]) => void;
   /** Which companies the user chose. Default: kept in memory only. */
@@ -60,6 +62,7 @@ export class Controller {
   private pendingWake = false;
   private misses = 0;
   private writing = 0;
+  private readonly sinkErrors = new WeakSet<object>();
 
   constructor(private readonly d: ControllerDeps) {
     this.selected = null;
@@ -161,6 +164,9 @@ export class Controller {
     this.writing++;
     try {
       await this.d.sink(b);
+    } catch (e) {
+      if (typeof e === "object" && e !== null) this.sinkErrors.add(e);
+      throw e;
     } finally {
       this.writing--;
     }
@@ -226,9 +232,25 @@ export class Controller {
     for (const w of plan) {
       if (this.stopped) return;
       if (mode === "steady") this.d.store.forget(w);
-      await this.runner.runWindow(w, mode);
+      try {
+        await this.runner.runWindow(w, mode);
+      } catch (e) {
+        this.recordFailure(c, w.entity, e);
+        throw e;
+      }
       this.emit("progress", { company: c.name, guid: c.guid, mode, done: ++done, total: plan.length, entity: w.entity });
       if (this.state === "tally-busy") this.setState("syncing");
+    }
+  }
+
+  private recordFailure(c: Found, entity: EntityName, e: unknown): void {
+    if (this.d.onFailure === undefined || e instanceof GovernorDisposedError) return;
+    if (typeof e === "object" && e !== null && this.sinkErrors.has(e)) return;
+    // The class name only: messages can carry paths or values.
+    try {
+      this.d.onFailure(c.guid, entity, e instanceof Error ? e.name : "error");
+    } catch {
+      log.warn("could not record a failed window");
     }
   }
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { UpdateState } from "../src/main/updater";
 import { CHANNELS, createPreloadApi, exposePreload, registerIpc, secureWebPreferences } from "../src/main/ipc";
 
-const ALLOWED_IN = ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"];
+const ALLOWED_IN = ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download", "agent:backup", "agent:restore"];
 const ALLOWED_OUT = ["agent:state", "agent:progress", "agent:update-state"];
 
 function fakeUpdates() {
@@ -61,12 +61,14 @@ describe("IPC allow-list", () => {
     void api.checkForUpdates();
     void api.installUpdate();
     void api.downloadUpdate();
+    void api.backupData("passphrase1");
+    void api.restoreData("passphrase1");
     api.onState(() => {});
     api.onProgress(() => {});
     api.onUpdateState(() => {});
     expect(invoke.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_IN].sort());
     expect(on.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_OUT].sort());
-    expect(Object.keys(api).sort()).toEqual(["checkForUpdates", "chooseCompanies", "downloadUpdate", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "queryCompanies", "queryDetail", "queryKpis", "queryList", "querySyncHealth", "resume", "retry", "syncNow"]);
+    expect(Object.keys(api).sort()).toEqual(["backupData", "checkForUpdates", "chooseCompanies", "downloadUpdate", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "queryCompanies", "queryDetail", "queryKpis", "queryList", "querySyncHealth", "restoreData", "resume", "retry", "syncNow"]);
   });
 
   it("exposes only that API through contextBridge, never ipcRenderer", () => {
