@@ -110,6 +110,7 @@ export function App({ api, pollMs = POLL_MS }: { api: AgentBridge; pollMs?: numb
               update={payload.update ?? null}
               onCheckUpdate={() => void act("update-check")}
               onDownloadUpdate={() => void act("update-download")}
+              onApplyComponents={() => void act("components-apply")}
               onInstallUpdate={() => void act("update-install").then((r) => setInstallBusy(r.ok && r.data === "busy"))}
               installBusy={installBusy}
               onBackup={backupReply("backup")}

@@ -28,6 +28,7 @@ export interface CheckResult {
 }
 
 export type ComponentsFetch = (url: string, init: RequestInit) => Promise<Response>;
+export const defaultFetch: ComponentsFetch = (u, i) => fetch(u, i);
 
 const MAX_BODY = 256 * 1024;
 const MAX_SIZE = 1024 ** 3;
@@ -80,7 +81,7 @@ export function validateAnswer(body: unknown, endpoint: string): CheckResult {
  * One POST with only the component versions, the channel and the platform. No company data, no machine or user id,
  * no cookies. Errors become fixed text. Never talks to Tally.
  */
-export async function checkComponents(cfg: UpdateConfig, installed: Installed, doFetch: ComponentsFetch = (u, i) => fetch(u, i)): Promise<CheckResult> {
+export async function checkComponents(cfg: UpdateConfig, installed: Installed, doFetch: ComponentsFetch = defaultFetch): Promise<CheckResult> {
   try {
     const versions: Record<string, string> = {};
     for (const c of COMPONENTS) {
@@ -113,6 +114,8 @@ export type ComponentsState =
   | { kind: "checking" }
   | { kind: "upToDate"; checkedAt: string }
   | { kind: "available"; checkedAt: string; plan: PlanItem[]; heldBack: HeldBack[] }
+  | { kind: "applying"; step: string }
+  | { kind: "applied"; items: { component: ComponentId; version: string }[] }
   | { kind: "error"; message: string };
 
 export interface CheckerOptions {
@@ -121,6 +124,8 @@ export interface CheckerOptions {
   setTimer: (fn: () => void, ms: number) => { stop: () => void };
   now?: () => Date;
   doFetch?: ComponentsFetch;
+  /** Downloads, verifies and activates the plan. Reports its step through `progress`. */
+  apply?: (plan: PlanItem[], progress: (step: string) => void) => Promise<PlanItem[]>;
   log?: (line: string) => void;
 }
 
@@ -149,8 +154,27 @@ export class ComponentChecker {
     this.timer = null;
   }
 
+  /** Applies the plan found by the last check. On failure the state goes back to "available" with the reason in the log. */
+  async apply(): Promise<void> {
+    const s = this.state;
+    if (s.kind !== "available" || this.busy || this.o.apply === undefined || s.plan.length === 0) return;
+    this.busy = true;
+    this.state = { kind: "applying", step: "Starting" };
+    try {
+      const done = await this.o.apply(s.plan, (step) => {
+        this.state = { kind: "applying", step };
+      });
+      this.state = { kind: "applied", items: done.map((p) => ({ component: p.component, version: p.version })) };
+    } catch (e) {
+      this.o.log?.(`components: apply failed: ${e instanceof Error ? e.message : "unknown"}`);
+      this.state = { kind: "error", message: e instanceof Error && e.message !== "" ? e.message : "The upgrade failed." };
+    } finally {
+      this.busy = false;
+    }
+  }
+
   async checkNow(): Promise<void> {
-    if (this.state.kind === "off" || this.busy) return;
+    if (this.state.kind === "off" || this.state.kind === "applying" || this.state.kind === "applied" || this.busy) return;
     this.busy = true;
     const before = this.state;
     this.state = { kind: "checking" };

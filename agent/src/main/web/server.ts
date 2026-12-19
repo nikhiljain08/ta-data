@@ -178,6 +178,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       "update-check": () => a.updateCheck(),
       "update-install": () => a.updateInstall(),
       "update-download": () => a.updateDownload(),
+      "components-apply": () => a.componentsApply(),
       "set-pin": (b) => {
         const x = b as { pin?: unknown; current?: unknown } | undefined;
         if (o.pin === undefined) throw new ActionInputError("PIN sign-in is not available.");

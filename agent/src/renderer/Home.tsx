@@ -13,6 +13,7 @@ interface Props {
   onResume: () => void;
   onSyncNow: () => void;
   update?: UpdatePayload | null;
+  onApplyComponents?: () => void;
   onCheckUpdate?: () => void;
   onInstallUpdate?: () => void;
   onDownloadUpdate?: () => void;
@@ -27,7 +28,7 @@ interface Props {
   onRestore?: (passphrase: string) => Promise<BackupReply>;
 }
 
-export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, installBusy = false, activity, picker, pin, onBackup, onRestore }: Props) {
+export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, onApplyComponents = () => {}, installBusy = false, activity, picker, pin, onBackup, onRestore }: Props) {
   const paused = vm.state === "paused";
   const busy = vm.state === "tally-busy";
   return (
@@ -75,7 +76,7 @@ export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckU
       {pin}
       {activity}
       {onBackup !== undefined && onRestore !== undefined ? <BackupPanel onBackup={onBackup} onRestore={onRestore} /> : null}
-      <UpdateBar update={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} onDownload={onDownloadUpdate} busy={installBusy} />
+      <UpdateBar update={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} onDownload={onDownloadUpdate} onApplyComponents={onApplyComponents} busy={installBusy} />
     </div>
   );
 }

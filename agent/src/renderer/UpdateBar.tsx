@@ -7,6 +7,7 @@ interface Props {
   onInstall: () => void;
   /** Manual mode: opens the download page. The window passes no URL. */
   onDownload?: () => void;
+  onApplyComponents?: () => void;
   /** The last restart was refused because an upload was running. */
   busy?: boolean;
 }
@@ -30,7 +31,7 @@ export function updateText(s: UpdateState): string {
   }
 }
 
-export function UpdateBar({ update, onCheck, onInstall, onDownload = () => {}, busy }: Props) {
+export function UpdateBar({ update, onCheck, onInstall, onDownload = () => {}, onApplyComponents = () => {}, busy }: Props) {
   if (update === null) return null;
   const s = update.state;
   const working = s.kind === "checking" || s.kind === "downloading";
@@ -41,6 +42,14 @@ export function UpdateBar({ update, onCheck, onInstall, onDownload = () => {}, b
       <span>Version {update.version}</span>
       {s.kind === "available" && <span className="chip">Version {s.version} is available</span>}
       {update.components?.kind === "available" && <span className="chip">Upgrade available: {update.components.plan.map((p) => `${p.component} ${p.version}`).join(", ")}</span>}
+      {update.components?.kind === "available" && (
+        <button type="button" onClick={() => onApplyComponents()}>
+          Apply upgrade
+        </button>
+      )}
+      {update.components?.kind === "applying" && <span className="chip">{update.components.step}</span>}
+      {update.components?.kind === "applied" && <span className="chip">Upgrade installed: {update.components.items.map((p) => `${p.component} ${p.version}`).join(", ")}. It takes effect after a restart.</span>}
+      {update.components?.kind === "error" && <span className="chip warn">{update.components.message}</span>}
       {text !== "" && <span className="chip">{text}</span>}
       {s.kind === "ready" && !manual && busy === true && <span className="chip warn">Busy uploading. Try again in a moment.</span>}
       {s.kind === "available" && (

@@ -44,6 +44,7 @@ export interface UpdatesLike {
   openDownload(): void;
   mode: UpdateMode;
   components?(): ComponentsState;
+  applyComponents?(): void;
 }
 
 export interface UpdatePayload {
@@ -83,6 +84,7 @@ export interface AgentApi {
   updateCheck(): void;
   updateInstall(): InstallResult;
   updateDownload(): void;
+  componentsApply(): void;
   backup(passphrase: string): Promise<BackupReply>;
   restore(passphrase: string): Promise<BackupReply>;
 }
@@ -108,6 +110,7 @@ export function createAgentApi(c: ControllerLike, updates?: UpdatesLike, backups
     updateCheck: () => updates?.checkNow(),
     updateInstall: () => updates?.installNow() ?? "not-ready",
     updateDownload: () => updates?.openDownload(),
+    componentsApply: () => updates?.applyComponents?.(),
     backup: (p) => backups?.backup(p) ?? Promise.resolve({ ok: false, error: "Backup is not available." }),
     restore: (p) => backups?.restore(p) ?? Promise.resolve({ ok: false, error: "Restore is not available." }),
   };
