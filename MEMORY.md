@@ -35,7 +35,6 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Dec 2026 fix: `settings_customise_sources` signature matched to BaseSettings (mypy: `file_secret_settings`).
 - Settings priority: init kwargs > env (`TALLYSYNC_`, `__` nested) > config.yaml > defaults. DB secret via keyring (service `tallysync`, user `db_url`).
 - CI (`.github/workflows/build.yml`) builds the Windows exe on push to main; it does not run tests (unverified beyond this file read).
-- Duplicate XML plumbing with ta-mcp is intentional (D2).
 
 ## Open gaps
 - No v2 code here yet. Plan 2 Electron+TypeScript agent is planned in `agent/` (not built).
@@ -51,7 +50,7 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Plan 2 desktop agent (Electron + TypeScript) planned in `ta-data/agent/`, not built. This repo's Python code is the v1 agent and its parsers are the reference for Tally field names.
 - Specs outside repos: `/home/user/docs/specs/` (design, plan-0, plan-1, plan-2).
 - Open PRs: ta-mcp #2, ta-data #1, ta-dashboard #1. Dashboard CI "Type check" fails from GitHub billing, not code.
-- `ta-mcp` is separate and not part of v2.
+- `ta-mcp` is retired (D49). No AI agent.
 
 ## Agent (v2, agent/)
 - `agent/` = Plan 2 desktop agent (TypeScript strict, ESM, vitest). Task 1 done: scaffold, `src/config/defaults.ts` (all load-budget numbers), `src/tally/guard.ts` (`assertExportOnly`, Rule 0 write block, fail closed), source scan test.
