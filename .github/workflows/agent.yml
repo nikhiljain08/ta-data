@@ -28,12 +28,14 @@ jobs:
       - run: npx vitest run
       - run: npx tsc --noEmit
 
+  # Publishes to the PUBLIC downloads repo nikhiljain08/tallysync-downloads (D45), not to this repo.
+  # DOWNLOADS_TOKEN is a fine-grained token with contents write on the downloads repo only.
+  # GitHub Actions is billing-blocked (D34), so this job has not run; agent/scripts/publish.mjs
+  # (`npm run publish:local`) does the same from a Windows machine until Actions works again.
   release:
     needs: test
     if: startsWith(github.ref, 'refs/tags/agent-v')
     runs-on: windows-latest
-    permissions:
-      contents: write
     defaults:
       run:
         working-directory: agent
@@ -48,6 +50,6 @@ jobs:
       - run: npm run build
       - run: npx electron-builder --win --publish always
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}

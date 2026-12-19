@@ -26,7 +26,9 @@ nsis:
   # Removes the agent's own userData folder (token, sync.db) and nothing else.
   deleteAppDataOnUninstall: true
   createDesktopShortcut: false
+  # Stable file name, so the /releases/latest/download/ link never changes.
+  artifactName: TallySyncAgentSetup.${ext}
 publish:
   provider: github
   owner: nikhiljain08
-  repo: ta-data
+  repo: tallysync-downloads

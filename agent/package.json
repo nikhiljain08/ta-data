@@ -10,7 +10,8 @@
     "build:main": "node scripts/build-main.mjs",
     "build:renderer": "vite build",
     "dist": "npm run build && electron-builder --win",
-    "package": "npm run build && electron-builder --win --dir"
+    "package": "npm run build && electron-builder --win --dir",
+    "publish:local": "node scripts/publish.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
