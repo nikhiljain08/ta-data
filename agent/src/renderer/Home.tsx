@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { BackupReply, UpdatePayload } from "../main/agent-api";
 import { BackupPanel } from "./BackupPanel";
 import { UpdateBar } from "./UpdateBar";
@@ -13,11 +14,13 @@ interface Props {
   onInstallUpdate?: () => void;
   onDownloadUpdate?: () => void;
   installBusy?: boolean;
+  /** What the agent has been asking Tally, with outcomes. Shown on the website only. */
+  activity?: ReactNode;
   onBackup?: (passphrase: string) => Promise<BackupReply>;
   onRestore?: (passphrase: string) => Promise<BackupReply>;
 }
 
-export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, installBusy = false, onBackup, onRestore }: Props) {
+export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, installBusy = false, activity, onBackup, onRestore }: Props) {
   const paused = vm.state === "paused";
   const busy = vm.state === "tally-busy";
   return (
@@ -65,6 +68,7 @@ export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckU
           ))}
         </tbody>
       </table>
+      {activity}
       {onBackup !== undefined && onRestore !== undefined ? <BackupPanel onBackup={onBackup} onRestore={onRestore} /> : null}
       <UpdateBar update={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} onDownload={onDownloadUpdate} busy={installBusy} />
     </div>

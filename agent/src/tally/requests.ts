@@ -33,7 +33,15 @@ function checkDate(label: string, v: string | undefined): string | undefined {
  */
 export function buildCollectionRequest(
   entity: EntityName,
-  o: { company?: string; fromDate?: string; toDate?: string },
+  o: {
+    company?: string;
+    fromDate?: string;
+    toDate?: string;
+    /** Only the AlterID of each record (a light request that lets the agent plan small slices). */
+    idsOnly?: boolean;
+    /** Only records whose AlterID is in this closed range (a slice). */
+    alter?: { from: number; to: number };
+  },
 ): string {
   const spec = Object.hasOwn(ENTITY_SPECS, entity) ? ENTITY_SPECS[entity] : undefined;
   if (spec === undefined) throw new RequestBuildError(`unknown entity: ${String(entity)}`);
@@ -48,7 +56,11 @@ export function buildCollectionRequest(
   const to = checkDate("toDate", o.toDate);
   if (from !== undefined && to !== undefined && from > to) throw new RequestBuildError("fromDate is after toDate");
 
-  const { scalars, all } = fetchList(spec);
+  if (o.alter !== undefined) {
+    const { from: a, to: b } = o.alter;
+    if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < 0 || b < a) throw new RequestBuildError("alter range is not valid");
+  }
+  const { scalars, all } = o.idsOnly === true ? { scalars: ["AlterID"], all: ["AlterID"] } : fetchList(spec);
   const sv =
     "<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>" +
     (o.company === undefined ? "" : `<SVCURRENTCOMPANY>${escapeXml(o.company)}</SVCURRENTCOMPANY>`) +
@@ -58,8 +70,10 @@ export function buildCollectionRequest(
     `<COLLECTION NAME="${spec.tsName}" ISMODIFY="No" ISINITIALIZE="Yes" ISOPTION="No" ISINTERNAL="No">` +
     `<TYPE>${spec.type}</TYPE><FETCH>${all.join(", ")}</FETCH><NATIVEMETHOD>${scalars.join(", ")}</NATIVEMETHOD>` +
     (spec.filter ? `<FILTER>${spec.filter.name}</FILTER>` : "") +
+    (o.alter ? "<FILTER>TSAlter</FILTER>" : "") +
     "</COLLECTION>" +
-    (spec.filter ? `<SYSTEM TYPE="Formulae" NAME="${spec.filter.name}">${spec.filter.formula}</SYSTEM>` : "");
+    (spec.filter ? `<SYSTEM TYPE="Formulae" NAME="${spec.filter.name}">${spec.filter.formula}</SYSTEM>` : "") +
+    (o.alter ? `<SYSTEM TYPE="Formulae" NAME="TSAlter">$AlterID >= ${o.alter.from} And $AlterID <= ${o.alter.to}</SYSTEM>` : "");
   return (
     `<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>${EXPORT_REQUEST_VALUE}</TALLYREQUEST><TYPE>Collection</TYPE><ID>${spec.tsName}</ID></HEADER>` +
     `<BODY><DESC><STATICVARIABLES>${sv}</STATICVARIABLES><TDL><TDLMESSAGE>${collection}</TDLMESSAGE></TDL></DESC></BODY></ENVELOPE>`

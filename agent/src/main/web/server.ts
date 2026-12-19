@@ -101,6 +101,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
 
   const api = async (name: string, req: IncomingMessage, res: ServerResponse): Promise<void> => {
     if (name === "state" && req.method === "GET") return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ ok: true, data: o.agent.state() }));
+    if (name === "activity" && req.method === "GET") return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ ok: true, data: o.agent.activity() }));
     if (req.method !== "POST") return text(res, 405, "Method not allowed");
     if (!(req.headers["content-type"] ?? "").startsWith("application/json")) return text(res, 415, "Send JSON");
     // Same-origin only: a page on another site can neither send this header value nor read the answer.

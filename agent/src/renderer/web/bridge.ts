@@ -1,4 +1,5 @@
 import type { QueryReply, StatePayload } from "../../main/agent-api";
+import type { ActivityEntry } from "../../main/activity";
 import type { AgentBridge } from "../App";
 
 const SIGNED_OUT = "Signed out. Open the dashboard again from the TallySync tray icon.";
@@ -26,6 +27,7 @@ export function createWebBridge(base: string = ""): AgentBridge {
     queryDetail: (req) => call("detail", req),
     querySyncHealth: (req) => call("sync-health", req),
     getState: () => call<StatePayload>("state", undefined, "GET"),
+    getActivity: () => call<ActivityEntry[]>("activity", undefined, "GET"),
     act: (name, body) => call(name, body),
   };
 }

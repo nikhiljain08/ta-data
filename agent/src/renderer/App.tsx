@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BackupReply, QueryReply, StatePayload } from "../main/agent-api";
+import type { ActivityEntry } from "../main/activity";
 import type { AgentState } from "../main/controller";
+import { ActivityPanel } from "./ActivityPanel";
 import { ChooseCompanies } from "./ChooseCompanies";
 import { Dashboard } from "./dashboard/Dashboard";
 import type { QueryBridge } from "./dashboard/bridge";
@@ -41,6 +43,7 @@ export function toViewModel(p: StatePayload, error?: string): ViewModel {
 /** Everything the website can ask of the agent: read the state, steer the sync, update, back up. */
 export interface AgentBridge extends QueryBridge {
   getState(): Promise<QueryReply<StatePayload>>;
+  getActivity(): Promise<QueryReply<ActivityEntry[]>>;
   /** Pause, resume, sync now, retry, choose, update and backup calls. A failure comes back as { ok: false }. */
   act(name: string, body?: unknown): Promise<QueryReply<unknown>>;
 }
@@ -109,6 +112,7 @@ export function App({ api, pollMs = POLL_MS }: { api: AgentBridge; pollMs?: numb
               installBusy={installBusy}
               onBackup={backupReply("backup")}
               onRestore={backupReply("restore")}
+              activity={<ActivityPanel load={() => api.getActivity()} />}
             />
           }
         />

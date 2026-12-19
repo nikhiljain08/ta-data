@@ -8,6 +8,7 @@ import { realClock } from "../sched/clock";
 import { Governor } from "../sched/governor";
 import { SyncStore } from "../sync/store";
 import { TallyClient } from "../tally/client";
+import { ActivityLog } from "./activity";
 import { createAgentApi, type BackupLike } from "./agent-api";
 import { applyRestore, BackupError, createBackup, prepareRestore } from "./backup";
 import { boot } from "./boot";
@@ -36,9 +37,10 @@ async function start(): Promise<void> {
   const pruneTimer = setInterval(() => void local.pruneSyncRuns(), 6 * 60 * 60 * 1000);
   const selectionPath = join(dir, "companies.json");
   const firstRun = !existsSync(selectionPath);
+  const activity = new ActivityLog();
   const governor = new Governor(DEFAULTS, realClock);
   const controller = new Controller({
-    tally: new TallyClient({ host: "127.0.0.1", port: 9000, timeoutMs: DEFAULTS.tallyTimeoutMs }),
+    tally: new TallyClient({ host: "127.0.0.1", port: 9000, timeoutMs: DEFAULTS.tallyTimeoutMs, onRequest: (i) => activity.push(i) }),
     governor,
     store: new SyncStore(join(dir, "sync.db")),
     cfg: DEFAULTS,
@@ -117,6 +119,7 @@ async function start(): Promise<void> {
     controller,
     { version: VERSION, getState: () => updater.getState(), checkNow: () => updater.checkNow(), installNow: () => updater.installNow(), mode: updateMode, openDownload: () => void shell.openExternal(MANUAL_DOWNLOAD_URL).catch(() => {}) },
     backups,
+    activity,
   );
 
   // Setup, sync control and the dashboard are one local website (D61, D62). If it cannot start, syncing carries on.

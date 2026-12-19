@@ -27,6 +27,7 @@ const queries: QueryApi = {
 const calls: string[] = [];
 const agent: AgentApi = {
   state: () => ({ state: "idle", companies: [], selected: null, progress: {} }),
+  activity: () => [],
   chooseCompanies: async (g) => void calls.push(`choose:${g.join(",")}`),
   pause: () => void calls.push("pause"),
   resume: () => void calls.push("resume"),

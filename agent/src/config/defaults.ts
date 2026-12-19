@@ -9,6 +9,8 @@ export interface AgentConfig {
   backoffMs: number[];
   busyAfterFailures: number;
   uploadBatch: number;
+  /** Records in the first slice of an entity or window. 0 = ask for everything in one request (tests only). Slices then grow while Tally answers fast. */
+  sliceStart: number;
   steadyPollMs: number;
   /** Max records per batch in steady state. */
   steadyUploadBatch: number;
@@ -28,6 +30,7 @@ export const DEFAULTS: AgentConfig = {
   backoffMs: [30_000, 60_000, 120_000, 300_000],
   busyAfterFailures: 3,
   uploadBatch: 200,
+  sliceStart: 25,
   steadyPollMs: 300_000,
   steadyUploadBatch: 50,
   maxWindowDays: 31,

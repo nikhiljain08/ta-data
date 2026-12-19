@@ -2,6 +2,7 @@ import type { AgentState } from "./controller";
 import type { InstallResult, UpdateState } from "./updater";
 import type { UpdateMode } from "./update-info";
 import { QueryInputError } from "./query/validate";
+import type { ActivityEntry, ActivityLog } from "./activity";
 
 /** What a read-only data request returns. A bad request is { ok: false } with a message safe to show; it never throws. */
 export type QueryReply<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -68,6 +69,8 @@ export interface StatePayload extends Snapshot {
 /** Everything the website may ask the agent to do besides reading data. Each is a control of the agent itself. */
 export interface AgentApi {
   state(): StatePayload;
+  /** The last requests sent to Tally, newest first. */
+  activity(): ActivityEntry[];
   chooseCompanies(guids: string[]): Promise<void>;
   pause(): void;
   resume(): void;
@@ -79,7 +82,7 @@ export interface AgentApi {
   restore(passphrase: string): Promise<BackupReply>;
 }
 
-export function createAgentApi(c: ControllerLike, updates?: UpdatesLike, backups?: BackupLike): AgentApi {
+export function createAgentApi(c: ControllerLike, updates?: UpdatesLike, backups?: BackupLike, activity?: ActivityLog): AgentApi {
   const progress: Progress = {};
   c.on("progress", (e) => {
     const p = e as { guid?: unknown; done?: unknown; total?: unknown };
@@ -92,6 +95,7 @@ export function createAgentApi(c: ControllerLike, updates?: UpdatesLike, backups
       progress: { ...progress },
       ...(updates === undefined ? {} : { update: { state: updates.getState(), version: updates.version, mode: updates.mode } }),
     }),
+    activity: () => activity?.recent() ?? [],
     chooseCompanies: (guids) => c.chooseCompanies(guids),
     pause: () => c.pause(),
     resume: () => c.resume(),

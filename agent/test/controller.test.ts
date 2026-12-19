@@ -7,7 +7,7 @@ import { SyncStore } from "../src/sync/store";
 import type { Batch } from "../src/sync/runner";
 import { TallyTimeout, TallyUnreachable } from "../src/tally/errors";
 
-const cfg = (o: Partial<AgentConfig> = {}): AgentConfig => ({ ...DEFAULTS, minGapMs: 0, backoffMs: [0, 0, 0, 0], ...o });
+const cfg = (o: Partial<AgentConfig> = {}): AgentConfig => ({ ...DEFAULTS, minGapMs: 0, backoffMs: [0, 0, 0, 0], sliceStart: 0, ...o });
 const EMPTY = "<ENVELOPE><BODY><DATA><COLLECTION></COLLECTION></DATA></BODY></ENVELOPE>";
 const company = (name: string, guid: string, from = "20240401") =>
   `<COMPANY NAME="${name}"><GUID>${guid}</GUID><STARTINGFROM>${from}</STARTINGFROM></COMPANY>`;

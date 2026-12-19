@@ -8,7 +8,7 @@ import { SyncStore } from "../src/sync/store";
 import { TallyQuarantined, TallyTimeout } from "../src/tally/errors";
 
 // No pauses, so the real Governor runs without advancing the fake clock.
-const cfg = (o: Partial<AgentConfig> = {}): AgentConfig => ({ ...DEFAULTS, minGapMs: 0, backoffMs: [0, 0, 0, 0], ...o });
+const cfg = (o: Partial<AgentConfig> = {}): AgentConfig => ({ ...DEFAULTS, minGapMs: 0, backoffMs: [0, 0, 0, 0], sliceStart: 0, ...o });
 
 const unitsXml = (ids: number[]): string =>
   `<ENVELOPE><BODY><DATA><COLLECTION>${ids

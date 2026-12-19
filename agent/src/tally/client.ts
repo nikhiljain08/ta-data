@@ -8,7 +8,7 @@ import {
   TallyUnreachable,
   appErrorKind,
 } from "./errors";
-import { assertExportOnly } from "./guard";
+import { assertExportOnly, WriteBlockedError } from "./guard";
 
 export { TallyAppError, TallyEmptyResponse, TallyError, TallyParseError, TallyResponseTooLarge, TallyTimeout, TallyUnreachable, appErrorKind } from "./errors";
 
@@ -55,6 +55,32 @@ export function checkAppError(text: string): void {
   }
 }
 
+/** One line per request for the activity log. No record data and no names of ledgers, items or companies. */
+export interface RequestInfo {
+  /** The request's own ID, e.g. TSLedgers or Group Summary. */
+  id: string;
+  /** What narrows it: the AlterID slice, the dates, or "ids only". */
+  detail: string;
+  ms: number;
+  outcome: "ok" | "timeout" | "unreachable" | "app-error" | "empty" | "too-large" | "blocked" | "error";
+  bytesOut: number;
+  bytesIn: number;
+}
+
+function describeRequest(xml: string): { id: string; detail: string } {
+  const id = /<ID(?: [^>]*)?>([^<]{0,100})<\/ID>/.exec(xml)?.[1] ?? "?";
+  const parts: string[] = [];
+  const alter = /\$AlterID >= (\d+) And \$AlterID <= (\d+)/.exec(xml);
+  if (alter) parts.push(`alter ${alter[1]}-${alter[2]}`);
+  else if (/<FETCH>AlterID<\/FETCH>/.test(xml)) parts.push("ids only");
+  const from = /<SVFROMDATE>(\d{8})</.exec(xml)?.[1];
+  const to = /<SVTODATE>(\d{8})</.exec(xml)?.[1];
+  if (from !== undefined && to !== undefined) parts.push(`${from}-${to}`);
+  const g = /<GROUPNAME>([^<]{0,60})</.exec(xml)?.[1];
+  if (g !== undefined) parts.push(`group ${g}`);
+  return { id, detail: parts.join(", ") };
+}
+
 export interface TallyClientOptions {
   host: string;
   port: number;
@@ -63,6 +89,8 @@ export interface TallyClientOptions {
   maxResponseBytes?: number;
   /** Default false: only 127.0.0.1, localhost and ::1 are accepted. */
   allowRemoteHost?: boolean;
+  /** Called once per request, after it ended, whatever the outcome. Must not throw. */
+  onRequest?: (info: RequestInfo) => void;
 }
 
 const LOOPBACK = ["127.0.0.1", "localhost", "::1"];
@@ -75,6 +103,7 @@ export class TallyClient {
   private readonly port: number;
   private readonly timeoutMs: number;
   private readonly maxBytes: number;
+  private readonly onRequest: ((info: RequestInfo) => void) | undefined;
 
   constructor(o: TallyClientOptions) {
     const loop = LOOPBACK.includes(o.host);
@@ -89,16 +118,35 @@ export class TallyClient {
     this.port = o.port;
     this.timeoutMs = o.timeoutMs;
     this.maxBytes = max;
+    this.onRequest = o.onRequest;
   }
 
   async send(xml: string): Promise<string> {
-    assertExportOnly(xml);
-    const body = Buffer.from(xml, "utf8");
-    const bytes = await this.post(body);
-    const text = decodeBody(bytes);
-    if (text.trim() === "") throw new TallyEmptyResponse("Tally returned an empty response");
-    checkAppError(text);
-    return text;
+    const t0 = Date.now();
+    const info: RequestInfo = { ...describeRequest(typeof xml === "string" ? xml : ""), ms: 0, outcome: "ok", bytesOut: 0, bytesIn: 0 };
+    try {
+      assertExportOnly(xml);
+      const body = Buffer.from(xml, "utf8");
+      info.bytesOut = body.length;
+      const bytes = await this.post(body);
+      info.bytesIn = bytes.length;
+      const text = decodeBody(bytes);
+      if (text.trim() === "") throw new TallyEmptyResponse("Tally returned an empty response");
+      checkAppError(text);
+      return text;
+    } catch (e) {
+      info.outcome =
+        e instanceof TallyTimeout ? "timeout" : e instanceof TallyUnreachable ? "unreachable" : e instanceof TallyAppError ? "app-error"
+        : e instanceof TallyEmptyResponse ? "empty" : e instanceof TallyResponseTooLarge ? "too-large" : e instanceof WriteBlockedError ? "blocked" : "error";
+      throw e;
+    } finally {
+      info.ms = Date.now() - t0;
+      try {
+        this.onRequest?.(info);
+      } catch {
+        // A broken logger must never break a sync.
+      }
+    }
   }
 
   private post(body: Buffer): Promise<Uint8Array> {
