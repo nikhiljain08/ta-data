@@ -17,6 +17,7 @@ The website is what the owner sees of TallySync. It runs on the owner's own PC, 
 | Data never leaves the PC; no cloud, no AI agent anywhere | D49, D50 | No "ask AI", no share links, no email export from a server, no telemetry screens. Exports are files saved locally. |
 | Website is read-only on Tally; the agent only sends export requests | AGENTS.md Rule 0, D62 | No edit, create, delete or "post voucher" anywhere. Never imply the site can change Tally. |
 | Served on 127.0.0.1, cookie from one-time link, optional PIN | D61, D69 | Sign-in is the PIN page or the tray link. Design a Lock action, a locked state and an expired-link state. |
+| Optional remote access through a tunnel (Tailscale preferred), off by default; PIN required while on | D72 | Phone and tablet widths matter. A remote device cannot use the tray link, so the PIN page is its only way in. Design the remote PIN page, lockout, and a Settings card. Never imply the data is public. |
 | Next.js app under `basePath /w`, original v1 UI kept | D66 | Keep shadcn-style components, Tailwind tokens, Geist fonts, framer-motion, recharts, command palette. Extend, do not restart. |
 | Money and quantities are decimal strings, never floats; INR only; dates are `YYYYMMDD` | `query/types.ts` | Format in one shared helper (Indian grouping, lakh/crore option). Never add numbers in the browser; sums come from the query layer. |
 | Companies in different currencies are never added together | `CurrencyGroup` | "All companies" shows one block per currency. |
@@ -169,3 +170,9 @@ Each phase ends with passing tests, a clean `tsc`, and a real run against the li
 ## 12. Files this will touch
 
 `web/src/app/(app)/*`, `web/src/components/*` (new shared components in `web/src/components/ui/`), `web/src/app/globals.css`, `web/src/lib/local/*` (adapters), `agent/src/main/query/*` only if a new read query is required (report totals, ageing), `agent/src/main/web/server.ts` for locked and expired pages. Update `MEMORY.md`, `DECISIONS.md`, `WORKFLOW.md` with every phase.
+
+### 7.9 Remote access (D72)
+- **Remote PIN page** (`/w/unlock` served in the app's style): company-neutral (no company name or numbers before sign-in), PC name, 4 to 8 digit PIN field with a numeric keypad on phones, "Unlock" button, states: ready, wrong PIN (tries left), too many tries (wait N seconds, live countdown), remote access turned off on the PC, PIN not set on the PC. Works at 320 px wide.
+- **Settings card "Remote access":** switch (off by default), method (Tailscale, Cloudflare Tunnel, ngrok) with a one-line risk note each, allowed host name field, PIN required notice, "Sign out all devices", list of signed-in devices (name, last seen).
+- **In the app while remote:** a small "Signed in from another device" cue in the sidebar footer and a Lock button that works on every device.
+
