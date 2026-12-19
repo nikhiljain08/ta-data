@@ -1,6 +1,6 @@
 import type { ListKind, Scope } from "../../main/query/types";
 
-export type Page = "overview" | ListKind | "sync" | "agent";
+export type Page = "overview" | ListKind | "reports" | "sync" | "agent";
 export interface Route {
   scope: Scope;
   page: Page;
@@ -9,7 +9,7 @@ export interface Route {
 }
 
 export const LIST_PAGES: readonly ListKind[] = ["ledgers", "vouchers", "stock-items", "purchase-orders"];
-const PAGES: readonly Page[] = ["overview", ...LIST_PAGES, "sync", "agent"];
+const PAGES: readonly Page[] = ["overview", ...LIST_PAGES, "reports", "sync", "agent"];
 
 const DEFAULT: Route = { scope: "all", page: "overview" };
 

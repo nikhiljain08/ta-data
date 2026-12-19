@@ -1,4 +1,4 @@
-import { Activity, BookOpen, LayoutDashboard, Menu, Moon, Package, Receipt, Server, ShoppingCart, Sun, X, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, FileText, LayoutDashboard, Menu, Moon, Package, Receipt, Server, ShoppingCart, Sun, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ListKind, SyncHealth } from "../../main/query/types";
 import type { QueryBridge } from "./bridge";
@@ -6,6 +6,7 @@ import { DetailPage } from "./DetailPage";
 import { formatAgo } from "./format";
 import { freshListState, ListPage, type ListState } from "./ListPage";
 import { Overview } from "./Overview";
+import { Reports } from "./Reports";
 import { hrefFor, LIST_PAGES, parseHash, type Page, type Route } from "./route";
 import { SyncPage } from "./SyncPage";
 import { cn } from "../ui/cn";
@@ -18,6 +19,7 @@ const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "vouchers", label: "Vouchers", icon: Receipt },
   { page: "stock-items", label: "Stock items", icon: Package },
   { page: "purchase-orders", label: "Purchase orders", icon: ShoppingCart },
+  { page: "reports", label: "Reports", icon: FileText },
   { page: "sync", label: "Sync health", icon: Activity },
   { page: "agent", label: "Agent", icon: Server },
 ];
@@ -102,7 +104,8 @@ export function Dashboard({ api, agent, now = () => new Date(), pollMs = 5000 }:
   else if (isList) {
     const kind = route.page as ListKind;
     page = <ListPage api={api} kind={kind} scope={route.scope} state={listState(kind)} onState={(s) => setListStates((m) => ({ ...m, [kind]: s }))} version={version} />;
-  } else if (route.page === "sync") page = <SyncPage health={health} scope={route.scope} now={now} />;
+  } else if (route.page === "reports") page = <Reports api={api} scope={route.scope} version={version} />;
+  else if (route.page === "sync") page = <SyncPage health={health} scope={route.scope} now={now} />;
   else if (route.page === "agent" && agent !== undefined) page = <section><h1>Agent</h1>{agent}</section>;
   else page = <Overview api={api} scope={route.scope} version={version} now={now} />;
 
