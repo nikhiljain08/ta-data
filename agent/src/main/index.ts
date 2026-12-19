@@ -1,12 +1,8 @@
-import { app, BrowserWindow, ipcMain, safeStorage, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { join } from "node:path";
 import electronUpdater from "electron-updater";
-import { Heartbeat } from "../cloud/heartbeat";
-import { pair } from "../cloud/pairing";
-import { SafeStorageTokenStore } from "../cloud/tokens";
-import { Uploader } from "../cloud/uploader";
 import { DEFAULTS } from "../config/defaults";
 import { realClock } from "../sched/clock";
 import { Governor } from "../sched/governor";
@@ -14,20 +10,22 @@ import { SyncStore } from "../sync/store";
 import { TallyClient } from "../tally/client";
 import { boot } from "./boot";
 import { Controller } from "./controller";
+import { loadOrCreateDbKey } from "./dbkey";
 import { registerIpc, secureWebPreferences } from "./ipc";
+import { openStore } from "./store/local-store";
 import { createTray } from "./tray";
 import { fetchLatestVersion } from "./release-check";
 import { getUpdateMode, MANUAL_DOWNLOAD_URL } from "./update-info";
 import { startUpdater } from "./updater";
 
-// Set by the installer config (Task 10). Never a Tally address: Tally is always 127.0.0.1.
-const CLOUD_URL = process.env["TALLYSYNC_CLOUD_URL"] ?? "";
 const VERSION = app.getVersion();
 
-function start(): void {
+async function start(): Promise<void> {
   const dir = app.getPath("userData");
   mkdirSync(dir, { recursive: true });
-  const tokens = new SafeStorageTokenStore(safeStorage, join(dir, "token.bin"));
+  // Never replaces an existing key or database: if either cannot be opened we stop and tell the user (D52).
+  const keyHex = await loadOrCreateDbKey({ storage: safeStorage, path: join(dir, "db.key") });
+  const local = openStore({ path: join(dir, "tally.db"), keyHex });
   const selectionPath = join(dir, "companies.json");
   const governor = new Governor(DEFAULTS, realClock);
   const controller = new Controller({
@@ -36,10 +34,9 @@ function start(): void {
     store: new SyncStore(join(dir, "sync.db")),
     cfg: DEFAULTS,
     clock: realClock,
-    tokens,
-    pair: async (code) => void (await pair(CLOUD_URL, code, os.hostname(), { store: tokens })),
-    heartbeat: new Heartbeat({ baseUrl: CLOUD_URL, token: () => tokens.get() ?? "", version: VERSION }),
-    makeUploader: (mode) => new Uploader({ baseUrl: CLOUD_URL, token: () => tokens.get() ?? "", clock: realClock, cfg: DEFAULTS, mode }),
+    // Batches go to the encrypted local store. The cloud path (pairing, heartbeat, uploader) is unused until A4 removes it.
+    sink: async (b) => void local.writeBatch(b),
+    onCompanies: (cs) => cs.forEach((c) => local.upsertCompany(c)),
     selection: {
       load: () => {
         try {
@@ -95,6 +92,7 @@ function start(): void {
   };
   createTray(controller, showWindow, () => {
     controller.stop();
+    local.close();
     app.exit(0);
   });
   showWindow();
@@ -107,4 +105,10 @@ function start(): void {
 }
 
 // The lock is taken before the app is ready, so a second copy quits without loading anything.
-boot({ app, os, pid: process.pid, start: () => void app.whenReady().then(start) });
+function fail(e: unknown): void {
+  // Our own messages only: the key and the data never appear in them.
+  dialog.showErrorBox("TallySync Agent", e instanceof Error ? e.message : "The agent could not start.");
+  app.exit(1);
+}
+
+boot({ app, os, pid: process.pid, start: () => void app.whenReady().then(start).catch(fail) });

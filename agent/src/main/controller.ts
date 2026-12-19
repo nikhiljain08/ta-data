@@ -22,12 +22,18 @@ export interface ControllerDeps {
   store: SyncStore;
   cfg: AgentConfig;
   clock: Clock;
-  tokens: TokenStore;
-  /** Exchanges the pairing code and saves the token. Throws a message safe to show. */
-  pair: (code: string) => Promise<void>;
-  heartbeat: Pick<Heartbeat, "tick">;
-  /** Gets the live mode so the uploader's in-flight limit follows initial or steady. */
-  makeUploader: (mode: () => Mode) => { send(b: Batch): Promise<void> };
+  /** Cloud only (removed in A4). Leave out for the local-only agent: it then needs no pairing. */
+  tokens?: TokenStore;
+  /** Cloud only. Exchanges the pairing code and saves the token. Throws a message safe to show. */
+  pair?: (code: string) => Promise<void>;
+  /** Cloud only. Without it there is no heartbeat and no cloud pause or per-company switch. */
+  heartbeat?: Pick<Heartbeat, "tick">;
+  /** Where every batch goes (the local store). A window is marked done only after this resolved. */
+  sink?: (b: Batch) => Promise<void>;
+  /** Cloud only. Used when no `sink` is given; gets the live mode so the in-flight limit follows initial or steady. */
+  makeUploader?: (mode: () => Mode) => { send(b: Batch): Promise<void> };
+  /** Called with Tally's open companies each time they are read, before any batch of this cycle is sent. */
+  onCompanies?: (companies: { guid: string; name: string; booksFrom: string }[]) => void;
   /** Which companies the user chose. Default: kept in memory only. */
   selection?: { load(): string[] | null; save(guids: string[]): void };
   /** Initial windows run only inside these local hours (wraps past midnight). Default: any time. */
@@ -75,7 +81,7 @@ export class Controller {
   constructor(private readonly d: ControllerDeps) {
     this.selected = null;
     this.queue = new BatchQueue(d.cfg.queueMax);
-    this.uploader = d.makeUploader(() => (this.initialActive > 0 ? "initial" : "steady"));
+    this.uploader = { send: this.pickSink(d) };
     this.runner = new Runner({
       tally: d.tally,
       governor: d.governor,
@@ -85,6 +91,13 @@ export class Controller {
       sink: (b) => this.enqueue(b),
       guidOf: (name) => this.companies.find((c) => c.name === name)?.guid ?? "",
     });
+  }
+
+  private pickSink(d: ControllerDeps): (b: Batch) => Promise<void> {
+    if (d.sink !== undefined) return d.sink;
+    if (d.makeUploader === undefined) throw new Error("Controller needs a sink");
+    const up = d.makeUploader(() => (this.initialActive > 0 ? "initial" : "steady"));
+    return (b) => up.send(b);
   }
 
   get state(): AgentState {
@@ -121,6 +134,7 @@ export class Controller {
   }
 
   async connect(code: string): Promise<void> {
+    if (this.d.pair === undefined) throw new Error("pairing is not used by the local-only agent");
     await this.d.pair(code);
     this.wake();
   }
@@ -150,7 +164,7 @@ export class Controller {
   private async mainLoop(): Promise<void> {
     while (!this.stopped) {
       try {
-        if (this.d.tokens.get() === null) {
+        if (!this.paired) {
           this.setState("unpaired");
           await this.sleepOrWake(Infinity);
           continue;
@@ -185,15 +199,17 @@ export class Controller {
 
   private async heartbeatLoop(): Promise<void> {
     while (!this.stopped) {
-      if (this.d.tokens.get() !== null) await this.beat();
+      if (this.d.heartbeat !== undefined && this.paired) await this.beat();
       await this.d.clock.sleep(this.d.heartbeatMs ?? 60_000);
     }
   }
 
   private async beat(): Promise<void> {
+    const hb = this.d.heartbeat;
+    if (hb === undefined) return;
     let s: AgentSettings;
     try {
-      s = await this.d.heartbeat.tick(this.companies.map((c) => ({ guid: c.guid, name: c.name })));
+      s = await hb.tick(this.companies.map((c) => ({ guid: c.guid, name: c.name })));
     } catch (e) {
       if (e instanceof Error && e.message === "token rejected") this.unpair();
       else log.warn("heartbeat failed");
@@ -241,6 +257,7 @@ export class Controller {
         found.push({ name: r["name"], guid: r["guid"], booksFrom: /^\d{8}$/.test(from) ? from : `${Number(ymd(this.d.clock.now()).slice(0, 4)) - 1}0401` });
       }
       this.companies = found;
+      this.d.onCompanies?.(found.map((c) => ({ guid: c.guid, name: c.name, booksFrom: c.booksFrom })));
       if (found.length === 0) {
         this.setState("tally-not-found");
         return false;
@@ -321,12 +338,17 @@ export class Controller {
   }
 
   private unpair(): void {
-    this.d.tokens.clear();
+    this.d.tokens?.clear();
     this.setState("unpaired");
     this.wake();
   }
 
   // ---- state ----
+
+  /** No token store means the local-only agent: there is nothing to pair. */
+  private get paired(): boolean {
+    return this.d.tokens === undefined || this.d.tokens.get() !== null;
+  }
 
   private get paused(): boolean {
     return this.cloudPaused || this.userPaused;
@@ -350,7 +372,7 @@ export class Controller {
     if (this.stopped || s === this._state) return;
     if (this.paused && s !== "paused" && s !== "unpaired") return;
     // A cycle that was running when the token was rejected must not overwrite "unpaired".
-    if (s !== "unpaired" && this.d.tokens.get() === null) return;
+    if (s !== "unpaired" && !this.paired) return;
     this._state = s;
     this.emit("state", s);
   }
