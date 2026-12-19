@@ -17,6 +17,7 @@ import { loadOrCreateDbKey, storeDbKey } from "./dbkey";
 import { openReader } from "./query";
 import { openStore } from "./store/local-store";
 import { createTray } from "./tray";
+import { PinStore } from "./web/pin";
 import { startWebServer, type WebServer } from "./web/server";
 import { fetchLatestVersion } from "./release-check";
 import { getUpdateMode, MANUAL_DOWNLOAD_URL } from "./update-info";
@@ -125,7 +126,7 @@ async function start(): Promise<void> {
   // Setup, sync control and the dashboard are one local website (D61, D62). If it cannot start, syncing carries on.
   try {
     const secret = await loadOrCreateDbKey({ storage: safeStorage, path: join(dir, "web.token") });
-    web = await startWebServer({ queries: reader, agent, root: join(import.meta.dirname, "../renderer"), secret });
+    web = await startWebServer({ queries: reader, agent, root: join(import.meta.dirname, "../renderer"), secret, pin: new PinStore(join(dir, "web.pin")) });
   } catch (e) {
     console.error("website did not start:", e instanceof Error ? e.message : "unknown error");
   }

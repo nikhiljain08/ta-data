@@ -64,6 +64,8 @@ export interface StatePayload extends Snapshot {
   state: AgentState;
   progress: Progress;
   update?: UpdatePayload;
+  /** Whether a sign-in PIN exists. null = PIN sign-in is not offered (tests). */
+  pinSet?: boolean | null;
 }
 
 /** Everything the website may ask the agent to do besides reading data. Each is a control of the agent itself. */

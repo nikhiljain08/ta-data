@@ -4,6 +4,7 @@ import type { ActivityEntry } from "../main/activity";
 import type { AgentState } from "../main/controller";
 import { ActivityPanel } from "./ActivityPanel";
 import { CompanyPicker } from "./CompanyPicker";
+import { PinPanel } from "./PinPanel";
 import { ChooseCompanies } from "./ChooseCompanies";
 import { Dashboard } from "./dashboard/Dashboard";
 import type { QueryBridge } from "./dashboard/bridge";
@@ -120,6 +121,18 @@ export function App({ api, pollMs = POLL_MS }: { api: AgentBridge; pollMs?: numb
                   selected={payload.selected ?? payload.companies.map((c) => c.guid)}
                   onSave={(guids) => void act("choose-companies", { guids })}
                 />
+              }
+              pin={
+                payload.pinSet === null || payload.pinSet === undefined ? undefined : (
+                  <PinPanel
+                    key={String(payload.pinSet)}
+                    pinSet={payload.pinSet}
+                    onSave={async (pin, current) => {
+                      const r = await api.act("set-pin", { pin, current });
+                      return r.ok ? null : r.error;
+                    }}
+                  />
+                )
               }
               activity={<ActivityPanel load={() => api.getActivity()} />}
             />

@@ -22,6 +22,8 @@ export interface WebServerOptions {
   /** First port to try; the next ones are tried if it is busy. 0 = any free port (tests). */
   port?: number;
   portTries?: number;
+  /** PIN sign-in. Without it only the one-time link signs in. */
+  pin?: PinStore;
 }
 
 export interface WebServer {
@@ -32,6 +34,8 @@ export interface WebServer {
 }
 
 class ActionInputError extends Error {}
+
+import { isValidPin, type PinStore } from "./pin";
 
 const COOKIE = "ts_session";
 const CODE_TTL_MS = 60_000;
@@ -82,8 +86,16 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
   };
   const text = (res: ServerResponse, status: number, msg: string): void => send(res, status, "text/plain; charset=utf-8", msg);
 
-  const signedOut = (res: ServerResponse): void =>
-    send(res, 401, "text/html; charset=utf-8", "<!doctype html><meta charset=utf-8><title>TallySync</title><body style=\"font-family:sans-serif;max-width:32rem;margin:4rem auto\"><h1>Open the dashboard from TallySync</h1><p>Use <b>Open dashboard</b> in the TallySync window or the tray icon. This page only opens from there.</p></body>");
+  const page = (body: string): string => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TallySync</title><link rel=stylesheet href="/${css}"><body><main class="main" style="max-width:26rem;margin:4rem auto">${body}</main></body>`;
+  const css = [...files.keys()].find((k) => k.endsWith(".css")) ?? "";
+  const loginHtml = (note = ""): string =>
+    page(`<h1>TallySync</h1><p>Enter your PIN to open the dashboard.</p>${note === "" ? "" : `<p role="alert" class="error">${note}</p>`}<form method="post" action="/login"><label class="field">PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" minlength="4" maxlength="12" autofocus required></label><div class="actions"><button class="primary" type="submit">Open</button></div></form><p class="hint">Forgot it? Use Open dashboard from the TallySync tray icon, then set a new PIN under Agent.</p>`);
+  const FORM_CSP = SECURITY_HEADERS["Content-Security-Policy"].replace("form-action 'none'", "form-action 'self'");
+  const signedOut = (res: ServerResponse): void => {
+    if (o.pin?.has() === true) return send(res, 401, "text/html; charset=utf-8", loginHtml(), { "Content-Security-Policy": FORM_CSP });
+    send(res, 401, "text/html; charset=utf-8", page("<h1>Open the dashboard from TallySync</h1><p>Use <b>Open dashboard</b> from the TallySync tray icon. This page only opens from there.</p>"));
+  };
+  const session = (): Record<string, string> => ({ "Set-Cookie": `${COOKIE}=${o.secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` });
 
   const readBody = (req: IncomingMessage): Promise<string | null> =>
     new Promise((resolve) => {
@@ -100,7 +112,11 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
     });
 
   const api = async (name: string, req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    if (name === "state" && req.method === "GET") return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ ok: true, data: o.agent.state() }));
+    if (name === "state" && req.method === "GET") return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ ok: true, data: { ...o.agent.state(), pinSet: o.pin?.has() ?? null } }));
+    if (name === "sign-out" && req.method === "POST") {
+      if (req.headers.origin !== `http://${req.headers.host}`) return text(res, 403, "Forbidden");
+      return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ ok: true, data: null }), { "Set-Cookie": `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0` });
+    }
     if (name === "activity" && req.method === "GET") return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ ok: true, data: o.agent.activity() }));
     if (req.method !== "POST") return text(res, 405, "Method not allowed");
     if (!(req.headers["content-type"] ?? "").startsWith("application/json")) return text(res, 415, "Send JSON");
@@ -136,6 +152,14 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       "update-check": () => a.updateCheck(),
       "update-install": () => a.updateInstall(),
       "update-download": () => a.updateDownload(),
+      "set-pin": (b) => {
+        const x = b as { pin?: unknown; current?: unknown } | undefined;
+        if (o.pin === undefined) throw new ActionInputError("PIN sign-in is not available.");
+        if (!isValidPin(x?.pin)) throw new ActionInputError("A PIN is 4 to 12 digits.");
+        if (o.pin.has() && !o.pin.verify(x?.current)) throw new ActionInputError(o.pin.lockedFor() > 0 ? `Too many tries. Wait ${o.pin.lockedFor()} seconds.` : "The current PIN is not right.");
+        o.pin.set(x.pin);
+        return null;
+      },
       backup: (b) => a.backup(pass(b)),
       restore: (b) => a.restore(pass(b)),
     };
@@ -168,7 +192,16 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       const exp = codes.get(code);
       codes.delete(code);
       if (exp === undefined || exp < Date.now()) return signedOut(res);
-      return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/", "Set-Cookie": `${COOKIE}=${o.secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` });
+      return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/", ...session() });
+    }
+    if (req.method === "POST" && url.pathname === "/login" && o.pin !== undefined) {
+      if (req.headers.origin !== `http://${req.headers.host}`) return text(res, 403, "Forbidden");
+      const raw = await readBody(req);
+      if (raw === null) return text(res, 413, "Too large");
+      const pin = new URLSearchParams(raw).get("pin") ?? "";
+      if (o.pin.verify(pin)) return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/", ...session() });
+      const wait = o.pin.lockedFor();
+      return send(res, 401, "text/html; charset=utf-8", loginHtml(wait > 0 ? `Too many tries. Wait ${wait} seconds.` : "That PIN is not right."), { "Content-Security-Policy": FORM_CSP });
     }
     if (!cookieOk(req)) return signedOut(res);
     if (url.pathname.startsWith("/api/")) return api(url.pathname.slice(5), req, res);

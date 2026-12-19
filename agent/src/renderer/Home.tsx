@@ -21,11 +21,13 @@ interface Props {
   activity?: ReactNode;
   /** Choose which open companies to sync. */
   picker?: ReactNode;
+  /** Sign-in PIN settings. */
+  pin?: ReactNode;
   onBackup?: (passphrase: string) => Promise<BackupReply>;
   onRestore?: (passphrase: string) => Promise<BackupReply>;
 }
 
-export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, installBusy = false, activity, picker, onBackup, onRestore }: Props) {
+export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, installBusy = false, activity, picker, pin, onBackup, onRestore }: Props) {
   const paused = vm.state === "paused";
   const busy = vm.state === "tally-busy";
   return (
@@ -70,6 +72,7 @@ export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckU
         </tbody>
       </table>
       {picker}
+      {pin}
       {activity}
       {onBackup !== undefined && onRestore !== undefined ? <BackupPanel onBackup={onBackup} onRestore={onRestore} /> : null}
       <UpdateBar update={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} onDownload={onDownloadUpdate} busy={installBusy} />
