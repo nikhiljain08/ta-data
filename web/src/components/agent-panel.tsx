@@ -247,7 +247,14 @@ export function AgentStatus() {
         </div>
         <div className="flex gap-2">
           <button className={btn} onClick={() => void act(paused ? "resume" : "pause")}>{paused ? "Resume" : "Pause"}</button>
-          <button className={primary} onClick={() => void act("sync-now")}>Sync now</button>
+          <button
+            className={`${primary} disabled:cursor-not-allowed disabled:opacity-60`}
+            disabled={s.state === "syncing"}
+            title={s.state === "syncing" ? "A sync is already running. The next one starts when it finishes." : s.state === "tally-busy" ? "Tally was slow, so the agent is resting. It starts again by itself; this asks it to try now." : "Check Tally for changes now"}
+            onClick={() => void act("sync-now")}
+          >
+            {s.state === "syncing" ? "Syncing…" : "Sync now"}
+          </button>
         </div>
       </div>
       {running.map(([g, p]) => {
