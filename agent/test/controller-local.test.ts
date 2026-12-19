@@ -36,18 +36,15 @@ function setup(extra: Partial<ControllerDeps> = {}) {
     store: new SyncStore(":memory:"),
     cfg,
     clock,
+    sink: async () => {},
     selection: { load: () => ["g-acme"], save: () => {} },
     ...extra,
   };
   return { ctl: new Controller(deps), clock, sent, deps };
 }
 
-describe("Controller without the cloud (local mode)", () => {
-  it("needs a sink or an uploader", () => {
-    expect(() => setup()).toThrow(/sink/);
-  });
-
-  it("syncs with no token, no pairing and no heartbeat, and hands every batch to the sink", async () => {
+describe("Controller with the local store as sink", () => {
+  it("syncs and hands every batch to the sink", async () => {
     const batches: Batch[] = [];
     const t = setup({ sink: async (b) => void batches.push(b) });
     const states: string[] = [];
@@ -57,11 +54,6 @@ describe("Controller without the cloud (local mode)", () => {
     expect(states).toEqual(["syncing", "idle"]);
     expect(batches.some((b) => b.entity === "units" && b.company_guid === "g-acme" && b.max_alter_id === 7)).toBe(true);
     t.ctl.stop();
-  });
-
-  it("connect has nothing to pair with and says so", async () => {
-    const t = setup({ sink: async () => {} });
-    await expect(t.ctl.connect("123456")).rejects.toThrow(/not used/);
   });
 
   it("reports the open companies to onCompanies before the first batch is sent", async () => {

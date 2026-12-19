@@ -11,7 +11,6 @@ export interface TrayControl {
 }
 
 const LABEL: Record<AgentState, string> = {
-  unpaired: "Not connected",
   "tally-not-found": "Tally not found",
   "choose-companies": "Choose companies",
   syncing: "Syncing",

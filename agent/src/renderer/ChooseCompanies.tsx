@@ -12,7 +12,7 @@ export function ChooseCompanies({ vm, onChoose }: { vm: ViewModel; onChoose: (gu
     });
   const n = picked.size;
   return (
-    <Shell step={3}>
+    <Shell step={2}>
       <span className="chip ok">Tally found</span>
       <h1>Choose companies to sync</h1>
       <p>Pick the companies to send to the website. You can change this later.</p>

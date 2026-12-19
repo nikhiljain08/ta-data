@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULTS, type AgentConfig } from "../src/config/defaults";
 import { Controller, type AgentState, type ControllerDeps } from "../src/main/controller";
-import { MemoryTokenStore } from "../src/cloud/tokens";
-import type { AgentSettings } from "../src/cloud/heartbeat";
 import { FakeClock } from "../src/sched/clock";
-import { Governor, type Mode } from "../src/sched/governor";
+import { Governor } from "../src/sched/governor";
 import { SyncStore } from "../src/sync/store";
 import type { Batch } from "../src/sync/runner";
 import { TallyTimeout, TallyUnreachable } from "../src/tally/errors";
@@ -19,9 +17,7 @@ const NOW = Date.UTC(2024, 5, 15, 12, 0, 0); // 15 June 2024, 12:00 UTC
 interface Opts {
   cfg?: Partial<AgentConfig>;
   respond?: (xml: string, call: number) => string | Error;
-  settings?: () => AgentSettings;
   initialHours?: { fromHour: number; toHour: number };
-  paired?: boolean;
   hourOf?: (ms: number) => number;
   holdUpload?: () => Promise<void>;
 }
@@ -44,49 +40,35 @@ function setup(o: Opts = {}) {
   };
   const governor = new Governor(c, clock);
   const store = new SyncStore(":memory:");
-  const tokens = new MemoryTokenStore();
-  if (o.paired !== false) tokens.set("tok-1234");
   const uploaded: Batch[] = [];
-  const modes: Mode[] = [];
-  let modeFn: () => Mode = () => "steady";
-  let beats = 0;
   let selection: string[] | null = null;
-  const pairs: string[] = [];
   const deps: ControllerDeps = {
     tally,
     governor,
     store,
     cfg: c,
     clock,
-    tokens,
-    pair: async (code) => {
-      pairs.push(code);
-      if (code === "bad") throw new Error("The code is invalid");
-      tokens.set("tok-new1");
-    },
-    heartbeat: { tick: async () => { beats++; return (o.settings ?? (() => ({ paused: false, companies: [] })))(); } },
-    makeUploader: (mode) => {
-      modeFn = mode;
-      return { send: async (b) => { modes.push(mode()); uploaded.push(b); await o.holdUpload?.(); } };
+    sink: async (b) => {
+      uploaded.push(b);
+      await o.holdUpload?.();
     },
     selection: { load: () => selection, save: (g) => void (selection = g) },
     initialHours: o.initialHours,
-    heartbeatMs: 60_000,
     hourOf: o.hourOf,
   };
   const ctl = new Controller(deps);
   const states: AgentState[] = [];
   ctl.on("state", (s) => states.push(s as AgentState));
-  return { ctl, clock, sent, store, tokens, uploaded, modes, states, pairs, beats: () => beats, mode: () => modeFn(), setSelection: (g: string[]) => void (selection = g), governor };
+  return { ctl, clock, sent, store, uploaded, states, setSelection: (g: string[]) => void (selection = g), governor };
 }
 
 const requestsFor = (sent: string[], type: string) => sent.filter((x) => x.includes(`<TYPE>${type}</TYPE>`)).length;
 
 describe("canRestart", () => {
-  it("is true when idle and false while a batch is mid-upload", async () => {
+  it("is true when idle and false while a batch is being written", async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => void (release = r));
-    const t = setup({ paired: true, holdUpload: () => gate });
+    const t = setup({ holdUpload: () => gate });
     expect(t.ctl.canRestart()).toBe(true);
     t.ctl.start();
     await t.clock.advance(1000);
@@ -101,30 +83,11 @@ describe("canRestart", () => {
 });
 
 describe("Controller states", () => {
-  it("starts unpaired when there is no token and does not talk to Tally", async () => {
-    const t = setup({ paired: false });
+  it("goes choose-companies, syncing, idle", async () => {
+    const t = setup();
     t.ctl.start();
-    await t.clock.advance(1000);
-    expect(t.ctl.state).toBe("unpaired");
-    expect(t.sent).toEqual([]);
-    t.ctl.stop();
-  });
-
-  it("a rejected code keeps it unpaired and rethrows", async () => {
-    const t = setup({ paired: false });
-    t.ctl.start();
-    await expect(t.ctl.connect("bad")).rejects.toThrow("invalid");
-    expect(t.ctl.state).toBe("unpaired");
-    t.ctl.stop();
-  });
-
-  it("goes unpaired, choose-companies, syncing, idle", async () => {
-    const t = setup({ paired: false });
-    t.ctl.start();
-    await t.ctl.connect("good");
     await t.clock.advance(1000);
     expect(t.ctl.state).toBe("choose-companies");
-    expect(t.pairs).toEqual(["good"]);
     await t.ctl.chooseCompanies(["g-acme"]);
     await t.clock.advance(1000);
     expect(t.states).toEqual(["choose-companies", "syncing", "idle"]);
@@ -142,17 +105,6 @@ describe("Controller states", () => {
     t.ctl.start();
     await t.clock.advance(1000);
     expect(t.states).toEqual(["syncing", "idle"]);
-    t.ctl.stop();
-  });
-
-  it("uses one upload in flight (initial mode) during the initial sync, steady afterwards", async () => {
-    const t = setup();
-    t.setSelection(["g-acme"]);
-    t.ctl.start();
-    await t.clock.advance(1000);
-    expect(t.modes.length).toBeGreaterThan(0);
-    expect(new Set(t.modes)).toEqual(new Set(["initial"]));
-    expect(t.mode()).toBe("steady");
     t.ctl.stop();
   });
 });
@@ -228,33 +180,8 @@ describe("Tally detection", () => {
   });
 });
 
-describe("pause and settings from the cloud", () => {
-  it("a heartbeat with paused:true stops the runner within one tick", async () => {
-    let paused = false;
-    const t = setup({
-      cfg: { minGapMs: 10_000 }, // each Tally request is spaced out, so the sync lasts many ticks
-      settings: () => ({ paused, companies: [] }),
-    });
-    t.setSelection(["g-acme"]);
-    t.ctl.start();
-    await t.clock.advance(60_000);
-    const before = t.sent.length;
-    expect(before).toBeGreaterThan(2);
-    expect(t.ctl.state).toBe("syncing");
-    paused = true;
-    await t.clock.advance(60_000); // one heartbeat tick
-    expect(t.ctl.state).toBe("paused");
-    const stopped = t.sent.length;
-    await t.clock.advance(600_000);
-    expect(t.sent.length).toBe(stopped);
-    paused = false;
-    await t.clock.advance(60_000);
-    await t.clock.advance(600_000);
-    expect(t.sent.length).toBeGreaterThan(stopped);
-    t.ctl.stop();
-  });
-
-  it("local pause and resume work the same way", async () => {
+describe("pause and resume", () => {
+  it("pause stops the runner and resume continues it", async () => {
     const t = setup({ cfg: { minGapMs: 10_000 } });
     t.setSelection(["g-acme"]);
     t.ctl.start();
@@ -268,30 +195,6 @@ describe("pause and settings from the cloud", () => {
     t.ctl.resume();
     await t.clock.advance(300_000);
     expect(t.sent.length).toBeGreaterThan(n);
-    t.ctl.stop();
-  });
-
-  it("a company the cloud turns off is not synced; other fields are ignored", async () => {
-    const t = setup({
-      settings: () => ({ paused: false, companies: [{ guid: "g-acme", sync: false }], extra: "rm -rf" }) as AgentSettings,
-    });
-    t.setSelection(["g-acme"]);
-    t.ctl.start();
-    await t.clock.advance(5_000);
-    expect(requestsFor(t.sent, "Unit")).toBe(0);
-    expect(t.ctl.state).toBe("idle");
-    t.ctl.stop();
-  });
-
-  it("a rejected token returns to unpaired", async () => {
-    const t = setup();
-    t.setSelection(["g-acme"]);
-    const bad = { tick: async () => { throw new Error("token rejected"); } };
-    (t.ctl as unknown as { d: { heartbeat: unknown } }).d.heartbeat = bad;
-    t.ctl.start();
-    await t.clock.advance(1_000);
-    expect(t.ctl.state).toBe("unpaired");
-    expect(t.tokens.get()).toBeNull();
     t.ctl.stop();
   });
 });

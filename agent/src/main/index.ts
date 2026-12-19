@@ -38,7 +38,7 @@ async function start(): Promise<void> {
     store: new SyncStore(join(dir, "sync.db")),
     cfg: DEFAULTS,
     clock: realClock,
-    // Batches go to the encrypted local store. The cloud path (pairing, heartbeat, uploader) is unused until A4 removes it.
+    // Batches go to the encrypted local store.
     sink: async (b) => void local.writeBatch(b),
     onCompanies: (cs) => cs.forEach((c) => local.upsertCompany(c)),
     selection: {

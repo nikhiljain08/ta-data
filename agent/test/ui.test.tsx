@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChooseCompanies } from "../src/renderer/ChooseCompanies";
-import { Connect } from "../src/renderer/Connect";
 import { Home } from "../src/renderer/Home";
 import { UpdateBar } from "../src/renderer/UpdateBar";
 import { TallyOff } from "../src/renderer/TallyOff";
@@ -12,25 +11,6 @@ afterEach(cleanup);
 
 const co = (o: Partial<ViewModel["companies"][number]> = {}) => ({ guid: "g1", name: "Sharma Traders", status: "Up to date", lastSync: "2 min ago", records: 14203, ...o });
 const vm = (o: Partial<ViewModel> = {}): ViewModel => ({ state: "idle", companies: [co()], ...o });
-
-describe("Connect", () => {
-  it("sends the typed code", () => {
-    const onConnect = vi.fn();
-    render(<Connect vm={vm({ state: "unpaired", companies: [] })} onConnect={onConnect} />);
-    fireEvent.change(screen.getByLabelText(/code/i), { target: { value: "K7QX-4M2P" } });
-    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-    expect(onConnect).toHaveBeenCalledWith("K7QX-4M2P");
-  });
-
-  it("shows the error and keeps the code when the code is rejected", () => {
-    const base = vm({ state: "unpaired", companies: [] });
-    const { rerender } = render(<Connect vm={base} onConnect={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText(/code/i), { target: { value: "K7QX-4M2P" } });
-    rerender(<Connect vm={{ ...base, error: "That code was not accepted." }} onConnect={vi.fn()} />);
-    expect(screen.getByRole("alert").textContent).toContain("That code was not accepted.");
-    expect((screen.getByLabelText(/code/i) as HTMLInputElement).value).toBe("K7QX-4M2P");
-  });
-});
 
 describe("ChooseCompanies", () => {
   it("sends the guids of the ticked companies", () => {
@@ -174,10 +154,9 @@ describe("UpdateBar", () => {
 
 describe("Rule 0", () => {
   it("offers no button that writes to Tally", () => {
-    const allowed = /^(Connect|Back|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard|Check for updates|Restart and update|Download update)$/;
+    const allowed = /^(Back|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard|Check for updates|Restart and update|Download update)$/;
     const h = { onPause: vi.fn(), onResume: vi.fn(), onSyncNow: vi.fn() };
     const screens = [
-      <Connect key="c" vm={vm({ state: "unpaired" })} onConnect={vi.fn()} />,
       <ChooseCompanies key="s" vm={vm({ state: "choose-companies" })} onChoose={vi.fn()} />,
       <TallyOff key="t" vm={vm({ state: "tally-not-found" })} onRetry={vi.fn()} />,
       <Home key="h" vm={vm()} {...h} />,
@@ -189,17 +168,11 @@ describe("Rule 0", () => {
       unmount();
     }
   });
-
-  it("shows no token or secret field", () => {
-    const { container } = render(<Connect vm={vm({ state: "unpaired" })} onConnect={vi.fn()} />);
-    expect(container.querySelector("input[type=password]")).toBeNull();
-  });
 });
 
 describe("App", () => {
   it("picks the screen from the state and turns progress into a percentage", async () => {
     const { toViewModel, screenFor } = await import("../src/renderer/App");
-    expect(screenFor("unpaired")).toBe("connect");
     expect(screenFor("tally-not-found")).toBe("tally-off");
     expect(screenFor("choose-companies")).toBe("choose");
     for (const s of ["syncing", "idle", "paused", "tally-busy"] as const) expect(screenFor(s)).toBe("home");

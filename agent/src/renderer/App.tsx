@@ -2,17 +2,15 @@ import { useEffect, useState } from "react";
 import type { AgentState } from "../main/controller";
 import type { PreloadApi, StatePayload, UpdatePayload } from "../main/ipc";
 import { ChooseCompanies } from "./ChooseCompanies";
-import { Connect } from "./Connect";
 import { Dashboard } from "./dashboard/Dashboard";
 import { Home } from "./Home";
 import { TallyOff } from "./TallyOff";
 import type { ViewModel } from "./types";
 
-export type ScreenName = "connect" | "tally-off" | "choose" | "home";
+export type ScreenName = "tally-off" | "choose" | "home";
 export type Progress = Record<string, { done: number; total: number }>;
 
 export function screenFor(state: AgentState): ScreenName {
-  if (state === "unpaired") return "connect";
   if (state === "tally-not-found") return "tally-off";
   if (state === "choose-companies") return "choose";
   return "home";
@@ -41,7 +39,7 @@ export function toViewModel(p: StatePayload, progress: Progress, error?: string)
 }
 
 export function App({ api }: { api: PreloadApi }) {
-  const [payload, setPayload] = useState<StatePayload>({ state: "unpaired", companies: [], selected: null });
+  const [payload, setPayload] = useState<StatePayload>({ state: "idle", companies: [], selected: null });
   const [progress, setProgress] = useState<Progress>({});
   const [error, setError] = useState<string>();
   const [update, setUpdate] = useState<UpdatePayload | null>(null);
@@ -51,7 +49,7 @@ export function App({ api }: { api: PreloadApi }) {
     api.onState((p) => {
       setPayload(p);
       if (p.update !== undefined) setUpdate(p.update);
-      if (p.state !== "unpaired") setError(undefined);
+      setError(undefined);
     });
     api.onUpdateState((u) => {
       setUpdate(u);
@@ -65,8 +63,6 @@ export function App({ api }: { api: PreloadApi }) {
 
   const vm = toViewModel(payload, progress, error);
   switch (screenFor(payload.state)) {
-    case "connect":
-      return <Connect vm={vm} onConnect={(code) => void api.connect(code).then((r) => setError(r.error))} />;
     case "tally-off":
       return <TallyOff vm={vm} onRetry={() => void api.retry()} />;
     case "choose":

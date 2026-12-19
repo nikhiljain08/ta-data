@@ -11,7 +11,7 @@ const STEPS = [
 
 export function TallyOff({ onRetry }: { vm: ViewModel; onRetry: () => void }) {
   return (
-    <Shell step={2}>
+    <Shell step={1}>
       <span className="chip warn">Tally not reachable</span>
       <h1>Turn on Tally&#8217;s connection</h1>
       <p>TallySync looked for Tally on port 9000 and got no answer. Tally has to allow connections from this computer. Menu names can differ slightly by version.</p>

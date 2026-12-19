@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const STEPS = ["Connect", "Find Tally", "Choose companies"];
+const STEPS = ["Find Tally", "Choose companies"];
 
 /** `step` is the 1-based step now in progress; earlier steps show as done. */
 export function Shell({ step, children }: { step: number; children: ReactNode }) {

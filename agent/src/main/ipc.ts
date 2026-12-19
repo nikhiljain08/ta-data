@@ -7,7 +7,7 @@ import { QueryInputError } from "./query/validate";
 /** The only channels the window may use. Nothing here reads or writes Tally (Rule 0). */
 export const CHANNELS = {
   out: ["agent:state", "agent:progress", "agent:update-state"],
-  in: ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"],
+  in: ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"],
   /** Read-only data requests. Each answers with a QueryReply; none can change anything (D54). */
   query: ["query:companies", "query:kpis", "query:list", "query:detail", "query:sync-health"],
 } as const;
@@ -35,7 +35,6 @@ export interface ControllerLike {
   state: AgentState;
   snapshot(): Snapshot;
   on(ev: "state" | "progress", fn: (e: unknown) => void): void;
-  connect(code: string): Promise<void>;
   chooseCompanies(guids: string[]): Promise<void>;
   pause(): void;
   resume(): void;
@@ -81,16 +80,6 @@ export function registerIpc(
   c.on("progress", (p) => send("agent:progress", p));
 
   updates?.onState(() => send("agent:update-state", updatePayload()));
-  ipc.handle("agent:connect", async (_e, code) => {
-    if (typeof code !== "string") throw new Error("code must be a string");
-    try {
-      await c.connect(code);
-      return {};
-    } catch (e) {
-      // pair() throws a message that is safe to show; nothing else is passed on.
-      return { error: e instanceof Error ? e.message : "Could not connect." };
-    }
-  });
   ipc.handle("agent:choose-companies", async (_e, guids) => {
     if (!Array.isArray(guids) || !guids.every((g) => typeof g === "string")) throw new Error("guids must be strings");
     await c.chooseCompanies(guids);
@@ -125,7 +114,6 @@ export function createPreloadApi(r: RendererIpc) {
   return {
     onState: (fn: (p: StatePayload) => void) => r.on("agent:state", (_e, p) => fn(p as StatePayload)),
     onProgress: (fn: (p: unknown) => void) => r.on("agent:progress", (_e, p) => fn(p)),
-    connect: (code: string) => r.invoke("agent:connect", code) as Promise<{ error?: string }>,
     chooseCompanies: (guids: string[]) => r.invoke("agent:choose-companies", guids),
     pause: () => r.invoke("agent:pause"),
     resume: () => r.invoke("agent:resume"),
