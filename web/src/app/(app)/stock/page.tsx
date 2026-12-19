@@ -50,6 +50,8 @@ export default function StockPage() {
   const [selected, setSelected] = useState<StockItem | null>(null);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"list" | "grid">("list");
+  // Thousands of animated rows freeze the browser, so rows are drawn in pages.
+  const [limit, setLimit] = useState(100);
 
   const filtered = stockItems.filter(
     (s) =>
@@ -115,7 +117,7 @@ export default function StockPage() {
             <Search className="h-3.5 w-3.5" />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setLimit(100); }}
               placeholder="Search stock..."
               className="bg-transparent outline-none flex-1 text-foreground text-sm"
             />
@@ -154,8 +156,8 @@ export default function StockPage() {
 
         {/* Rows */}
         <motion.div className="flex-1 overflow-y-auto" variants={container} initial="hidden" animate="show">
-          {filtered.map((s) => {
-            const stockPct = Math.min(100, (s.qty / (s.reorderLevel * 4)) * 100);
+          {filtered.slice(0, limit).map((s) => {
+            const stockPct = s.reorderLevel > 0 ? Math.min(100, (s.qty / (s.reorderLevel * 4)) * 100) : s.qty > 0 ? 100 : 0;
             return (
               <motion.div
                 key={s.id}
@@ -204,6 +206,12 @@ export default function StockPage() {
               </motion.div>
             );
           })}
+          {filtered.length > limit && (
+            <div className="flex items-center justify-center gap-3 py-4 text-xs text-muted-foreground">
+              Showing {limit.toLocaleString("en-IN")} of {filtered.length.toLocaleString("en-IN")}
+              <button className="rounded-md border border-border px-3 py-1.5 text-foreground hover:bg-muted" onClick={() => setLimit((l) => l + 200)}>Show more</button>
+            </div>
+          )}
         </motion.div>
       </div>
 
