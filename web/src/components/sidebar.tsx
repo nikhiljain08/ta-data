@@ -15,6 +15,7 @@ import {
   FileText,
   Sparkles,
   Settings,
+  Lock,
   Building2,
   ChevronRight,
   ChevronsUpDown,
@@ -34,7 +35,7 @@ import {
   SIDEBAR_COLLAPSED_WIDTH as COLLAPSED_WIDTH,
 } from "@/hooks/use-sidebar-width";
 import { useCompanyContext } from "@/contexts/company-context";
-import { useAgentState, type AgentSnapshot } from "@/components/agent-panel";
+import { agentCall, useAgentState, type AgentSnapshot } from "@/components/agent-panel";
 
 function agentBadge(s: AgentSnapshot | undefined): { dot: string; text: string } {
   if (!s) return { dot: "bg-muted-foreground/40", text: "Checking agent…" };
@@ -390,6 +391,19 @@ export function AppShell({ children }: SidebarProps) {
                 </span>
               )}
             </a>
+            {agent?.pinSet === true && (
+              <button
+                title="Lock: sign out and ask for the PIN again"
+                onClick={() => void agentCall("sign-out").then(() => window.location.assign("/"))}
+                className={cn(
+                  "mt-0.5 flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent",
+                  effectiveCollapsed && "justify-center"
+                )}
+              >
+                <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                {!effectiveCollapsed && <span className="truncate">Lock</span>}
+              </button>
+            )}
           </div>
 
           {/* Resize handle — desktop only */}
