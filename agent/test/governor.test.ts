@@ -393,7 +393,7 @@ describe("dispose", () => {
 });
 
 describe("nextSize", () => {
-  const c = cfg();
+  const c = cfg({ slowMs: 10_000, fastMs: 2_000 });
   it.each([
     [500, 11_000, 250],
     [250, 1_000, 500],
