@@ -1,0 +1,7172 @@
+{
+ "company": {
+  "guid": "mock-services",
+  "name": "C3 Sample Services (mock)",
+  "booksFrom": "20240401",
+  "currency": "INR"
+ },
+ "batches": [
+  {
+   "company_guid": "mock-services",
+   "entity": "ledger_groups",
+   "records": [
+    {
+     "name": "Capital Account",
+     "parent": "",
+     "guid": "grp-Capital Account",
+     "alter_id": 1
+    },
+    {
+     "name": "Loans (Liability)",
+     "parent": "",
+     "guid": "grp-Loans (Liability)",
+     "alter_id": 1
+    },
+    {
+     "name": "Current Liabilities",
+     "parent": "",
+     "guid": "grp-Current Liabilities",
+     "alter_id": 1
+    },
+    {
+     "name": "Current Assets",
+     "parent": "",
+     "guid": "grp-Current Assets",
+     "alter_id": 1
+    },
+    {
+     "name": "Fixed Assets",
+     "parent": "",
+     "guid": "grp-Fixed Assets",
+     "alter_id": 1
+    },
+    {
+     "name": "Sales Accounts",
+     "parent": "",
+     "guid": "grp-Sales Accounts",
+     "alter_id": 1
+    },
+    {
+     "name": "Purchase Accounts",
+     "parent": "",
+     "guid": "grp-Purchase Accounts",
+     "alter_id": 1
+    },
+    {
+     "name": "Direct Expenses",
+     "parent": "",
+     "guid": "grp-Direct Expenses",
+     "alter_id": 1
+    },
+    {
+     "name": "Indirect Expenses",
+     "parent": "",
+     "guid": "grp-Indirect Expenses",
+     "alter_id": 1
+    },
+    {
+     "name": "Direct Incomes",
+     "parent": "",
+     "guid": "grp-Direct Incomes",
+     "alter_id": 1
+    },
+    {
+     "name": "Indirect Incomes",
+     "parent": "",
+     "guid": "grp-Indirect Incomes",
+     "alter_id": 1
+    },
+    {
+     "name": "Sundry Debtors",
+     "parent": "Current Assets",
+     "guid": "grp-Sundry Debtors",
+     "alter_id": 1
+    },
+    {
+     "name": "Sundry Creditors",
+     "parent": "Current Liabilities",
+     "guid": "grp-Sundry Creditors",
+     "alter_id": 1
+    },
+    {
+     "name": "Bank Accounts",
+     "parent": "Current Assets",
+     "guid": "grp-Bank Accounts",
+     "alter_id": 1
+    },
+    {
+     "name": "Cash-in-Hand",
+     "parent": "Current Assets",
+     "guid": "grp-Cash-in-Hand",
+     "alter_id": 1
+    },
+    {
+     "name": "Duties & Taxes",
+     "parent": "Current Liabilities",
+     "guid": "grp-Duties & Taxes",
+     "alter_id": 1
+    },
+    {
+     "name": "Stock-in-Hand",
+     "parent": "Current Assets",
+     "guid": "grp-Stock-in-Hand",
+     "alter_id": 1
+    },
+    {
+     "name": "Deposits (Asset)",
+     "parent": "Current Assets",
+     "guid": "grp-Deposits (Asset)",
+     "alter_id": 1
+    }
+   ],
+   "max_alter_id": 5000
+  },
+  {
+   "company_guid": "mock-services",
+   "entity": "ledgers",
+   "records": [
+    {
+     "name": "Mock Client 1",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-0",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-40000.00",
+     "closing_balance": "12040.00",
+     "gstin": "27MOCK1000M1Z7",
+     "pan": "MOCK1000M",
+     "state": "Gujarat",
+     "mobile": "9000010000",
+     "email": "client0@mock.example",
+     "pincode": "400001",
+     "address": [
+      "Plot 1, Mock Industrial Area",
+      "Mock City 1"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 2",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-1",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-80000.00",
+     "closing_balance": "19600.00",
+     "gstin": "27MOCK1001M1Z3",
+     "pan": "MOCK1001M",
+     "state": "Gujarat",
+     "mobile": "9000010001",
+     "email": "client1@mock.example",
+     "pincode": "400002",
+     "address": [
+      "Plot 2, Mock Industrial Area",
+      "Mock City 2"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 3",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-2",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-80000.00",
+     "closing_balance": "-186280.00",
+     "gstin": "27MOCK1002M1Z2",
+     "pan": "MOCK1002M",
+     "state": "Tamil Nadu",
+     "mobile": "9000010002",
+     "email": "client2@mock.example",
+     "pincode": "400003",
+     "address": [
+      "Plot 3, Mock Industrial Area",
+      "Mock City 3"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 4",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-3",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-80000.00",
+     "closing_balance": "-219640.00",
+     "gstin": "27MOCK1003M1Z2",
+     "pan": "MOCK1003M",
+     "state": "Gujarat",
+     "mobile": "9000010003",
+     "email": "client3@mock.example",
+     "pincode": "400004",
+     "address": [
+      "Plot 4, Mock Industrial Area",
+      "Mock City 4"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 5",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-4",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-40000.00",
+     "closing_balance": "-158360.00",
+     "gstin": "27MOCK1004M1Z2",
+     "pan": "MOCK1004M",
+     "state": "Gujarat",
+     "mobile": "9000010004",
+     "email": "client4@mock.example",
+     "pincode": "400005",
+     "address": [
+      "Plot 5, Mock Industrial Area",
+      "Mock City 5"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 6",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-5",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-80000.00",
+     "closing_balance": "-425680.00",
+     "gstin": "27MOCK1005M1Z1",
+     "pan": "MOCK1005M",
+     "state": "Telangana",
+     "mobile": "9000010005",
+     "email": "client5@mock.example",
+     "pincode": "400006",
+     "address": [
+      "Plot 6, Mock Industrial Area",
+      "Mock City 6"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 7",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-6",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-80000.00",
+     "closing_balance": "-250680.00",
+     "gstin": "27MOCK1006M1Z3",
+     "pan": "MOCK1006M",
+     "state": "Telangana",
+     "mobile": "9000010006",
+     "email": "client6@mock.example",
+     "pincode": "400007",
+     "address": [
+      "Plot 7, Mock Industrial Area",
+      "Mock City 7"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 8",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-7",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "0.00",
+     "closing_balance": "-218800.00",
+     "gstin": "27MOCK1007M1Z4",
+     "pan": "MOCK1007M",
+     "state": "Telangana",
+     "mobile": "9000010007",
+     "email": "client7@mock.example",
+     "pincode": "400008",
+     "address": [
+      "Plot 8, Mock Industrial Area",
+      "Mock City 1"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 9",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-8",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-40000.00",
+     "closing_balance": "-150720.00",
+     "gstin": "27MOCK1008M1Z1",
+     "pan": "MOCK1008M",
+     "state": "Tamil Nadu",
+     "mobile": "9000010008",
+     "email": "client8@mock.example",
+     "pincode": "400009",
+     "address": [
+      "Plot 9, Mock Industrial Area",
+      "Mock City 2"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 10",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-9",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "0.00",
+     "closing_balance": "-110360.00",
+     "gstin": "27MOCK1009M1Z8",
+     "pan": "MOCK1009M",
+     "state": "Gujarat",
+     "mobile": "9000010009",
+     "email": "client9@mock.example",
+     "pincode": "400010",
+     "address": [
+      "Plot 10, Mock Industrial Area",
+      "Mock City 3"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 11",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-10",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-40000.00",
+     "closing_balance": "-140120.00",
+     "gstin": "27MOCK1010M1Z0",
+     "pan": "MOCK1010M",
+     "state": "Gujarat",
+     "mobile": "9000010010",
+     "email": "client10@mock.example",
+     "pincode": "400011",
+     "address": [
+      "Plot 11, Mock Industrial Area",
+      "Mock City 4"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 12",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-11",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "0.00",
+     "closing_balance": "-129040.00",
+     "gstin": "27MOCK1011M1Z3",
+     "pan": "MOCK1011M",
+     "state": "Gujarat",
+     "mobile": "9000010011",
+     "email": "client11@mock.example",
+     "pincode": "400012",
+     "address": [
+      "Plot 12, Mock Industrial Area",
+      "Mock City 5"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 13",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-12",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "0.00",
+     "closing_balance": "-166280.00",
+     "gstin": "27MOCK1012M1Z2",
+     "pan": "MOCK1012M",
+     "state": "Gujarat",
+     "mobile": "9000010012",
+     "email": "client12@mock.example",
+     "pincode": "400013",
+     "address": [
+      "Plot 13, Mock Industrial Area",
+      "Mock City 6"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Client 14",
+     "parent": "Sundry Debtors",
+     "guid": "l-mock-services-13",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-80000.00",
+     "closing_balance": "-79360.00",
+     "gstin": "27MOCK1013M1Z1",
+     "pan": "MOCK1013M",
+     "state": "Tamil Nadu",
+     "mobile": "9000010013",
+     "email": "client13@mock.example",
+     "pincode": "400014",
+     "address": [
+      "Plot 14, Mock Industrial Area",
+      "Mock City 7"
+     ],
+     "gst_registration_type": "Regular"
+    },
+    {
+     "name": "Mock Bank A/c",
+     "parent": "Bank Accounts",
+     "guid": "l-mock-services-14",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "-400000.00",
+     "closing_balance": "-1855000.00"
+    },
+    {
+     "name": "Consulting Income",
+     "parent": "Sales Accounts",
+     "guid": "l-mock-services-15",
+     "alter_id": 2,
+     "is_deemed_positive": false,
+     "opening_balance": "0.00",
+     "closing_balance": "2946000.00"
+    },
+    {
+     "name": "Output CGST",
+     "parent": "Duties & Taxes",
+     "guid": "l-mock-services-16",
+     "alter_id": 2,
+     "is_deemed_positive": false,
+     "opening_balance": "0.00",
+     "closing_balance": "265140.00"
+    },
+    {
+     "name": "Output SGST",
+     "parent": "Duties & Taxes",
+     "guid": "l-mock-services-17",
+     "alter_id": 2,
+     "is_deemed_positive": false,
+     "opening_balance": "0.00",
+     "closing_balance": "265140.00"
+    },
+    {
+     "name": "TDS Receivable",
+     "parent": "Current Assets",
+     "guid": "l-mock-services-18",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "0.00",
+     "closing_balance": "-294600.00"
+    },
+    {
+     "name": "Office Expenses",
+     "parent": "Indirect Expenses",
+     "guid": "l-mock-services-19",
+     "alter_id": 2,
+     "is_deemed_positive": true,
+     "opening_balance": "0.00",
+     "closing_balance": "-163000.00"
+    },
+    {
+     "name": "Capital",
+     "parent": "Capital Account",
+     "guid": "l-mock-services-20",
+     "alter_id": 2,
+     "is_deemed_positive": false,
+     "opening_balance": "300000.00",
+     "closing_balance": "300000.00"
+    }
+   ],
+   "max_alter_id": 5000
+  },
+  {
+   "company_guid": "mock-services",
+   "entity": "vouchers",
+   "records": [
+    {
+     "voucher_number": "S/26-0001",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-1",
+     "alter_id": 1000,
+     "date": "20260420",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": true,
+       "amount": "-32400.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "30000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2700.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2700.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "30000.00",
+       "cgst_amount": "2700.00",
+       "sgst_amount": "2700.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0002",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-2",
+     "alter_id": 1001,
+     "date": "20260602",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-28080.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "26000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2340.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2340.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "26000.00",
+       "cgst_amount": "2340.00",
+       "sgst_amount": "2340.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0003",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-3",
+     "alter_id": 1002,
+     "date": "20260716",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": true,
+       "amount": "-54000.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "50000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "50000.00",
+       "cgst_amount": "4500.00",
+       "sgst_amount": "4500.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0004",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-4",
+     "alter_id": 1003,
+     "date": "20260614",
+     "party_ledger": "Mock Client 10",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 10",
+       "is_deemed_positive": true,
+       "amount": "-16200.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "15000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1350.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1350.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "15000.00",
+       "cgst_amount": "1350.00",
+       "sgst_amount": "1350.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0005",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-5",
+     "alter_id": 1004,
+     "date": "20261112",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": true,
+       "amount": "-16200.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "15000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1350.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1350.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "15000.00",
+       "cgst_amount": "1350.00",
+       "sgst_amount": "1350.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0006",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-6",
+     "alter_id": 1005,
+     "date": "20261208",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": true,
+       "amount": "-42120.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "39000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3510.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3510.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "39000.00",
+       "cgst_amount": "3510.00",
+       "sgst_amount": "3510.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0007",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-7",
+     "alter_id": 1006,
+     "date": "20260404",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": true,
+       "amount": "-12960.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1200.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "12000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1080.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1080.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "12000.00",
+       "cgst_amount": "1080.00",
+       "sgst_amount": "1080.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0008",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-8",
+     "alter_id": 1007,
+     "date": "20261006",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": true,
+       "amount": "-55080.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "51000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4590.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4590.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "51000.00",
+       "cgst_amount": "4590.00",
+       "sgst_amount": "4590.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0009",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-9",
+     "alter_id": 1008,
+     "date": "20260831",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": true,
+       "amount": "-22680.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "21000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1890.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1890.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "21000.00",
+       "cgst_amount": "1890.00",
+       "sgst_amount": "1890.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0010",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-10",
+     "alter_id": 1009,
+     "date": "20261201",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-18360.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1700.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "17000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1530.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1530.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "17000.00",
+       "cgst_amount": "1530.00",
+       "sgst_amount": "1530.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0011",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-11",
+     "alter_id": 1010,
+     "date": "20261026",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": true,
+       "amount": "-59400.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "55000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "55000.00",
+       "cgst_amount": "4950.00",
+       "sgst_amount": "4950.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0012",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-12",
+     "alter_id": 1011,
+     "date": "20260719",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": true,
+       "amount": "-60480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "56000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "5040.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "5040.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "56000.00",
+       "cgst_amount": "5040.00",
+       "sgst_amount": "5040.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0013",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-13",
+     "alter_id": 1012,
+     "date": "20261022",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": true,
+       "amount": "-52920.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "49000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4410.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4410.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "49000.00",
+       "cgst_amount": "4410.00",
+       "sgst_amount": "4410.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0014",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-14",
+     "alter_id": 1013,
+     "date": "20261216",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": true,
+       "amount": "-36720.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "34000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3060.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3060.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "34000.00",
+       "cgst_amount": "3060.00",
+       "sgst_amount": "3060.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0015",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-15",
+     "alter_id": 1014,
+     "date": "20260907",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": true,
+       "amount": "-54000.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "50000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "50000.00",
+       "cgst_amount": "4500.00",
+       "sgst_amount": "4500.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0016",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-16",
+     "alter_id": 1015,
+     "date": "20260716",
+     "party_ledger": "Mock Client 12",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 12",
+       "is_deemed_positive": true,
+       "amount": "-64800.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-6000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "60000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "5400.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "5400.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "60000.00",
+       "cgst_amount": "5400.00",
+       "sgst_amount": "5400.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0017",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-17",
+     "alter_id": 1016,
+     "date": "20260813",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": true,
+       "amount": "-19440.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1800.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "18000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1620.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1620.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "18000.00",
+       "cgst_amount": "1620.00",
+       "sgst_amount": "1620.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0018",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-18",
+     "alter_id": 1017,
+     "date": "20261108",
+     "party_ledger": "Mock Client 10",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 10",
+       "is_deemed_positive": true,
+       "amount": "-49680.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "46000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4140.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4140.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "46000.00",
+       "cgst_amount": "4140.00",
+       "sgst_amount": "4140.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0019",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-19",
+     "alter_id": 1018,
+     "date": "20260531",
+     "party_ledger": "Mock Client 12",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 12",
+       "is_deemed_positive": true,
+       "amount": "-59400.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "55000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "55000.00",
+       "cgst_amount": "4950.00",
+       "sgst_amount": "4950.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0020",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-20",
+     "alter_id": 1019,
+     "date": "20260807",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": true,
+       "amount": "-39960.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3700.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "37000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3330.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3330.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "37000.00",
+       "cgst_amount": "3330.00",
+       "sgst_amount": "3330.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0021",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-21",
+     "alter_id": 1020,
+     "date": "20260718",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": true,
+       "amount": "-52920.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "49000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4410.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4410.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "49000.00",
+       "cgst_amount": "4410.00",
+       "sgst_amount": "4410.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0022",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-22",
+     "alter_id": 1021,
+     "date": "20260601",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": true,
+       "amount": "-51840.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4800.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "48000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4320.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4320.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "48000.00",
+       "cgst_amount": "4320.00",
+       "sgst_amount": "4320.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0023",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-23",
+     "alter_id": 1022,
+     "date": "20260911",
+     "party_ledger": "Mock Client 10",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 10",
+       "is_deemed_positive": true,
+       "amount": "-47520.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "44000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3960.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3960.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "44000.00",
+       "cgst_amount": "3960.00",
+       "sgst_amount": "3960.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0024",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-24",
+     "alter_id": 1023,
+     "date": "20260416",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-54000.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "50000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "50000.00",
+       "cgst_amount": "4500.00",
+       "sgst_amount": "4500.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0025",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-25",
+     "alter_id": 1024,
+     "date": "20260826",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": true,
+       "amount": "-19440.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1800.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "18000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1620.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1620.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "18000.00",
+       "cgst_amount": "1620.00",
+       "sgst_amount": "1620.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0026",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-26",
+     "alter_id": 1025,
+     "date": "20260623",
+     "party_ledger": "Mock Client 9",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 9",
+       "is_deemed_positive": true,
+       "amount": "-38880.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "36000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3240.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3240.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "36000.00",
+       "cgst_amount": "3240.00",
+       "sgst_amount": "3240.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0027",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-27",
+     "alter_id": 1026,
+     "date": "20260521",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": true,
+       "amount": "-15120.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "14000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1260.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1260.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "14000.00",
+       "cgst_amount": "1260.00",
+       "sgst_amount": "1260.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0028",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-28",
+     "alter_id": 1027,
+     "date": "20261128",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-32400.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "30000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2700.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2700.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "30000.00",
+       "cgst_amount": "2700.00",
+       "sgst_amount": "2700.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0029",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-29",
+     "alter_id": 1028,
+     "date": "20261206",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-11880.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "11000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "990.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "990.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "11000.00",
+       "cgst_amount": "990.00",
+       "sgst_amount": "990.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0030",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-30",
+     "alter_id": 1029,
+     "date": "20260806",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": true,
+       "amount": "-33480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "31000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "31000.00",
+       "cgst_amount": "2790.00",
+       "sgst_amount": "2790.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0031",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-31",
+     "alter_id": 1030,
+     "date": "20260412",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": true,
+       "amount": "-9720.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "9000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "810.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "810.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "9000.00",
+       "cgst_amount": "810.00",
+       "sgst_amount": "810.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0032",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-32",
+     "alter_id": 1031,
+     "date": "20261204",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-47520.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "44000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3960.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3960.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "44000.00",
+       "cgst_amount": "3960.00",
+       "sgst_amount": "3960.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0033",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-33",
+     "alter_id": 1032,
+     "date": "20261004",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": true,
+       "amount": "-27000.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "25000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2250.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2250.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "25000.00",
+       "cgst_amount": "2250.00",
+       "sgst_amount": "2250.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0034",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-34",
+     "alter_id": 1033,
+     "date": "20261021",
+     "party_ledger": "Mock Client 11",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 11",
+       "is_deemed_positive": true,
+       "amount": "-59400.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "55000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "55000.00",
+       "cgst_amount": "4950.00",
+       "sgst_amount": "4950.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0035",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-35",
+     "alter_id": 1034,
+     "date": "20260825",
+     "party_ledger": "Mock Client 9",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 9",
+       "is_deemed_positive": true,
+       "amount": "-23760.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2200.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "22000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1980.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1980.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "22000.00",
+       "cgst_amount": "1980.00",
+       "sgst_amount": "1980.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0036",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-36",
+     "alter_id": 1035,
+     "date": "20260531",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-35640.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3300.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "33000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2970.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2970.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "33000.00",
+       "cgst_amount": "2970.00",
+       "sgst_amount": "2970.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0037",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-37",
+     "alter_id": 1036,
+     "date": "20260719",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-33480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "31000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "31000.00",
+       "cgst_amount": "2790.00",
+       "sgst_amount": "2790.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0038",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-38",
+     "alter_id": 1037,
+     "date": "20260807",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": true,
+       "amount": "-34560.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3200.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "32000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2880.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2880.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "32000.00",
+       "cgst_amount": "2880.00",
+       "sgst_amount": "2880.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0039",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-39",
+     "alter_id": 1038,
+     "date": "20261003",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-19440.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1800.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "18000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1620.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1620.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "18000.00",
+       "cgst_amount": "1620.00",
+       "sgst_amount": "1620.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0040",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-40",
+     "alter_id": 1039,
+     "date": "20260511",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": true,
+       "amount": "-59400.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "55000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "55000.00",
+       "cgst_amount": "4950.00",
+       "sgst_amount": "4950.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0041",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-41",
+     "alter_id": 1040,
+     "date": "20260503",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": true,
+       "amount": "-10800.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "10000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "900.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "900.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "10000.00",
+       "cgst_amount": "900.00",
+       "sgst_amount": "900.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0042",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-42",
+     "alter_id": 1041,
+     "date": "20261030",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": true,
+       "amount": "-61560.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5700.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "57000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "5130.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "5130.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "57000.00",
+       "cgst_amount": "5130.00",
+       "sgst_amount": "5130.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0043",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-43",
+     "alter_id": 1042,
+     "date": "20261024",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-57240.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5300.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "53000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4770.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4770.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "53000.00",
+       "cgst_amount": "4770.00",
+       "sgst_amount": "4770.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0044",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-44",
+     "alter_id": 1043,
+     "date": "20260921",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-60480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "56000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "5040.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "5040.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "56000.00",
+       "cgst_amount": "5040.00",
+       "sgst_amount": "5040.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0045",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-45",
+     "alter_id": 1044,
+     "date": "20261204",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": true,
+       "amount": "-33480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "31000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "31000.00",
+       "cgst_amount": "2790.00",
+       "sgst_amount": "2790.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0046",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-46",
+     "alter_id": 1045,
+     "date": "20260807",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": true,
+       "amount": "-47520.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "44000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3960.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3960.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "44000.00",
+       "cgst_amount": "3960.00",
+       "sgst_amount": "3960.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0047",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-47",
+     "alter_id": 1046,
+     "date": "20261003",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": true,
+       "amount": "-61560.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5700.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "57000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "5130.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "5130.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "57000.00",
+       "cgst_amount": "5130.00",
+       "sgst_amount": "5130.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0048",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-48",
+     "alter_id": 1047,
+     "date": "20260726",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": true,
+       "amount": "-14040.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1300.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "13000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1170.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1170.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "13000.00",
+       "cgst_amount": "1170.00",
+       "sgst_amount": "1170.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0049",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-49",
+     "alter_id": 1048,
+     "date": "20260705",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": true,
+       "amount": "-10800.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "10000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "900.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "900.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "10000.00",
+       "cgst_amount": "900.00",
+       "sgst_amount": "900.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0050",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-50",
+     "alter_id": 1049,
+     "date": "20261025",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": true,
+       "amount": "-15120.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "14000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1260.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1260.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "14000.00",
+       "cgst_amount": "1260.00",
+       "sgst_amount": "1260.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0051",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-51",
+     "alter_id": 1050,
+     "date": "20261124",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": true,
+       "amount": "-54000.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "50000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "50000.00",
+       "cgst_amount": "4500.00",
+       "sgst_amount": "4500.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0052",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-52",
+     "alter_id": 1051,
+     "date": "20261129",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-41040.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3800.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "38000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3420.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3420.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "38000.00",
+       "cgst_amount": "3420.00",
+       "sgst_amount": "3420.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0053",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-53",
+     "alter_id": 1052,
+     "date": "20260802",
+     "party_ledger": "Mock Client 11",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 11",
+       "is_deemed_positive": true,
+       "amount": "-37800.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "35000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3150.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3150.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "35000.00",
+       "cgst_amount": "3150.00",
+       "sgst_amount": "3150.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0054",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-54",
+     "alter_id": 1053,
+     "date": "20260720",
+     "party_ledger": "Mock Client 9",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 9",
+       "is_deemed_positive": true,
+       "amount": "-54000.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "50000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4500.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "50000.00",
+       "cgst_amount": "4500.00",
+       "sgst_amount": "4500.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0055",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-55",
+     "alter_id": 1054,
+     "date": "20260811",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": true,
+       "amount": "-49680.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "46000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4140.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4140.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "46000.00",
+       "cgst_amount": "4140.00",
+       "sgst_amount": "4140.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0056",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-56",
+     "alter_id": 1055,
+     "date": "20260619",
+     "party_ledger": "Mock Client 11",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 11",
+       "is_deemed_positive": true,
+       "amount": "-52920.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "49000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4410.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4410.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "49000.00",
+       "cgst_amount": "4410.00",
+       "sgst_amount": "4410.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0057",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-57",
+     "alter_id": 1056,
+     "date": "20261212",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-36720.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "34000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3060.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3060.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "34000.00",
+       "cgst_amount": "3060.00",
+       "sgst_amount": "3060.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0058",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-58",
+     "alter_id": 1057,
+     "date": "20260415",
+     "party_ledger": "Mock Client 9",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 9",
+       "is_deemed_positive": true,
+       "amount": "-34560.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3200.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "32000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2880.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2880.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "32000.00",
+       "cgst_amount": "2880.00",
+       "sgst_amount": "2880.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0059",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-59",
+     "alter_id": 1058,
+     "date": "20260625",
+     "party_ledger": "Mock Client 9",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 9",
+       "is_deemed_positive": true,
+       "amount": "-20520.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "19000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1710.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1710.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "19000.00",
+       "cgst_amount": "1710.00",
+       "sgst_amount": "1710.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0060",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-60",
+     "alter_id": 1059,
+     "date": "20261203",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": true,
+       "amount": "-17280.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "16000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1440.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1440.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "16000.00",
+       "cgst_amount": "1440.00",
+       "sgst_amount": "1440.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0061",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-61",
+     "alter_id": 1060,
+     "date": "20260914",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": true,
+       "amount": "-20520.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "19000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1710.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1710.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "19000.00",
+       "cgst_amount": "1710.00",
+       "sgst_amount": "1710.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0062",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-62",
+     "alter_id": 1061,
+     "date": "20260912",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": true,
+       "amount": "-10800.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "10000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "900.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "900.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "10000.00",
+       "cgst_amount": "900.00",
+       "sgst_amount": "900.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0063",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-63",
+     "alter_id": 1062,
+     "date": "20261117",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": true,
+       "amount": "-31320.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "29000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2610.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2610.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "29000.00",
+       "cgst_amount": "2610.00",
+       "sgst_amount": "2610.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0064",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-64",
+     "alter_id": 1063,
+     "date": "20261205",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": true,
+       "amount": "-19440.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1800.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "18000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1620.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1620.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "18000.00",
+       "cgst_amount": "1620.00",
+       "sgst_amount": "1620.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0065",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-65",
+     "alter_id": 1064,
+     "date": "20260625",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": true,
+       "amount": "-6480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "6000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "540.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "540.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "6000.00",
+       "cgst_amount": "540.00",
+       "sgst_amount": "540.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0066",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-66",
+     "alter_id": 1065,
+     "date": "20260921",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-6480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "6000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "540.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "540.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "6000.00",
+       "cgst_amount": "540.00",
+       "sgst_amount": "540.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0067",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-67",
+     "alter_id": 1066,
+     "date": "20260727",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-21600.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "20000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1800.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1800.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "20000.00",
+       "cgst_amount": "1800.00",
+       "sgst_amount": "1800.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0068",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-68",
+     "alter_id": 1067,
+     "date": "20260927",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": true,
+       "amount": "-37800.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "35000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3150.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3150.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "35000.00",
+       "cgst_amount": "3150.00",
+       "sgst_amount": "3150.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0069",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-69",
+     "alter_id": 1068,
+     "date": "20260425",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": true,
+       "amount": "-24840.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2300.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "23000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2070.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2070.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "23000.00",
+       "cgst_amount": "2070.00",
+       "sgst_amount": "2070.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0070",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-70",
+     "alter_id": 1069,
+     "date": "20260508",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": true,
+       "amount": "-9720.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "9000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "810.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "810.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "9000.00",
+       "cgst_amount": "810.00",
+       "sgst_amount": "810.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0071",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-71",
+     "alter_id": 1070,
+     "date": "20261018",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-44280.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "41000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3690.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3690.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "41000.00",
+       "cgst_amount": "3690.00",
+       "sgst_amount": "3690.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0072",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-72",
+     "alter_id": 1071,
+     "date": "20260810",
+     "party_ledger": "Mock Client 12",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 12",
+       "is_deemed_positive": true,
+       "amount": "-36720.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "34000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3060.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3060.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "34000.00",
+       "cgst_amount": "3060.00",
+       "sgst_amount": "3060.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0073",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-73",
+     "alter_id": 1072,
+     "date": "20261016",
+     "party_ledger": "Mock Client 10",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 10",
+       "is_deemed_positive": true,
+       "amount": "-11880.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-1100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "11000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "990.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "990.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "11000.00",
+       "cgst_amount": "990.00",
+       "sgst_amount": "990.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0074",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-74",
+     "alter_id": 1073,
+     "date": "20261012",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-64800.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-6000.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "60000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "5400.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "5400.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "60000.00",
+       "cgst_amount": "5400.00",
+       "sgst_amount": "5400.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0075",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-75",
+     "alter_id": 1074,
+     "date": "20260506",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": true,
+       "amount": "-39960.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3700.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "37000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3330.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3330.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "37000.00",
+       "cgst_amount": "3330.00",
+       "sgst_amount": "3330.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0076",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-76",
+     "alter_id": 1075,
+     "date": "20260424",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": true,
+       "amount": "-5400.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "5000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "450.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "450.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "5000.00",
+       "cgst_amount": "450.00",
+       "sgst_amount": "450.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0077",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-77",
+     "alter_id": 1076,
+     "date": "20260411",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-6480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "6000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "540.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "540.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "6000.00",
+       "cgst_amount": "540.00",
+       "sgst_amount": "540.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0078",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-78",
+     "alter_id": 1077,
+     "date": "20260820",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-50760.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4700.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "47000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4230.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4230.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "47000.00",
+       "cgst_amount": "4230.00",
+       "sgst_amount": "4230.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0079",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-79",
+     "alter_id": 1078,
+     "date": "20261023",
+     "party_ledger": "Mock Client 10",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 10",
+       "is_deemed_positive": true,
+       "amount": "-28080.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2600.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "26000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2340.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2340.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "26000.00",
+       "cgst_amount": "2340.00",
+       "sgst_amount": "2340.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0080",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-80",
+     "alter_id": 1079,
+     "date": "20260427",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": true,
+       "amount": "-33480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "31000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "31000.00",
+       "cgst_amount": "2790.00",
+       "sgst_amount": "2790.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0081",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-81",
+     "alter_id": 1080,
+     "date": "20260427",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": true,
+       "amount": "-23760.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2200.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "22000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "1980.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "1980.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "22000.00",
+       "cgst_amount": "1980.00",
+       "sgst_amount": "1980.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0082",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-82",
+     "alter_id": 1081,
+     "date": "20260630",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": true,
+       "amount": "-9720.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "9000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "810.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "810.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "9000.00",
+       "cgst_amount": "810.00",
+       "sgst_amount": "810.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0083",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-83",
+     "alter_id": 1082,
+     "date": "20261126",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-33480.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "31000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2790.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "31000.00",
+       "cgst_amount": "2790.00",
+       "sgst_amount": "2790.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0084",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-84",
+     "alter_id": 1083,
+     "date": "20261212",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": true,
+       "amount": "-42120.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "39000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3510.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3510.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "39000.00",
+       "cgst_amount": "3510.00",
+       "sgst_amount": "3510.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0085",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-85",
+     "alter_id": 1084,
+     "date": "20260509",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": true,
+       "amount": "-27000.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-2500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "25000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "2250.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "2250.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "25000.00",
+       "cgst_amount": "2250.00",
+       "sgst_amount": "2250.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0086",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-86",
+     "alter_id": 1085,
+     "date": "20260705",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": true,
+       "amount": "-59400.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5500.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "55000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4950.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "55000.00",
+       "cgst_amount": "4950.00",
+       "sgst_amount": "4950.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0087",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-87",
+     "alter_id": 1086,
+     "date": "20260928",
+     "party_ledger": "Mock Client 12",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 12",
+       "is_deemed_positive": true,
+       "amount": "-42120.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-3900.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "39000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3510.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3510.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "39000.00",
+       "cgst_amount": "3510.00",
+       "sgst_amount": "3510.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0088",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-88",
+     "alter_id": 1087,
+     "date": "20260518",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": true,
+       "amount": "-58320.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5400.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "54000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4860.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4860.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "54000.00",
+       "cgst_amount": "4860.00",
+       "sgst_amount": "4860.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0089",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-89",
+     "alter_id": 1088,
+     "date": "20260723",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": true,
+       "amount": "-44280.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-4100.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "41000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "3690.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "3690.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "41000.00",
+       "cgst_amount": "3690.00",
+       "sgst_amount": "3690.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "S/26-0090",
+     "voucher_type": "Sales",
+     "guid": "mock-mock-services-Sales-90",
+     "alter_id": 1089,
+     "date": "20261118",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": true,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": true,
+       "amount": "-57240.00"
+      },
+      {
+       "ledger_name": "TDS Receivable",
+       "is_deemed_positive": true,
+       "amount": "-5300.00"
+      },
+      {
+       "ledger_name": "Consulting Income",
+       "is_deemed_positive": false,
+       "amount": "53000.00"
+      },
+      {
+       "ledger_name": "Output CGST",
+       "is_deemed_positive": false,
+       "amount": "4770.00"
+      },
+      {
+       "ledger_name": "Output SGST",
+       "is_deemed_positive": false,
+       "amount": "4770.00"
+      }
+     ],
+     "gst_details": [
+      {
+       "hsn_code": "9983",
+       "taxable_value": "53000.00",
+       "cgst_amount": "4770.00",
+       "sgst_amount": "4770.00",
+       "igst_amount": "0.00",
+       "gst_type": "Intra"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0001",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-1",
+     "alter_id": 1090,
+     "date": "20260427",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-39000.00"
+      },
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": false,
+       "amount": "39000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0002",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-2",
+     "alter_id": 1091,
+     "date": "20260507",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-13000.00"
+      },
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": false,
+       "amount": "13000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0003",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-3",
+     "alter_id": 1092,
+     "date": "20261009",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-33000.00"
+      },
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": false,
+       "amount": "33000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0004",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-4",
+     "alter_id": 1093,
+     "date": "20260422",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-50000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "50000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0005",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-5",
+     "alter_id": 1094,
+     "date": "20260826",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0006",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-6",
+     "alter_id": 1095,
+     "date": "20261019",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-17000.00"
+      },
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": false,
+       "amount": "17000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0007",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-7",
+     "alter_id": 1096,
+     "date": "20260531",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-45000.00"
+      },
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": false,
+       "amount": "45000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0008",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-8",
+     "alter_id": 1097,
+     "date": "20260516",
+     "party_ledger": "Mock Client 11",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-50000.00"
+      },
+      {
+       "ledger_name": "Mock Client 11",
+       "is_deemed_positive": false,
+       "amount": "50000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0009",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-9",
+     "alter_id": 1098,
+     "date": "20260901",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-37000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "37000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0010",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-10",
+     "alter_id": 1099,
+     "date": "20260628",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-4000.00"
+      },
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": false,
+       "amount": "4000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0011",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-11",
+     "alter_id": 1100,
+     "date": "20260619",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-32000.00"
+      },
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": false,
+       "amount": "32000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0012",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-12",
+     "alter_id": 1101,
+     "date": "20260908",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-6000.00"
+      },
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": false,
+       "amount": "6000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0013",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-13",
+     "alter_id": 1102,
+     "date": "20261109",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-6000.00"
+      },
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": false,
+       "amount": "6000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0014",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-14",
+     "alter_id": 1103,
+     "date": "20261111",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-44000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "44000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0015",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-15",
+     "alter_id": 1104,
+     "date": "20261013",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-13000.00"
+      },
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": false,
+       "amount": "13000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0016",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-16",
+     "alter_id": 1105,
+     "date": "20261203",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": false,
+       "amount": "5000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0017",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-17",
+     "alter_id": 1106,
+     "date": "20260905",
+     "party_ledger": "Mock Client 10",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-10000.00"
+      },
+      {
+       "ledger_name": "Mock Client 10",
+       "is_deemed_positive": false,
+       "amount": "10000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0018",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-18",
+     "alter_id": 1107,
+     "date": "20260818",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-25000.00"
+      },
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": false,
+       "amount": "25000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0019",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-19",
+     "alter_id": 1108,
+     "date": "20260628",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-22000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "22000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0020",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-20",
+     "alter_id": 1109,
+     "date": "20260802",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-17000.00"
+      },
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": false,
+       "amount": "17000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0021",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-21",
+     "alter_id": 1110,
+     "date": "20260524",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0022",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-22",
+     "alter_id": 1111,
+     "date": "20261028",
+     "party_ledger": "Mock Client 10",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-33000.00"
+      },
+      {
+       "ledger_name": "Mock Client 10",
+       "is_deemed_positive": false,
+       "amount": "33000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0023",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-23",
+     "alter_id": 1112,
+     "date": "20261019",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-29000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "29000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0024",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-24",
+     "alter_id": 1113,
+     "date": "20260410",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-25000.00"
+      },
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": false,
+       "amount": "25000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0025",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-25",
+     "alter_id": 1114,
+     "date": "20260516",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-29000.00"
+      },
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": false,
+       "amount": "29000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0026",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-26",
+     "alter_id": 1115,
+     "date": "20260410",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-22000.00"
+      },
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": false,
+       "amount": "22000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0027",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-27",
+     "alter_id": 1116,
+     "date": "20260730",
+     "party_ledger": "Mock Client 9",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-33000.00"
+      },
+      {
+       "ledger_name": "Mock Client 9",
+       "is_deemed_positive": false,
+       "amount": "33000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0028",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-28",
+     "alter_id": 1117,
+     "date": "20260710",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-24000.00"
+      },
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": false,
+       "amount": "24000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0029",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-29",
+     "alter_id": 1118,
+     "date": "20260506",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-3000.00"
+      },
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": false,
+       "amount": "3000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0030",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-30",
+     "alter_id": 1119,
+     "date": "20261110",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0031",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-31",
+     "alter_id": 1120,
+     "date": "20260920",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-21000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "21000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0032",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-32",
+     "alter_id": 1121,
+     "date": "20260410",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-49000.00"
+      },
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": false,
+       "amount": "49000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0033",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-33",
+     "alter_id": 1122,
+     "date": "20260726",
+     "party_ledger": "Mock Client 9",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-11000.00"
+      },
+      {
+       "ledger_name": "Mock Client 9",
+       "is_deemed_positive": false,
+       "amount": "11000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0034",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-34",
+     "alter_id": 1123,
+     "date": "20261026",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-27000.00"
+      },
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": false,
+       "amount": "27000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0035",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-35",
+     "alter_id": 1124,
+     "date": "20261119",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-22000.00"
+      },
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": false,
+       "amount": "22000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0036",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-36",
+     "alter_id": 1125,
+     "date": "20260819",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-12000.00"
+      },
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": false,
+       "amount": "12000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0037",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-37",
+     "alter_id": 1126,
+     "date": "20260805",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-39000.00"
+      },
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": false,
+       "amount": "39000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0038",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-38",
+     "alter_id": 1127,
+     "date": "20260923",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-12000.00"
+      },
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": false,
+       "amount": "12000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0039",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-39",
+     "alter_id": 1128,
+     "date": "20261002",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-13000.00"
+      },
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": false,
+       "amount": "13000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0040",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-40",
+     "alter_id": 1129,
+     "date": "20260830",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0041",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-41",
+     "alter_id": 1130,
+     "date": "20261027",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-21000.00"
+      },
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": false,
+       "amount": "21000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0042",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-42",
+     "alter_id": 1131,
+     "date": "20261017",
+     "party_ledger": "Mock Client 12",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-11000.00"
+      },
+      {
+       "ledger_name": "Mock Client 12",
+       "is_deemed_positive": false,
+       "amount": "11000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0043",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-43",
+     "alter_id": 1132,
+     "date": "20260521",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-39000.00"
+      },
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": false,
+       "amount": "39000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0044",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-44",
+     "alter_id": 1133,
+     "date": "20260704",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-3000.00"
+      },
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": false,
+       "amount": "3000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0045",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-45",
+     "alter_id": 1134,
+     "date": "20260928",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-31000.00"
+      },
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": false,
+       "amount": "31000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0046",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-46",
+     "alter_id": 1135,
+     "date": "20261207",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-18000.00"
+      },
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": false,
+       "amount": "18000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0047",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-47",
+     "alter_id": 1136,
+     "date": "20261024",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-26000.00"
+      },
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": false,
+       "amount": "26000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0048",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-48",
+     "alter_id": 1137,
+     "date": "20260505",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-22000.00"
+      },
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": false,
+       "amount": "22000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0049",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-49",
+     "alter_id": 1138,
+     "date": "20261026",
+     "party_ledger": "Mock Client 13",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-48000.00"
+      },
+      {
+       "ledger_name": "Mock Client 13",
+       "is_deemed_positive": false,
+       "amount": "48000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0050",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-50",
+     "alter_id": 1139,
+     "date": "20260602",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-31000.00"
+      },
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": false,
+       "amount": "31000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0051",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-51",
+     "alter_id": 1140,
+     "date": "20260630",
+     "party_ledger": "Mock Client 12",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-30000.00"
+      },
+      {
+       "ledger_name": "Mock Client 12",
+       "is_deemed_positive": false,
+       "amount": "30000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0052",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-52",
+     "alter_id": 1141,
+     "date": "20261112",
+     "party_ledger": "Mock Client 8",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-15000.00"
+      },
+      {
+       "ledger_name": "Mock Client 8",
+       "is_deemed_positive": false,
+       "amount": "15000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0053",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-53",
+     "alter_id": 1142,
+     "date": "20261121",
+     "party_ledger": "Mock Client 7",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-3000.00"
+      },
+      {
+       "ledger_name": "Mock Client 7",
+       "is_deemed_positive": false,
+       "amount": "3000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0054",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-54",
+     "alter_id": 1143,
+     "date": "20260512",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-3000.00"
+      },
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": false,
+       "amount": "3000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0055",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-55",
+     "alter_id": 1144,
+     "date": "20260711",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-10000.00"
+      },
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": false,
+       "amount": "10000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0056",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-56",
+     "alter_id": 1145,
+     "date": "20260712",
+     "party_ledger": "Mock Client 4",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-23000.00"
+      },
+      {
+       "ledger_name": "Mock Client 4",
+       "is_deemed_positive": false,
+       "amount": "23000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0057",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-57",
+     "alter_id": 1146,
+     "date": "20261127",
+     "party_ledger": "Mock Client 9",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-17000.00"
+      },
+      {
+       "ledger_name": "Mock Client 9",
+       "is_deemed_positive": false,
+       "amount": "17000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0058",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-58",
+     "alter_id": 1147,
+     "date": "20260703",
+     "party_ledger": "Mock Client 3",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-9000.00"
+      },
+      {
+       "ledger_name": "Mock Client 3",
+       "is_deemed_positive": false,
+       "amount": "9000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0059",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-59",
+     "alter_id": 1148,
+     "date": "20260513",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-15000.00"
+      },
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": false,
+       "amount": "15000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0060",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-60",
+     "alter_id": 1149,
+     "date": "20260828",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-35000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "35000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0061",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-61",
+     "alter_id": 1150,
+     "date": "20261110",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-47000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "47000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0062",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-62",
+     "alter_id": 1151,
+     "date": "20260507",
+     "party_ledger": "Mock Client 2",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-36000.00"
+      },
+      {
+       "ledger_name": "Mock Client 2",
+       "is_deemed_positive": false,
+       "amount": "36000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0063",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-63",
+     "alter_id": 1152,
+     "date": "20261106",
+     "party_ledger": "Mock Client 6",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-38000.00"
+      },
+      {
+       "ledger_name": "Mock Client 6",
+       "is_deemed_positive": false,
+       "amount": "38000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0064",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-64",
+     "alter_id": 1153,
+     "date": "20260531",
+     "party_ledger": "Mock Client 12",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-29000.00"
+      },
+      {
+       "ledger_name": "Mock Client 12",
+       "is_deemed_positive": false,
+       "amount": "29000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0065",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-65",
+     "alter_id": 1154,
+     "date": "20260507",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0066",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-66",
+     "alter_id": 1155,
+     "date": "20260907",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": false,
+       "amount": "5000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0067",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-67",
+     "alter_id": 1156,
+     "date": "20261206",
+     "party_ledger": "Mock Client 1",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-43000.00"
+      },
+      {
+       "ledger_name": "Mock Client 1",
+       "is_deemed_positive": false,
+       "amount": "43000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0068",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-68",
+     "alter_id": 1157,
+     "date": "20261213",
+     "party_ledger": "Mock Client 12",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-4000.00"
+      },
+      {
+       "ledger_name": "Mock Client 12",
+       "is_deemed_positive": false,
+       "amount": "4000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0069",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-69",
+     "alter_id": 1158,
+     "date": "20260909",
+     "party_ledger": "Mock Client 14",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-50000.00"
+      },
+      {
+       "ledger_name": "Mock Client 14",
+       "is_deemed_positive": false,
+       "amount": "50000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "R/26-0070",
+     "voucher_type": "Receipt",
+     "guid": "mock-mock-services-Receipt-70",
+     "alter_id": 1159,
+     "date": "20260416",
+     "party_ledger": "Mock Client 5",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": true,
+       "amount": "-44000.00"
+      },
+      {
+       "ledger_name": "Mock Client 5",
+       "is_deemed_positive": false,
+       "amount": "44000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0001",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-1",
+     "alter_id": 1160,
+     "date": "20260411",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0002",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-2",
+     "alter_id": 1161,
+     "date": "20260520",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-12000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "12000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0003",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-3",
+     "alter_id": 1162,
+     "date": "20260520",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-9000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "9000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0004",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-4",
+     "alter_id": 1163,
+     "date": "20260912",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "5000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0005",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-5",
+     "alter_id": 1164,
+     "date": "20260827",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-4000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "4000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0006",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-6",
+     "alter_id": 1165,
+     "date": "20260723",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-9000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "9000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0007",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-7",
+     "alter_id": 1166,
+     "date": "20260909",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-3000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "3000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0008",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-8",
+     "alter_id": 1167,
+     "date": "20260709",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0009",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-9",
+     "alter_id": 1168,
+     "date": "20260906",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-4000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "4000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0010",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-10",
+     "alter_id": 1169,
+     "date": "20260927",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-1000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "1000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0011",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-11",
+     "alter_id": 1170,
+     "date": "20260720",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-2000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "2000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0012",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-12",
+     "alter_id": 1171,
+     "date": "20260521",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-6000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "6000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0013",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-13",
+     "alter_id": 1172,
+     "date": "20260705",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-1000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "1000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0014",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-14",
+     "alter_id": 1173,
+     "date": "20260421",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-1000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "1000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0015",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-15",
+     "alter_id": 1174,
+     "date": "20260823",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-11000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "11000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0016",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-16",
+     "alter_id": 1175,
+     "date": "20260710",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "5000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0017",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-17",
+     "alter_id": 1176,
+     "date": "20261109",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-2000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "2000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0018",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-18",
+     "alter_id": 1177,
+     "date": "20261104",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0019",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-19",
+     "alter_id": 1178,
+     "date": "20260801",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-9000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "9000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0020",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-20",
+     "alter_id": 1179,
+     "date": "20261001",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-10000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "10000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0021",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-21",
+     "alter_id": 1180,
+     "date": "20260828",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-12000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "12000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0022",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-22",
+     "alter_id": 1181,
+     "date": "20261031",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0023",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-23",
+     "alter_id": 1182,
+     "date": "20260911",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-5000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "5000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0024",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-24",
+     "alter_id": 1183,
+     "date": "20261113",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-8000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "8000.00"
+      }
+     ]
+    },
+    {
+     "voucher_number": "P/26-0025",
+     "voucher_type": "Payment",
+     "guid": "mock-mock-services-Payment-25",
+     "alter_id": 1184,
+     "date": "20260612",
+     "party_ledger": "Office Expenses",
+     "narration": "",
+     "is_invoice": false,
+     "is_cancelled": false,
+     "is_optional": false,
+     "ledger_entries": [
+      {
+       "ledger_name": "Office Expenses",
+       "is_deemed_positive": true,
+       "amount": "-12000.00"
+      },
+      {
+       "ledger_name": "Mock Bank A/c",
+       "is_deemed_positive": false,
+       "amount": "12000.00"
+      }
+     ]
+    }
+   ],
+   "max_alter_id": 5000
+  }
+ ]
+}

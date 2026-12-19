@@ -24,6 +24,8 @@ export interface WebServerOptions {
   bearer?: string;
   /** The built website app. `/w/*` (pages, API routes, assets) is passed to it after the cookie check (D66). */
   app?: { port: () => number | null; secret: string };
+  /** The mock agent only (scripts/mock-agent.ts): lets `next dev` run behind this server (eval, hot-reload socket). Never set by the real agent. */
+  devApp?: boolean;
 }
 
 export interface WebServer {
@@ -48,6 +50,7 @@ const SECURITY_HEADERS = {
   "Cross-Origin-Resource-Policy": "same-origin",
 };
 
+const DEV_APP_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const APP_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const DATA_ROUTES = new Set(["companies", "kpis", "list", "detail", "sync-health", "group-sums", "monthly"]);
 
@@ -110,7 +113,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
     if (o.app === undefined || target === null) return text(res, 503, "The dashboard is starting. Reload in a few seconds.");
     const { cookie: _c, authorization: _a, ...fwd } = req.headers;
     const up = httpRequest({ host: "127.0.0.1", port: target, method: req.method, path: req.url, headers: { ...fwd, "x-tallysync-proxy": o.app.secret } }, (r) => {
-      res.writeHead(r.statusCode ?? 502, { ...r.headers, "Content-Security-Policy": APP_CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin" });
+      res.writeHead(r.statusCode ?? 502, { ...r.headers, "Content-Security-Policy": o.devApp === true ? DEV_APP_CSP : APP_CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin" });
       r.pipe(res);
     });
     up.setTimeout(30_000, () => up.destroy());
@@ -232,6 +235,23 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       else res.end();
     });
   });
+  if (o.devApp === true && o.app !== undefined) {
+    const app = o.app;
+    server.on("upgrade", (req, socket, head) => {
+      const target = app.port();
+      if (!hostOk(req) || !cookieOk(req) || target === null) return void socket.destroy();
+      const up = httpRequest({ host: "127.0.0.1", port: target, method: req.method, path: req.url, headers: { ...req.headers, "x-tallysync-proxy": app.secret } });
+      up.on("upgrade", (r, upSocket, upHead) => {
+        const lines = Object.entries(r.headers).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v ?? ""}`);
+        socket.write(`HTTP/1.1 101 Switching Protocols\r\n${lines.join("\r\n")}\r\n\r\n`);
+        if (upHead.length > 0) socket.write(upHead);
+        upSocket.pipe(socket).pipe(upSocket);
+      });
+      up.on("error", () => socket.destroy());
+      up.end();
+      if (head.length > 0) socket.unshift(head);
+    });
+  }
   server.headersTimeout = 10_000;
   server.requestTimeout = 15_000;
 

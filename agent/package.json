@@ -10,6 +10,8 @@
     "build:web": "node scripts/build-web.mjs",
     "build:main": "node scripts/build-main.mjs",
     "dev": "node scripts/dev.mjs",
+    "mock": "node scripts/mock-agent.mjs",
+    "mock:data": "node scripts/mock-agent.mjs mock-data/export.ts",
     "dist": "npm run build && electron-builder --win",
     "package": "npm run build && electron-builder --win --dir",
     "publish:local": "node scripts/publish.mjs"

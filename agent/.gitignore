@@ -4,3 +4,4 @@ release
 scripts/.env.release
 
 .dev-data/
+.mock/

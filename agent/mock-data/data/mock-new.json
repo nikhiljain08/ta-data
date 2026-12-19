@@ -1,0 +1,9 @@
+{
+ "company": {
+  "guid": "mock-new",
+  "name": "E5 New Company (mock)",
+  "booksFrom": "20240401",
+  "currency": "INR"
+ },
+ "batches": []
+}

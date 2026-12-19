@@ -147,6 +147,7 @@ Each phase ends with passing tests, a clean `tsc`, and a real run against the li
 
 | Phase | Scope | Done when |
 |---|---|---|
+| 0a | DONE (D71): mock agent so the site runs without Windows (`web/MOCK.md`) |
 | 0 | Design tokens and shared components (`Money`, `DateText`, `Freshness`, `StateBlock`, `PageHeader`) with a small preview page | Components render in both themes; unit tests for money and date formatting |
 | 1 | App shell: freshness chip, read-only cue, Lock, locked/expired pages, command palette scope | A signed-out, never-synced, syncing, stale and Tally-off agent each show the right shell state |
 | 2 | Shared `DataList` + URL-held filters + CSV; migrate Ledgers and Vouchers | Back/refresh keeps filters; CSV matches the screen total |
