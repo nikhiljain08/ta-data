@@ -259,6 +259,8 @@ export class Controller {
         this.recordFailure(c, w.entity, e);
         throw e;
       }
+      // Balances are Tally's own and do not depend on our voucher sync, so a first sync shows them as soon as the masters are in.
+      if (mode === "initial" && w.entity === "ledgers") await this.refreshBalances(c, ymd(this.d.clock.now()));
       this.emit("progress", { company: c.name, guid: c.guid, mode, done: ++done, total: plan.length, entity: w.entity });
       if (this.state === "tally-busy") this.setState("syncing");
     }
