@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 // The agent's own control API, same origin as this page (the cookie from the PIN sign-in rides along).
@@ -293,13 +295,25 @@ export function AgentSettings() {
   );
 }
 
-// A bar on every page while setup is unfinished.
+// A bar on every page while setup is unfinished (or no sign-in PIN is set yet). Unfinished setup also sends every page to the Sync Center, where the steps are.
 export function SetupBanner() {
   const { data: s } = useAgentState();
-  if (!s || (s.state !== "tally-not-found" && s.state !== "choose-companies")) return null;
-  return (
-    <a href="/w/sync" className="block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400">
-      {s.state === "tally-not-found" ? "TallySync cannot reach Tally." : "Choose the companies to sync."} Finish setup in the Sync Center →
-    </a>
-  );
+  const pathname = usePathname();
+  const router = useRouter();
+  const setupOpen = !!s && (s.state === "tally-not-found" || s.state === "choose-companies");
+  const onSync = pathname.startsWith("/sync");
+  useEffect(() => {
+    if (setupOpen && !onSync) router.replace("/sync");
+  }, [setupOpen, onSync, router]);
+  if (!s) return null;
+  const cls = "block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400";
+  if (setupOpen) {
+    return (
+      <Link href="/sync" className={cls}>
+        {s.state === "tally-not-found" ? "TallySync cannot reach Tally." : "Choose the companies to sync."} Finish setup in the Sync Center →
+      </Link>
+    );
+  }
+  if (s.pinSet === false) return <Link href="/sync" className={cls}>Set a sign-in PIN so only you can open this website. Set it in the Sync Center →</Link>;
+  return null;
 }

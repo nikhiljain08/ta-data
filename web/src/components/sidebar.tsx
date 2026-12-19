@@ -34,6 +34,17 @@ import {
   SIDEBAR_COLLAPSED_WIDTH as COLLAPSED_WIDTH,
 } from "@/hooks/use-sidebar-width";
 import { useCompanyContext } from "@/contexts/company-context";
+import { useAgentState, type AgentSnapshot } from "@/components/agent-panel";
+
+function agentBadge(s: AgentSnapshot | undefined): { dot: string; text: string } {
+  if (!s) return { dot: "bg-muted-foreground/40", text: "Checking agent…" };
+  if (s.state === "tally-not-found") return { dot: "bg-amber-500", text: "Setup: connect Tally" };
+  if (s.state === "choose-companies") return { dot: "bg-amber-500", text: "Setup: choose companies" };
+  if (s.pinSet === false) return { dot: "bg-amber-500", text: "Set a sign-in PIN" };
+  if (s.state === "paused") return { dot: "bg-muted-foreground", text: "Paused" };
+  if (s.state === "tally-busy") return { dot: "bg-amber-500", text: "Tally busy" };
+  return { dot: "bg-emerald-500", text: s.state === "syncing" ? "Syncing" : "Ready" };
+}
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LogOut } from "lucide-react";
 import {
@@ -128,6 +139,8 @@ export function AppShell({ children }: SidebarProps) {
   const { data: companies = [] } = useCompanies();
   const { setCompanyName } = useCompanyContext();
   const isMobile = useIsMobile();
+  const { data: agent } = useAgentState();
+  const badge = agentBadge(agent);
 
   // Derive effective values
   const effectiveWidth = isMobile ? DEFAULT_WIDTH : width;
@@ -366,8 +379,16 @@ export function AppShell({ children }: SidebarProps) {
                 effectiveCollapsed && "justify-center"
               )}
             >
-              <Settings className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {!effectiveCollapsed && <span className="truncate">Agent and setup</span>}
+              <span className="relative shrink-0">
+                <Settings className="h-4 w-4 text-muted-foreground" />
+                <span className={cn("absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-sidebar", badge.dot)} />
+              </span>
+              {!effectiveCollapsed && (
+                <span className="min-w-0 leading-tight">
+                  <span className="block truncate">Agent and setup</span>
+                  <span className="block truncate text-[11px] text-muted-foreground">{badge.text}</span>
+                </span>
+              )}
             </a>
           </div>
 
