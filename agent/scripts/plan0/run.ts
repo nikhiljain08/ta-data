@@ -12,8 +12,9 @@ const outDir = process.argv[3] ?? "plan0-out";
 const from = process.argv[4] ?? "20260401";
 const to = process.argv[5] ?? "20270331";
 mkdirSync(outDir, { recursive: true });
-const client = new TallyClient({ host: "127.0.0.1", port: 9000, timeoutMs: 60000 });
-const names = Object.keys(ENTITY_SPECS) as EntityName[];
+const client = new TallyClient({ host: "127.0.0.1", port: 9000, timeoutMs: 20000 });
+const only = process.env["P0_ENTITIES"]?.split(",").filter(Boolean);
+const names = (Object.keys(ENTITY_SPECS) as EntityName[]).filter((n) => only === undefined || only.includes(n));
 
 async function* one(b: Uint8Array): AsyncGenerator<Uint8Array> { yield b; }
 

@@ -33,8 +33,9 @@ describe("accepts legitimate exports", () => {
   it("minimal Collection export", () => {
     expect(() => assertExportOnly(minimalCollection)).not.toThrow();
   });
-  it("all three header types", () => {
-    for (const t of ["Data", "Collection", "Object"]) expect(() => assertExportOnly(valid(t))).not.toThrow();
+  it("Data and Collection header types; a bare Object header is refused (an object needs SUBTYPE and a named ID)", () => {
+    for (const t of ["Data", "Collection"]) expect(() => assertExportOnly(valid(t))).not.toThrow();
+    expect(() => assertExportOnly(valid("Object"))).toThrow(WriteBlockedError);
   });
   it("declaration with UTF-8 casing", () => {
     expect(() => assertExportOnly(`<?xml version="1.0" encoding="UTF-8"?>` + valid())).not.toThrow();

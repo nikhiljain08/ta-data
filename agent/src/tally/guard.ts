@@ -77,7 +77,7 @@ const RULES: Readonly<Record<string, Rule>> = {
   ENVELOPE: { parents: [], kids: [["HEADER", 1, 1], ["BODY", 1, 1]], ordered: true },
   HEADER: {
     parents: ["ENVELOPE"],
-    kids: [["VERSION", 1, 1], [TAG, 1, 1], ["TYPE", 1, 1], ["ID", 1, 1]],
+    kids: [["VERSION", 1, 1], [TAG, 1, 1], ["TYPE", 1, 1], ["SUBTYPE", 0, 1], ["ID", 1, 1]],
     ordered: true,
   },
   VERSION: { parents: ["HEADER"], text: re(/^[0-9]{1,2}$/) },
@@ -86,7 +86,9 @@ const RULES: Readonly<Record<string, Rule>> = {
     parents: ["HEADER", "COLLECTION"],
     text: (t, parent) => (parent === "HEADER" ? HEADER_TYPES.includes(t) : COLLECTION_TYPES.includes(t)),
   },
-  ID: { parents: ["HEADER"], text: re(/^[A-Za-z0-9 _.-]{1,100}$/) },
+  // SUBTYPE and the ID TYPE="Name" attribute exist only for a single-object export (TYPE Object, see crossChecks).
+  SUBTYPE: { parents: ["HEADER"], text: (t) => COLLECTION_TYPES.includes(t) },
+  ID: { parents: ["HEADER"], attrs: { TYPE: { required: false, test: eq("Name") } }, text: re(/^[A-Za-z0-9 _.,&'()/-]{1,256}$/) },
   BODY: { parents: ["ENVELOPE"], kids: [["DESC", 1, 1]] },
   DESC: { parents: ["BODY"], kids: [["STATICVARIABLES", 0, 1], ["TDL", 0, 1]], ordered: true },
   STATICVARIABLES: {
@@ -260,6 +262,15 @@ function crossChecks(root: Node): void {
   const type = header?.children.find((c) => c.name === "TYPE")?.text;
   const desc = root.children[1]?.children[0];
   if (desc?.children.some((c) => c.name === "TDL") && type !== "Collection") block("TDL only allowed with TYPE Collection");
+  const id = header?.children.find((c) => c.name === "ID");
+  const sub = header?.children.some((c) => c.name === "SUBTYPE") ?? false;
+  if (type === "Object") {
+    if (!sub) block("TYPE Object needs a SUBTYPE");
+    if (id?.attrs["TYPE"] !== "Name") block("an object is asked for by name");
+  } else {
+    if (sub) block("SUBTYPE only allowed with TYPE Object");
+    if (id !== undefined && (Object.keys(id.attrs).length > 0 || !/^[A-Za-z0-9 _.-]{1,100}$/.test(id.text))) block("ID not allowed for this request type");
+  }
 }
 
 export function assertExportOnly(xml: string): void {

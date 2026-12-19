@@ -1,5 +1,5 @@
 import { ENTITY_SPECS, fetchList, type EntityName } from "./entities";
-import { COMPANY_NAME_PATTERN, EXPORT_REQUEST_VALUE } from "./guard";
+import { COLLECTION_TYPES, COMPANY_NAME_PATTERN, EXPORT_REQUEST_VALUE } from "./guard";
 import { parseDate } from "./values";
 
 export class RequestBuildError extends Error {
@@ -63,5 +63,19 @@ export function buildCollectionRequest(
   return (
     `<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>${EXPORT_REQUEST_VALUE}</TALLYREQUEST><TYPE>Collection</TYPE><ID>${spec.tsName}</ID></HEADER>` +
     `<BODY><DESC><STATICVARIABLES>${sv}</STATICVARIABLES><TDL><TDLMESSAGE>${collection}</TDLMESSAGE></TDL></DESC></BODY></ENVELOPE>`
+  );
+}
+
+/**
+ * Export of ONE master object by name, as Tally defines it (no TDL, no FETCH list). Used by Plan 0 to see every
+ * stored field Tally has for a record. Read-only like every request; send() still runs the guard on it.
+ */
+export function buildObjectRequest(type: string, name: string, company: string): string {
+  if (!COLLECTION_TYPES.includes(type)) throw new RequestBuildError(`unknown object type: ${String(type)}`);
+  if (typeof name !== "string" || !COMPANY_NAME_PATTERN.test(name)) throw new RequestBuildError("object name is empty or has characters the request guard does not allow");
+  if (typeof company !== "string" || !COMPANY_NAME_PATTERN.test(company)) throw new RequestBuildError("company name is empty or has characters the request guard does not allow");
+  return (
+    `<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>${EXPORT_REQUEST_VALUE}</TALLYREQUEST><TYPE>Object</TYPE><SUBTYPE>${type}</SUBTYPE><ID TYPE="Name">${escapeXml(name)}</ID></HEADER>` +
+    `<BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>${escapeXml(company)}</SVCURRENTCOMPANY></STATICVARIABLES></DESC></BODY></ENVELOPE>`
   );
 }

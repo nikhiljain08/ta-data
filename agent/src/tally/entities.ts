@@ -27,6 +27,8 @@ export interface FieldSpec {
   /** XML paths to read, first non-empty wins. "A/B" is child B of child A. A single segment also falls back to the attribute of that name. */
   readonly paths: readonly string[];
   readonly kind: Kind;
+  /** Kept in the contract (null) but never asked of Tally: asking for it freezes the live TallyPrime 7 (Plan 0). */
+  readonly unsafe?: true;
 }
 
 export interface ChildSpec {
@@ -114,7 +116,8 @@ export const ENTITY_SPECS: Readonly<Record<EntityName, EntitySpec>> = Object.fre
     name: "ledgers", tsName: "TSLedgers", type: "Ledger", tag: "LEDGER",
     fields: [
       ...master(), f("parent", "Parent"), f("is_deemed_positive", "IsDeemedPositive", "bool"),
-      f("opening_balance", "OpeningBalance", "amount"), f("closing_balance", "ClosingBalance", "amount"),
+      // Plan 0, 2026-12-19: a Ledger collection that fetches OpeningBalance never answers and Tally stops responding (ClosingBalance is treated the same).
+      { ...f("opening_balance", "OpeningBalance", "amount"), unsafe: true }, { ...f("closing_balance", "ClosingBalance", "amount"), unsafe: true },
       f("gst_registration_type", "GSTRegistrationType"),
       { out: "gstin", fetch: "GSTIN", kind: "text", paths: ["GSTIN", "LEDGSTREGDETAILS.LIST/GSTIN"] },
       f("pan", "IncomeTaxNumber"), f("mobile", "LedgerMobile"),
@@ -178,7 +181,7 @@ export const ENTITY_SPECS: Readonly<Record<EntityName, EntitySpec>> = Object.fre
 
 /** FETCH names for an entity: scalars first, then child fields as Prefix.Field. */
 export function fetchList(e: EntitySpec): { scalars: string[]; all: string[] } {
-  const scalars = [...new Set(e.fields.map((x) => x.fetch))];
+  const scalars = [...new Set(e.fields.filter((x) => x.unsafe !== true).map((x) => x.fetch))];
   const nested = e.children.flatMap((c) => (c.fetchPrefix === null ? [] : c.fields.map((x) => `${c.fetchPrefix}.${x.fetch}`)));
   return { scalars, all: [...new Set([...scalars, ...NESTED_FETCH[e.name], ...nested])] };
 }

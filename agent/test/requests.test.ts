@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SaxesParser } from "saxes";
 import { assertExportOnly, WriteBlockedError } from "../src/tally/guard";
 import { ENTITY_ORDER, type EntityName } from "../src/tally/entities";
-import { buildCollectionRequest, RequestBuildError } from "../src/tally/requests";
+import { buildCollectionRequest, buildObjectRequest, RequestBuildError } from "../src/tally/requests";
 
 const company = "Acme & Sons (P) Ltd.";
 
@@ -128,5 +128,45 @@ describe("company list request", () => {
   });
   it("every other entity still requires a company name", () => {
     expect(() => buildCollectionRequest("units", {})).toThrow(RequestBuildError);
+  });
+});
+
+describe("single-object request (Plan 0)", () => {
+  it("builds an export of one ledger by name that the guard accepts", () => {
+    const x = buildObjectRequest("Ledger", "Test Customer A", "Abc Company");
+    expect(x).toContain("<TYPE>Object</TYPE><SUBTYPE>Ledger</SUBTYPE><ID TYPE=\"Name\">Test Customer A</ID>");
+    expect(() => assertExportOnly(x)).not.toThrow();
+  });
+  it("escapes the name and accepts names with & and quotes", () => {
+    const x = buildObjectRequest("Ledger", "A & B's (Pvt)", "Abc Company");
+    expect(x).toContain("A &amp; B&apos;s (Pvt)");
+    expect(() => assertExportOnly(x)).not.toThrow();
+  });
+  it("refuses an unknown type, a bad name or a bad company before anything is built", () => {
+    expect(() => buildObjectRequest("Nope", "x", "Abc Company")).toThrow(RequestBuildError);
+    expect(() => buildObjectRequest("Ledger", "x<y", "Abc Company")).toThrow(RequestBuildError);
+    expect(() => buildObjectRequest("Ledger", "", "Abc Company")).toThrow(RequestBuildError);
+    expect(() => buildObjectRequest("Ledger", "x", "bad<co")).toThrow(RequestBuildError);
+  });
+  it("the guard blocks every unsafe variation of an object request", () => {
+    const ok = buildObjectRequest("Ledger", "Cash", "Abc Company");
+    const bad = [
+      ok.replace("<TALLYREQUEST>Export</TALLYREQUEST>", "<TALLYREQUEST>Import</TALLYREQUEST>"),
+      ok.replace(' TYPE="Name"', ""),
+      ok.replace('TYPE="Name"', 'TYPE="Name" ACTION="Create"'),
+      ok.replace("<SUBTYPE>Ledger</SUBTYPE>", "<SUBTYPE>Nothing</SUBTYPE>"),
+      ok.replace("<SUBTYPE>Ledger</SUBTYPE>", ""),
+      ok.replace("<TYPE>Object</TYPE>", "<TYPE>Data</TYPE>"),
+      ok.replace("<TYPE>Object</TYPE>", "<TYPE>Collection</TYPE>"),
+      ok.replace("</DESC>", "<TDL><TDLMESSAGE><COLLECTION NAME=\"TSx\"><TYPE>Ledger</TYPE></COLLECTION></TDLMESSAGE></TDL></DESC>"),
+      ok.replace(">Cash<", "><TALLYMESSAGE/>Cash<"),
+    ];
+    for (const x of bad) expect(() => assertExportOnly(x), x).toThrow(WriteBlockedError);
+  });
+  it("a collection request cannot use the looser object ID or a SUBTYPE", () => {
+    const c = buildCollectionRequest("ledgers", { company: "Abc Company" });
+    expect(() => assertExportOnly(c.replace("<ID>TSLedgers</ID>", "<ID>TS & Ledgers</ID>"))).toThrow(WriteBlockedError);
+    expect(() => assertExportOnly(c.replace("<ID>TSLedgers</ID>", '<ID TYPE="Name">TSLedgers</ID>'))).toThrow(WriteBlockedError);
+    expect(() => assertExportOnly(c.replace("</TYPE><ID>", "</TYPE><SUBTYPE>Ledger</SUBTYPE><ID>"))).toThrow(WriteBlockedError);
   });
 });
