@@ -1,12 +1,30 @@
 import type { AgentState } from "./controller";
 import type { InstallResult, UpdateState } from "./updater";
 import type { UpdateMode } from "./update-info";
+import type { CompanyInfo, Detail, DetailRequest, KpiResult, ListRequest, ListResult, QueryApi, Scope, SyncHealth } from "./query/types";
+import { QueryInputError } from "./query/validate";
 
 /** The only channels the window may use. Nothing here reads or writes Tally (Rule 0). */
 export const CHANNELS = {
   out: ["agent:state", "agent:progress", "agent:update-state"],
   in: ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"],
+  /** Read-only data requests. Each answers with a QueryReply; none can change anything (D54). */
+  query: ["query:companies", "query:kpis", "query:list", "query:detail", "query:sync-health"],
 } as const;
+
+/** What every query channel returns. A bad request is { ok: false } with a message safe to show; it never throws across IPC. */
+export type QueryReply<T> = { ok: true; data: T } | { ok: false; error: string };
+
+function reply<T>(fn: () => T): QueryReply<T> {
+  try {
+    return { ok: true, data: fn() };
+  } catch (e) {
+    if (e instanceof QueryInputError) return { ok: false, error: e.message };
+    // Internal errors can name SQL or paths: log the text locally, tell the window only that it failed.
+    console.error("query failed:", e instanceof Error ? e.message : "unknown error");
+    return { ok: false, error: "Could not read the data." };
+  }
+}
 
 export interface Snapshot {
   companies: { guid: string; name: string; booksFrom: string }[];
@@ -52,6 +70,7 @@ export function registerIpc(
   c: ControllerLike,
   send: (ch: (typeof CHANNELS.out)[number], payload: unknown) => void,
   updates?: UpdatesLike,
+  queries?: QueryApi,
 ): void {
   const updatePayload = (): UpdatePayload | undefined => (updates === undefined ? undefined : { state: updates.getState(), version: updates.version, mode: updates.mode });
   const payload = (state: AgentState): StatePayload => {
@@ -86,6 +105,15 @@ export function registerIpc(
   ipc.handle("agent:update-install", () => updates?.installNow() ?? "not-ready");
   // Manual mode: the window sends no URL. Any argument is ignored; main opens its own fixed constant.
   ipc.handle("agent:update-download", () => void updates?.openDownload());
+
+  if (queries !== undefined) {
+    // Only the request object is read; the layer validates it again. There is no channel that takes SQL or writes.
+    ipc.handle("query:companies", () => reply(() => queries.companies()));
+    ipc.handle("query:kpis", (_e, req) => reply(() => queries.kpis(req as { company: Scope })));
+    ipc.handle("query:list", (_e, req) => reply(() => queries.list(req as ListRequest)));
+    ipc.handle("query:detail", (_e, req) => reply(() => queries.detail(req as DetailRequest)));
+    ipc.handle("query:sync-health", (_e, req) => reply(() => queries.syncHealth(req as { staleAfterMs?: number } | undefined)));
+  }
 }
 
 export interface RendererIpc {
@@ -107,6 +135,11 @@ export function createPreloadApi(r: RendererIpc) {
     checkForUpdates: () => r.invoke("agent:update-check"),
     installUpdate: () => r.invoke("agent:update-install") as Promise<InstallResult>,
     downloadUpdate: () => r.invoke("agent:update-download"),
+    queryCompanies: () => r.invoke("query:companies") as Promise<QueryReply<CompanyInfo[]>>,
+    queryKpis: (req: { company: Scope }) => r.invoke("query:kpis", req) as Promise<QueryReply<KpiResult>>,
+    queryList: (req: ListRequest) => r.invoke("query:list", req) as Promise<QueryReply<ListResult>>,
+    queryDetail: (req: DetailRequest) => r.invoke("query:detail", req) as Promise<QueryReply<Detail | null>>,
+    querySyncHealth: (req?: { staleAfterMs?: number }) => (req === undefined ? r.invoke("query:sync-health") : r.invoke("query:sync-health", req)) as Promise<QueryReply<SyncHealth>>,
   };
 }
 export type PreloadApi = ReturnType<typeof createPreloadApi>;

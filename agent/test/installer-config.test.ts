@@ -40,6 +40,30 @@ describe("installer is per-user and stays in the app's own folder", () => {
   });
 });
 
+describe("encrypted database module packaging (A0 notes, D51)", () => {
+  const pkg = JSON.parse(readFileSync(join(AGENT, "package.json"), "utf8")) as Record<string, any>;
+  const MOD = "better-sqlite3-multiple-ciphers";
+  it("is a runtime dependency pinned to the exact version the spike tested", () => {
+    expect(pkg["dependencies"][MOD]).toBe("13.2.0");
+    expect(pkg["devDependencies"]?.[MOD]).toBeUndefined();
+  });
+  it("does not rebuild native modules from source (the prebuilt Node-API file is used)", () => {
+    expect(cfg["npmRebuild"]).toBe(false);
+  });
+  it("keeps the win32-x64 .node file outside the asar", () => {
+    expect(cfg["asarUnpack"]).toContain(`node_modules/${MOD}/prebuilds/win32-x64.node`);
+  });
+  it("leaves the other platforms' binaries and the C sources out of the installer", () => {
+    const files = cfg["files"] as string[];
+    for (const f of ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "linuxmusl-arm64", "linuxmusl-x64", "win32-arm64"]) {
+      expect(files, f).toContain(`!node_modules/${MOD}/prebuilds/${f}.node`);
+    }
+    expect(files).not.toContain(`!node_modules/${MOD}/prebuilds/win32-x64.node`);
+    expect(files).toContain(`!node_modules/${MOD}/deps/**`);
+    expect(files).toContain(`!node_modules/${MOD}/src/**`);
+  });
+});
+
 describe("updates need a valid signature", () => {
   it("verifies the publisher signature of updates and names the publisher", () => {
     expect(cfg["win"].verifyUpdateCodeSignature).toBe(true);

@@ -7,6 +7,21 @@ files:
   - dist/renderer/**
   - package.json
   - "!**/*.map"
+  # Encrypted SQLite (D51): only the Windows x64 prebuilt binary ships; the C sources and other platforms stay out.
+  - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/darwin-arm64.node"
+  - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/darwin-x64.node"
+  - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/linux-arm64.node"
+  - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/linux-x64.node"
+  - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/linuxmusl-arm64.node"
+  - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/linuxmusl-x64.node"
+  - "!node_modules/better-sqlite3-multiple-ciphers/prebuilds/win32-arm64.node"
+  - "!node_modules/better-sqlite3-multiple-ciphers/deps/**"
+  - "!node_modules/better-sqlite3-multiple-ciphers/src/**"
+# The prebuilt Node-API file is used as is; a from-source rebuild would need Visual Studio Build Tools.
+npmRebuild: false
+# A .node file cannot load from inside the asar.
+asarUnpack:
+  - node_modules/better-sqlite3-multiple-ciphers/prebuilds/win32-x64.node
 win:
   target:
     - nsis

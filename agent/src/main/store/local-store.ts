@@ -1,0 +1,263 @@
+import Database from "better-sqlite3-multiple-ciphers";
+import { keyPragma } from "../dbkey";
+import { ENTITY_SPECS, type ChildSpec, type EntityName, type EntitySpec, type FieldSpec } from "../../tally/entities";
+import { MAX_CHILDREN, type Json } from "../../tally/parse";
+import type { Batch } from "../../sync/runner";
+import { migrate, type Migration } from "./migrate";
+import { MIGRATIONS } from "./migrations";
+import { toScaled } from "./money";
+
+/** Same cap the cloud contract had: a batch is never a bulk load. */
+export const MAX_BATCH_RECORDS = 1000;
+const MAX_ERROR_CHARS = 300;
+
+type Sql = string | number | null;
+type Rec = { [k: string]: Json };
+
+// Where each child list goes: its table and the column that points at the parent row.
+const CHILD_TABLES: Readonly<Record<string, { table: string; fk: string }>> = {
+  ledger_entries: { table: "voucher_ledger_entries", fk: "voucher_id" },
+  inventory_entries: { table: "voucher_inventory_entries", fk: "voucher_id" },
+  gst_details: { table: "gst_details", fk: "voucher_id" },
+  items: { table: "purchase_order_items", fk: "purchase_order_id" },
+};
+// Fields whose default is true (v2 migration 0003): a missing value must not read as "off".
+const DEFAULT_TRUE = new Set(["voucher_types.is_active", "units.is_simple_unit"]);
+const COMPANY_TEXT = ["books_from", "starting_from", "ending_at", "country", "state", "gstin"] as const;
+
+const quote = (id: string): string => `"${id}"`;
+
+export interface OpenOptions {
+  path: string;
+  /** 64 hex chars (32 bytes). The caller gets it from loadOrCreateDbKey. */
+  keyHex: string;
+  /** Tests only: a longer list stands in for a newer app. */
+  migrations?: readonly Migration[];
+}
+
+export function openStore(o: OpenOptions): LocalStore {
+  const pragma = keyPragma(o.keyHex);
+  const db = new Database(o.path);
+  try {
+    db.pragma(pragma);
+    // The first read is what fails on a wrong key, a missing key or a damaged file.
+    db.pragma("journal_mode = WAL");
+    db.prepare("SELECT count(*) FROM sqlite_master").get();
+  } catch {
+    db.close();
+    throw new Error("cannot open the local database: the key does not match or the file is damaged");
+  }
+  try {
+    db.pragma("synchronous = NORMAL");
+    db.pragma("foreign_keys = ON");
+    db.pragma("busy_timeout = 5000");
+    migrate(db, o.migrations ?? MIGRATIONS);
+  } catch (e) {
+    db.close();
+    throw e;
+  }
+  return new LocalStore(db);
+}
+
+export class LocalStore {
+  private readonly stmts = new Map<string, Database.Statement>();
+  private readonly write: (b: Batch, companyId: number) => { upserted: number; checkpoint: number };
+
+  constructor(private readonly db: Database.Database) {
+    this.write = db.transaction((b: Batch, companyId: number) => this.writeInTransaction(b, companyId)).immediate;
+  }
+
+  schemaVersion(): number {
+    return this.db.pragma("user_version", { simple: true }) as number;
+  }
+
+  /** Keeps the newest name; guid is the key. Called when Tally reports its open companies. */
+  upsertCompany(c: { guid: string; name: string; booksFrom: string }): void {
+    this.stmt(
+      `INSERT INTO companies (guid, name, books_from) VALUES (?, ?, ?)
+       ON CONFLICT (guid) DO UPDATE SET name = excluded.name, books_from = excluded.books_from, synced_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
+    ).run(c.guid, c.name, c.booksFrom);
+  }
+
+  /** A company setting, not Tally data: the roll-up never adds two currencies. */
+  setCompanyCurrency(companyGuid: string, currency: string): void {
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error("currency must be 3 upper-case letters");
+    const r = this.stmt("UPDATE companies SET currency = ? WHERE guid = ?").run(currency, companyGuid);
+    if (r.changes === 0) throw new Error("unknown company");
+  }
+
+  checkpoint(companyGuid: string, entity: EntityName): number {
+    const row = this.stmt(
+      "SELECT last_alter_id AS n FROM sync_checkpoints WHERE entity = ? AND company_id = (SELECT id FROM companies WHERE guid = ?)",
+    ).get(entity, companyGuid) as { n: number } | undefined;
+    return row?.n ?? 0;
+  }
+
+  /**
+   * One batch is one transaction: all of it lands with its checkpoint and sync_runs row, or none of it does.
+   * Safe to repeat: rows are keyed by their natural key and children are replaced.
+   */
+  writeBatch(b: Batch): { upserted: number; checkpoint: number } {
+    if (!Object.hasOwn(ENTITY_SPECS, b.entity)) throw new Error(`unknown entity "${String(b.entity)}"`);
+    if (b.records.length > MAX_BATCH_RECORDS) throw new RangeError(`batch has ${b.records.length} records, limit is ${MAX_BATCH_RECORDS}`);
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(b.company_guid) as { id: number } | undefined;
+    if (company === undefined) throw new Error("unknown company: it was not reported by Tally yet");
+    const started = new Date().toISOString();
+    try {
+      return this.write(b, company.id);
+    } catch (e) {
+      this.insertRun(company.id, b.entity, started, 0, "error", errorText(e));
+      throw e;
+    }
+  }
+
+  /** For a window that failed before any batch reached the store (Tally down, timeout). */
+  recordFailure(companyGuid: string, entity: EntityName, message: string): void {
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
+    if (company === undefined) return;
+    this.insertRun(company.id, entity, new Date().toISOString(), 0, "error", message.slice(0, MAX_ERROR_CHARS));
+  }
+
+  /** Read-only helper for tests and the query layer: anything that is not a plain read is refused. */
+  selectAll(sql: string, ...params: Sql[]): unknown[] {
+    const s = this.db.prepare(sql);
+    if (!s.reader || !s.readonly) throw new Error("selectAll only runs reads");
+    return s.all(...params);
+  }
+
+  close(): void {
+    this.stmts.clear();
+    this.db.close();
+  }
+
+  // ---- internals ----
+
+  private writeInTransaction(b: Batch, companyId: number): { upserted: number; checkpoint: number } {
+    const started = new Date().toISOString();
+    let n = 0;
+    if (b.entity === "companies") n = this.updateCompany(b, companyId);
+    else {
+      const spec = ENTITY_SPECS[b.entity];
+      b.records.forEach((r, i) => {
+        try {
+          this.upsertRecord(spec, companyId, r);
+        } catch (e) {
+          throw new Error(`record ${i + 1}: ${e instanceof Error ? e.message : "invalid"}`);
+        }
+        n++;
+      });
+    }
+    this.stmt(
+      `INSERT INTO sync_checkpoints (company_id, entity, last_alter_id) VALUES (?, ?, ?)
+       ON CONFLICT (company_id, entity) DO UPDATE SET last_alter_id = max(last_alter_id, excluded.last_alter_id), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
+    ).run(companyId, b.entity, Math.max(0, Math.trunc(b.max_alter_id)));
+    this.insertRun(companyId, b.entity, started, n, "ok", null);
+    return { upserted: n, checkpoint: this.checkpoint(b.company_guid, b.entity) };
+  }
+
+  private updateCompany(b: Batch, companyId: number): number {
+    const r = b.records[0];
+    if (r === undefined) return 0;
+    const text = COMPANY_TEXT.map((k) => {
+      const v = r[k];
+      if (v === undefined || v === null) return null;
+      if (typeof v !== "string") throw new Error(`${k} must be text`);
+      return v;
+    });
+    const alter = r["alter_id"] === undefined || r["alter_id"] === null ? null : intField("alter_id", r["alter_id"]);
+    this.stmt(
+      `UPDATE companies SET ${COMPANY_TEXT.map((k) => `${k} = coalesce(?, ${k})`).join(", ")}, alter_id = coalesce(?, alter_id),
+       synced_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+    ).run(...text, alter, companyId);
+    return 1;
+  }
+
+  private upsertRecord(spec: EntitySpec, companyId: number, r: Rec): void {
+    const table = spec.name;
+    const values = spec.fields.map((f) => fieldValue(table, f, r[f.out]));
+    for (const k of spec.key) {
+      const i = spec.fields.findIndex((f) => f.out === k);
+      if (values[i] === "") throw new Error(`${k} is required`);
+    }
+    const cols = spec.fields.map((f) => quote(f.out));
+    const keyCols = spec.key.map(quote);
+    const sets = cols.filter((c) => !keyCols.includes(c)).map((c) => `${c} = excluded.${c}`);
+    const sql = `INSERT INTO ${quote(table)} (company_id, ${cols.join(", ")}) VALUES (${["?", ...cols.map(() => "?")].join(", ")})
+      ON CONFLICT (company_id, ${keyCols.join(", ")}) DO UPDATE SET ${sets.join(", ")}, synced_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      RETURNING id`;
+    const row = this.stmt(sql).get(companyId, ...values) as { id: number };
+    for (const c of spec.children) this.replaceChildren(c, companyId, row.id, r[c.key]);
+  }
+
+  /** Children are replaced as a set. An omitted list clears them, like the cloud contract. */
+  private replaceChildren(c: ChildSpec, companyId: number, parentId: number, raw: Json | undefined): void {
+    const t = CHILD_TABLES[c.key];
+    if (t === undefined) throw new Error(`no table for ${c.key}`);
+    this.stmt(`DELETE FROM ${quote(t.table)} WHERE ${t.fk} = ?`).run(parentId);
+    if (raw === undefined || raw === null) return;
+    if (!Array.isArray(raw)) throw new Error(`${c.key} must be a list`);
+    if (raw.length > MAX_CHILDREN) throw new Error(`${c.key} has more than ${MAX_CHILDREN} rows`);
+    const cols = c.fields.map((f) => quote(f.out));
+    const ins = this.stmt(`INSERT INTO ${quote(t.table)} (company_id, ${t.fk}, ${cols.join(", ")}) VALUES (${["?", "?", ...cols.map(() => "?")].join(", ")})`);
+    for (const item of raw) {
+      if (item === null || typeof item !== "object" || Array.isArray(item)) throw new Error(`${c.key} entries must be objects`);
+      const values = c.fields.map((f) => fieldValue(t.table, f, item[f.out]));
+      if (c.required !== null && values[c.fields.findIndex((f) => f.out === c.required)] === "") throw new Error(`${c.required} is required in ${c.key}`);
+      ins.run(companyId, parentId, ...values);
+    }
+  }
+
+  private insertRun(companyId: number, entity: string, started: string, records: number, status: "ok" | "error", error: string | null): void {
+    this.stmt("INSERT INTO sync_runs (company_id, entity, started_at, finished_at, records, status, error) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      companyId, entity, started, new Date().toISOString(), records, status, error,
+    );
+  }
+
+  private stmt(sql: string): Database.Statement {
+    let s = this.stmts.get(sql);
+    if (s === undefined) {
+      s = this.db.prepare(sql);
+      this.stmts.set(sql, s);
+    }
+    return s;
+  }
+}
+
+function intField(name: string, v: Json): number {
+  if (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0) throw new Error(`${name} must be a whole number`);
+  return v;
+}
+
+/** One record field as a SQL value. Missing and null both mean "unknown" and take the column default. */
+function fieldValue(table: string, f: FieldSpec, v: Json | undefined): Sql {
+  const unknown = v === undefined || v === null;
+  switch (f.kind) {
+    case "text":
+    case "date":
+      if (unknown) return "";
+      if (typeof v !== "string") throw new Error(`${f.out} must be text`);
+      return v;
+    case "bool":
+      if (unknown) return DEFAULT_TRUE.has(`${table}.${f.out}`) ? 1 : 0;
+      if (typeof v !== "boolean") throw new Error(`${f.out} must be true or false`);
+      return v ? 1 : 0;
+    case "int":
+      return unknown ? 0 : intField(f.out, v);
+    case "amount":
+    case "rate":
+      if (unknown) return 0;
+      try {
+        return toScaled(v);
+      } catch (e) {
+        throw new Error(`${f.out}: ${e instanceof Error ? e.message : "bad amount"}`);
+      }
+    case "list":
+      if (unknown) return "[]";
+      if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) throw new Error(`${f.out} must be a list of text`);
+      return JSON.stringify(v);
+  }
+}
+
+function errorText(e: unknown): string {
+  return (e instanceof Error ? e.message : "write failed").slice(0, MAX_ERROR_CHARS);
+}

@@ -20,7 +20,7 @@ Nothing in this product may change, write to, or disturb the accountant's Tally 
 - Stale docs are a defect.
 
 ## Cross-repo contracts
-- Before changing a table, column or Tally XML field: grep the other repos (`ta-dashboard`, `ta-mcp`) and list what breaks. See the map in `CLAUDE.md`.
+- Before changing a table, column or Tally XML field: grep the other repos (`ta-dashboard`) and list what breaks. See the map in `CLAUDE.md`.
 - The dashboard only reads, so a rename or drop here breaks it silently at runtime.
 
 ## Verify before claiming done

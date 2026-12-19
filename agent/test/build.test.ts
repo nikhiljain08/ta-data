@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, matchesGlob } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -46,6 +47,19 @@ describe("main-process build", () => {
     expect(src).toMatch(/baked = false \? void 0 : "manual"/);
     expect(readFileSync(join(AGENT, "scripts/build-main.mjs"), "utf8")).toMatch(/updateModeFor\(process\.env\)/);
   });
+  it("keeps the native database module and the other runtime dependencies external (not bundled)", () => {
+    const script = readFileSync(join(AGENT, "scripts/build-main.mjs"), "utf8");
+    const ext = /external:\s*\[([^\]]*)\]/.exec(script)?.[1] ?? "";
+    for (const m of ["electron", "electron-updater", "saxes", "better-sqlite3-multiple-ciphers"]) expect(ext, m).toContain(`"${m}"`);
+  });
+  it("main uses the encrypted local store as an external require, and no longer reaches the cloud ingest URL (A1)", () => {
+    const src = readFileSync(join(MAIN, "index.js"), "utf8");
+    expect(src).toContain('require("better-sqlite3-multiple-ciphers")');
+    expect(src).not.toContain("/ingest");
+    expect(src).not.toContain("token.bin");
+    expect(src).toContain("db.key");
+    expect(src).toContain("tally.db");
+  });
   it("preload needs only electron, so the sandbox can load it", () => {
     const src = readFileSync(join(MAIN, "preload.js"), "utf8");
     const reqs = [...src.matchAll(/require\("([^"]+)"\)/g)].map((m) => m[1]);
@@ -87,6 +101,65 @@ describe("compiled main loads", () => {
     expect(r.stderr.replace(/.*ExperimentalWarning.*\n|.*trace-warnings.*\n/g, "")).toBe("");
     expect(r.stdout.trim()).toBe('["quit"]');
   });
+  it("starts for real with a fake electron: creates the wrapped key and an encrypted database that opens with that key (A1)", async () => {
+    const userData = mkdtempSync(join(tmpdir(), "agent-start-"));
+    const script = `
+      const Module = require("node:module");
+      const fs = require("node:fs");
+      const path = require("node:path");
+      const events = [];
+      const noop = () => {};
+      class Win { constructor() { this.webContents = { send: noop }; } loadFile() { return Promise.resolve(); } on() {} show() {} hide() {} isDestroyed() { return false; } }
+      class Tray { setToolTip() {} setContextMenu() {} on() {} }
+      const fake = {
+        app: { getVersion: () => "0.0.0", requestSingleInstanceLock: () => true, quit: noop, exit: (c) => events.push("exit" + c), on: noop,
+               getPath: () => process.env.USER_DATA, whenReady: () => Promise.resolve(), isPackaged: false, setLoginItemSettings: noop },
+        BrowserWindow: Win, ipcMain: { handle: noop }, Menu: { buildFromTemplate: () => ({}) }, Tray, nativeImage: { createEmpty: () => ({}) },
+        shell: { openExternal: () => Promise.resolve() }, dialog: { showErrorBox: (t, m) => events.push("dialog:" + m) },
+        // Fake DPAPI, async API only: any use of the deprecated sync calls fails the run.
+        safeStorage: {
+          isAsyncEncryptionAvailable: async () => true,
+          encryptStringAsync: async (s) => Buffer.from(Buffer.from(s, "utf8").reverse().map((b) => b ^ 0x5a)),
+          decryptStringAsync: async (b) => ({ result: Buffer.from(Buffer.from(b).map((x) => x ^ 0x5a)).reverse().toString("utf8"), shouldReEncrypt: false }),
+          isEncryptionAvailable() { throw new Error("deprecated sync API used"); },
+          encryptString() { throw new Error("deprecated sync API used"); },
+          decryptString() { throw new Error("deprecated sync API used"); },
+        },
+        contextBridge: {}, ipcRenderer: {},
+      };
+      const load = Module._load;
+      Module._load = function (req, ...rest) {
+        if (req === "electron") return fake;
+        if (req === "electron-updater") return { autoUpdater: {} };
+        // The test must never open a socket, not even to localhost where a real Tally may run.
+        if (req === "node:http") return { request: () => { throw new Error("network blocked in test"); } };
+        return load.call(this, req, ...rest);
+      };
+      globalThis.fetch = () => Promise.reject(new Error("network blocked in test"));
+      require(process.argv[1]);
+      const started = Date.now();
+      const t = setInterval(() => {
+        if (fs.existsSync(path.join(process.env.USER_DATA, "tally.db")) || Date.now() - started > 8000) {
+          clearInterval(t);
+          setTimeout(() => { console.log(JSON.stringify(events)); process.exit(0); }, 300);
+        }
+      }, 50);
+    `;
+    const r = spawnSync(process.execPath, ["-e", script, join(MAIN, "index.js")], { encoding: "utf8", env: { ...process.env, USER_DATA: userData } });
+    expect(r.stderr.replace(/.*ExperimentalWarning.*\n|.*trace-warnings.*\n/g, "")).toBe("");
+    // The controller logs its blocked Tally call first; the script's own result is the last line.
+    expect(r.stdout.trim().split("\n").pop()).toBe("[]");
+    const wrapped = readFileSync(join(userData, "db.key"));
+    const key = Buffer.from(Buffer.from(wrapped).map((x) => x ^ 0x5a)).reverse().toString("utf8");
+    expect(key).toMatch(/^[0-9a-f]{64}$/);
+    expect(wrapped.includes(key)).toBe(false);
+    const db = readFileSync(join(userData, "tally.db"));
+    expect(db.subarray(0, 15).toString("latin1")).not.toBe("SQLite format 3");
+    const { openStore } = await import("../src/main/store/local-store");
+    const store = openStore({ path: join(userData, "tally.db"), keyHex: key });
+    expect(store.schemaVersion()).toBeGreaterThan(0);
+    store.close();
+  }, 30_000);
   it("keeps node:sqlite behind createRequire in the compiled output (loaded by the smoke test above)", () => {
     const src = readFileSync(join(MAIN, "index.js"), "utf8");
     expect(src).toMatch(/\("node:sqlite"\)/);
