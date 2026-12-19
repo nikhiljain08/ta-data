@@ -1,0 +1,253 @@
+import type { Migration } from "./migrate";
+
+/**
+ * Local store schema. Ported from the v2 cloud migrations 0002/0003 (ta-dashboard/supabase/migrations)
+ * minus everything cloud-only: org_id, RLS, grants, agents, pairing, the ingest_batch function.
+ * Differences from Postgres, on purpose:
+ *  - money (numeric(20,4)) is an INTEGER holding value x 10000, so SUM stays exact. Divide by 10000 to show.
+ *  - booleans are INTEGER 0/1; address (text[]) is a JSON array in TEXT; ids are integers, not uuids.
+ *  - company_id points at companies.id; companies.guid is the key the agent uses.
+ * Never edit an applied migration: add the next number.
+ */
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    version: 1,
+    sql: `
+CREATE TABLE companies (
+  id INTEGER PRIMARY KEY,
+  guid TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  books_from TEXT NOT NULL DEFAULT '',
+  starting_from TEXT NOT NULL DEFAULT '',
+  ending_at TEXT NOT NULL DEFAULT '',
+  country TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL DEFAULT '',
+  gstin TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE TABLE ledger_groups (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  name TEXT NOT NULL,
+  parent TEXT NOT NULL DEFAULT '',
+  is_deemed_positive INTEGER NOT NULL DEFAULT 0,
+  is_revenue INTEGER NOT NULL DEFAULT 0,
+  affects_stock INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (company_id, name)
+);
+
+CREATE TABLE ledgers (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  name TEXT NOT NULL,
+  parent TEXT NOT NULL DEFAULT '',
+  is_deemed_positive INTEGER NOT NULL DEFAULT 0,
+  opening_balance INTEGER NOT NULL DEFAULT 0,
+  closing_balance INTEGER NOT NULL DEFAULT 0,
+  gst_registration_type TEXT NOT NULL DEFAULT '',
+  gstin TEXT NOT NULL DEFAULT '',
+  pan TEXT NOT NULL DEFAULT '',
+  mobile TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '',
+  country TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL DEFAULT '',
+  pincode TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(address)),
+  UNIQUE (company_id, name)
+);
+
+CREATE TABLE units (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  name TEXT NOT NULL,
+  gst_unit_name TEXT NOT NULL DEFAULT '',
+  formal_name TEXT NOT NULL DEFAULT '',
+  is_simple_unit INTEGER NOT NULL DEFAULT 1,
+  UNIQUE (company_id, name)
+);
+
+CREATE TABLE stock_groups (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  name TEXT NOT NULL,
+  parent TEXT NOT NULL DEFAULT '',
+  is_addable INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (company_id, name)
+);
+
+CREATE TABLE godowns (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  name TEXT NOT NULL,
+  parent TEXT NOT NULL DEFAULT '',
+  has_no_stock INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (company_id, name)
+);
+
+CREATE TABLE voucher_types (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  name TEXT NOT NULL,
+  parent TEXT NOT NULL DEFAULT '',
+  numbering_method TEXT NOT NULL DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  UNIQUE (company_id, name)
+);
+
+CREATE TABLE stock_items (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  name TEXT NOT NULL,
+  parent TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT '',
+  base_units TEXT NOT NULL DEFAULT '',
+  gst_applicable TEXT NOT NULL DEFAULT '',
+  gst_type_of_supply TEXT NOT NULL DEFAULT '',
+  hsn_code TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  opening_balance INTEGER NOT NULL DEFAULT 0,
+  opening_rate INTEGER NOT NULL DEFAULT 0,
+  opening_value INTEGER NOT NULL DEFAULT 0,
+  closing_balance INTEGER NOT NULL DEFAULT 0,
+  closing_rate INTEGER NOT NULL DEFAULT 0,
+  closing_value INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (company_id, name)
+);
+
+CREATE TABLE vouchers (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  voucher_number TEXT NOT NULL,
+  voucher_type TEXT NOT NULL,
+  date TEXT NOT NULL DEFAULT '',
+  party_ledger TEXT NOT NULL DEFAULT '',
+  narration TEXT NOT NULL DEFAULT '',
+  is_invoice INTEGER NOT NULL DEFAULT 0,
+  is_cancelled INTEGER NOT NULL DEFAULT 0,
+  is_optional INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (company_id, voucher_number, voucher_type)
+);
+CREATE INDEX vouchers_company_idx ON vouchers (company_id);
+CREATE INDEX vouchers_company_date_idx ON vouchers (company_id, date);
+
+CREATE TABLE purchase_orders (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  voucher_number TEXT NOT NULL,
+  date TEXT NOT NULL DEFAULT '',
+  party_ledger TEXT NOT NULL DEFAULT '',
+  narration TEXT NOT NULL DEFAULT '',
+  order_due_date TEXT NOT NULL DEFAULT '',
+  is_cancelled INTEGER NOT NULL DEFAULT 0,
+  is_optional INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (company_id, voucher_number)
+);
+CREATE INDEX purchase_orders_company_idx ON purchase_orders (company_id);
+
+CREATE TABLE voucher_ledger_entries (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  voucher_id INTEGER NOT NULL REFERENCES vouchers (id) ON DELETE CASCADE,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  ledger_name TEXT NOT NULL,
+  is_deemed_positive INTEGER NOT NULL DEFAULT 0,
+  amount INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX voucher_ledger_entries_company_idx ON voucher_ledger_entries (company_id);
+CREATE INDEX voucher_ledger_entries_voucher_id_idx ON voucher_ledger_entries (voucher_id);
+
+CREATE TABLE voucher_inventory_entries (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  voucher_id INTEGER NOT NULL REFERENCES vouchers (id) ON DELETE CASCADE,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  stock_item_name TEXT NOT NULL,
+  is_deemed_positive INTEGER NOT NULL DEFAULT 0,
+  quantity INTEGER NOT NULL DEFAULT 0,
+  rate INTEGER NOT NULL DEFAULT 0,
+  amount INTEGER NOT NULL DEFAULT 0,
+  godown_name TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX voucher_inventory_entries_company_idx ON voucher_inventory_entries (company_id);
+CREATE INDEX voucher_inventory_entries_voucher_id_idx ON voucher_inventory_entries (voucher_id);
+
+CREATE TABLE gst_details (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  voucher_id INTEGER NOT NULL REFERENCES vouchers (id) ON DELETE CASCADE,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  hsn_code TEXT NOT NULL DEFAULT '',
+  taxable_value INTEGER NOT NULL DEFAULT 0,
+  igst_amount INTEGER NOT NULL DEFAULT 0,
+  cgst_amount INTEGER NOT NULL DEFAULT 0,
+  sgst_amount INTEGER NOT NULL DEFAULT 0,
+  gst_type TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX gst_details_company_idx ON gst_details (company_id);
+CREATE INDEX gst_details_voucher_id_idx ON gst_details (voucher_id);
+
+CREATE TABLE purchase_order_items (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  purchase_order_id INTEGER NOT NULL REFERENCES purchase_orders (id) ON DELETE CASCADE,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  stock_item_name TEXT NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 0,
+  billed_qty INTEGER NOT NULL DEFAULT 0,
+  rate INTEGER NOT NULL DEFAULT 0,
+  amount INTEGER NOT NULL DEFAULT 0,
+  godown_name TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX purchase_order_items_company_idx ON purchase_order_items (company_id);
+CREATE INDEX purchase_order_items_purchase_order_id_idx ON purchase_order_items (purchase_order_id);
+
+CREATE TABLE sync_checkpoints (
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  entity TEXT NOT NULL,
+  last_alter_id INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (company_id, entity)
+);
+CREATE TABLE sync_runs (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  entity TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  records INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'error')),
+  error TEXT
+);
+CREATE INDEX sync_runs_company_idx ON sync_runs (company_id, started_at DESC);
+`,
+  },
+];

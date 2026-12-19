@@ -46,6 +46,11 @@ describe("main-process build", () => {
     expect(src).toMatch(/baked = false \? void 0 : "manual"/);
     expect(readFileSync(join(AGENT, "scripts/build-main.mjs"), "utf8")).toMatch(/updateModeFor\(process\.env\)/);
   });
+  it("keeps the native database module and the other runtime dependencies external (not bundled)", () => {
+    const script = readFileSync(join(AGENT, "scripts/build-main.mjs"), "utf8");
+    const ext = /external:\s*\[([^\]]*)\]/.exec(script)?.[1] ?? "";
+    for (const m of ["electron", "electron-updater", "saxes", "better-sqlite3-multiple-ciphers"]) expect(ext, m).toContain(`"${m}"`);
+  });
   it("preload needs only electron, so the sandbox can load it", () => {
     const src = readFileSync(join(MAIN, "preload.js"), "utf8");
     const reqs = [...src.matchAll(/require\("([^"]+)"\)/g)].map((m) => m[1]);
