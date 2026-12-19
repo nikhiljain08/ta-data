@@ -3,7 +3,8 @@ import { DEFAULTS, type AgentConfig } from "../src/config/defaults";
 import { FakeClock, realClock, settle } from "../src/sched/clock";
 import { Governor, GovernorDisposedError, nextSize, type Mode } from "../src/sched/governor";
 
-const cfg = (o: Partial<AgentConfig> = {}): AgentConfig => ({ ...DEFAULTS, ...o });
+// Pinned to the pacing these tests were written for; the shipped defaults are gentler (see defaults.ts).
+const cfg = (o: Partial<AgentConfig> = {}): AgentConfig => ({ ...DEFAULTS, dutyFactorInitial: 4, minGapMs: 500, maxRecords: 500, slowMs: 12_000, fastMs: 7_000, ...o });
 const setup = (o: Partial<AgentConfig> = {}) => {
   const clock = new FakeClock();
   return { clock, gov: new Governor(cfg(o), clock) };
