@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { UpdateState } from "../src/main/updater";
 import { CHANNELS, createPreloadApi, exposePreload, registerIpc, secureWebPreferences } from "../src/main/ipc";
 
-const ALLOWED_IN = ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download", "agent:backup", "agent:restore"];
+const ALLOWED_IN = ["agent:get-state", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download", "agent:backup", "agent:restore"];
 const ALLOWED_OUT = ["agent:state", "agent:progress", "agent:update-state"];
 
 function fakeUpdates() {
@@ -53,6 +53,7 @@ describe("IPC allow-list", () => {
     const invoke = vi.fn(async (..._a: unknown[]) => {});
     const on = vi.fn();
     const api = createPreloadApi({ invoke, on });
+    void api.getState();
     void api.chooseCompanies(["a"]);
     void api.pause();
     void api.resume();
@@ -68,7 +69,7 @@ describe("IPC allow-list", () => {
     api.onUpdateState(() => {});
     expect(invoke.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_IN].sort());
     expect(on.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_OUT].sort());
-    expect(Object.keys(api).sort()).toEqual(["backupData", "checkForUpdates", "chooseCompanies", "downloadUpdate", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "queryCompanies", "queryDetail", "queryKpis", "queryList", "querySyncHealth", "restoreData", "resume", "retry", "syncNow"]);
+    expect(Object.keys(api).sort()).toEqual(["backupData", "checkForUpdates", "chooseCompanies", "downloadUpdate", "getState", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "queryCompanies", "queryDetail", "queryKpis", "queryList", "querySyncHealth", "restoreData", "resume", "retry", "syncNow"]);
   });
 
   it("exposes only that API through contextBridge, never ipcRenderer", () => {
@@ -90,6 +91,13 @@ describe("IPC handlers", () => {
     await expect(handlers.get("agent:choose-companies")!({}, "a")).rejects.toThrow();
     handlers.get("agent:retry")!({});
     expect(c.syncNow).toHaveBeenCalled();
+  });
+
+  it("answers get-state with the current state, so a window that loads late still shows the right screen", async () => {
+    const handlers = new Map<string, (e: unknown, ...a: unknown[]) => unknown>();
+    const c = { ...fakeController(), state: "choose-companies" as const, snapshot: () => ({ companies: [{ guid: "g", name: "Abc", booksFrom: "20240401" }], selected: null }) };
+    registerIpc({ handle: (ch, fn) => void handlers.set(ch, fn) }, c, vi.fn());
+    expect(await handlers.get("agent:get-state")!({})).toEqual({ state: "choose-companies", companies: [{ guid: "g", name: "Abc", booksFrom: "20240401" }], selected: null });
   });
 
   it("pushes state and progress to the window", () => {

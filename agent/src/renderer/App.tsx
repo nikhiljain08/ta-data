@@ -39,18 +39,21 @@ export function toViewModel(p: StatePayload, progress: Progress, error?: string)
 }
 
 export function App({ api }: { api: PreloadApi }) {
-  const [payload, setPayload] = useState<StatePayload>({ state: "idle", companies: [], selected: null });
+  const [payload, setPayload] = useState<StatePayload | null>(null);
   const [progress, setProgress] = useState<Progress>({});
   const [error, setError] = useState<string>();
   const [update, setUpdate] = useState<UpdatePayload | null>(null);
   const [installBusy, setInstallBusy] = useState(false);
 
   useEffect(() => {
-    api.onState((p) => {
+    const apply = (p: StatePayload): void => {
       setPayload(p);
       if (p.update !== undefined) setUpdate(p.update);
       setError(undefined);
-    });
+    };
+    api.onState(apply);
+    // The first state change can happen before this window finished loading, so ask for the current one.
+    void api.getState().then(apply).catch(() => {});
     api.onUpdateState((u) => {
       setUpdate(u);
       if (u.state.kind !== "ready") setInstallBusy(false);
@@ -61,6 +64,7 @@ export function App({ api }: { api: PreloadApi }) {
     });
   }, [api]);
 
+  if (payload === null) return null;
   const vm = toViewModel(payload, progress, error);
   switch (screenFor(payload.state)) {
     case "tally-off":

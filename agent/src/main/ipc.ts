@@ -7,7 +7,7 @@ import { QueryInputError } from "./query/validate";
 /** The only channels the window may use. Nothing here reads or writes Tally (Rule 0). */
 export const CHANNELS = {
   out: ["agent:state", "agent:progress", "agent:update-state"],
-  in: ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download", "agent:backup", "agent:restore"],
+  in: ["agent:get-state", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download", "agent:backup", "agent:restore"],
   /** Read-only data requests. Each answers with a QueryReply; none can change anything (D54). */
   query: ["query:companies", "query:kpis", "query:list", "query:detail", "query:sync-health"],
 } as const;
@@ -88,6 +88,8 @@ export function registerIpc(
   c.on("progress", (p) => send("agent:progress", p));
 
   updates?.onState(() => send("agent:update-state", updatePayload()));
+  // The window asks for the current state when it loads: a state change that happened before it was ready is not replayed.
+  ipc.handle("agent:get-state", () => payload(c.state));
   ipc.handle("agent:choose-companies", async (_e, guids) => {
     if (!Array.isArray(guids) || !guids.every((g) => typeof g === "string")) throw new Error("guids must be strings");
     await c.chooseCompanies(guids);
@@ -129,6 +131,7 @@ export function createPreloadApi(r: RendererIpc) {
   return {
     onState: (fn: (p: StatePayload) => void) => r.on("agent:state", (_e, p) => fn(p as StatePayload)),
     onProgress: (fn: (p: unknown) => void) => r.on("agent:progress", (_e, p) => fn(p)),
+    getState: () => r.invoke("agent:get-state") as Promise<StatePayload>,
     chooseCompanies: (guids: string[]) => r.invoke("agent:choose-companies", guids),
     pause: () => r.invoke("agent:pause"),
     resume: () => r.invoke("agent:resume"),

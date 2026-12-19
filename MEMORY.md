@@ -86,3 +86,6 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## Download-only dashboard (Dec 2026)
 - `ta-dashboard` is a one-page download site (D59): Supabase, auth, org/client pages, Edge Functions, `supabase/` and the `backend` CI job are gone. Cross-repo map updated in both repos. v2 schema notes elsewhere in the docs are historical.
+
+## First real install (Dec 2026)
+- Installer built and installed on DJ-PC: window opens, Abc Company detected. Bug found and fixed (D60): the window missed the first state event and never showed the company choice. Added `agent:get-state`. Userdata folder is `%APPDATA%\tallysync-agent`.

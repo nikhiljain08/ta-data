@@ -34,6 +34,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Fixes log (from `git log`)
 | Date | Fix |
 |---|---|
+| 2026-12-19 | `agent/`: `agent:get-state` so a late window shows the right screen (D60) |
 | 2026-12-19 | `ta-dashboard`: download-only site, Supabase/auth/org pages/`supabase/` removed (D59) |
 | 2026-12-19 | `agent/`: A2 read-only IPC: `CHANNELS.query` (5 channels), `registerIpc(.., queries)`, preload `query*` methods, `openReader` wired in `index.ts` (D55) |
 | 2026-12-19 | `agent/`: A2 query layer `src/main/query/*` (read-only connection, KPIs, roll-up per currency, lists, details, sync health), migrations 2 and 3, `setCompanyCurrency` (D54). Report: `agent/docs/a2-report.md` |
