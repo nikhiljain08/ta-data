@@ -34,9 +34,11 @@ Five invented companies, all marked "(mock)". Nothing comes from a real company:
 | D4 Sample Exports | USD company (never added to INR totals); its last sync failed |
 | E5 New Company | selected but never synced |
 
-**Size.** By default (`MOCK_SIZE=full`) A1 Sample Contracts is generated at about **50,000 records** (about 49,500 vouchers, 170 ledgers) from a fixed seed, so every start gives the same books (loads in about 3 s). `MOCK_SIZE=lite npm run mock` loads the small JSON books instead (about 600 vouchers).
+**Size.** The books are saved in the repo in two sizes (the same batches the real sync hands the store, one file per company):
+- `agent/mock-data/data/full/*.json.gz` (default, 1.5 MB): about **50,000 records** in A1 Sample Contracts (49,484 vouchers, 172 ledgers). Loads in about 3 s.
+- `agent/mock-data/data/lite/*.json` (2 MB, readable): about 600 vouchers. Use `MOCK_SIZE=lite npm run mock`.
 
-The small ("lite") books are saved as JSON in `agent/mock-data/data/` (one file per company, the same batches the real sync hands the store). The 50,000-record set is not committed: it is generated on start, which keeps the repo small. To change the data, edit the generator in `agent/mock-data/index.ts` (volume: `FULL_MULT`) and run `npm run mock:data` to refresh the lite JSON (dates are anchored to the day you run it), or edit the JSON directly. CSV is not used: vouchers carry nested lines (ledger entries, inventory, GST) that a flat CSV cannot hold.
+The files are fixed, so every start (and every machine) gets identical books. To change the data, edit the generator in `agent/mock-data/index.ts` (volume: `FULL_MULT`) and run `npm run mock:data`, which rewrites both folders with dates anchored to the day you run it. If a folder is missing, the same books are generated from the fixed seed. CSV is not used: vouchers carry nested lines (ledger entries, inventory, GST) that a flat CSV cannot hold.
 
 ## What the mock cannot test
 

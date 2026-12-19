@@ -13,6 +13,7 @@
  */
 import Database from "better-sqlite3-multiple-ciphers";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { join } from "node:path";
 import { keyPragma } from "../src/main/dbkey";
 import { openStore, type LocalStore } from "../src/main/store/local-store";
@@ -421,21 +422,24 @@ export function generateMockData(now: Date, o: { contractorMult?: number } = {})
 /** Scripts run with the agent folder as the working directory (scripts/mock-agent.mjs). */
 export const DATA_DIR = join(process.cwd(), "mock-data", "data");
 
-/** The saved JSON books (one file per company), or null when none are saved. */
+/** The saved books (one .json or .json.gz file per company), or null when none are saved. */
 export function loadMockData(dir: string): MockFile[] | null {
   if (!existsSync(dir)) return null;
-  const names = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  const names = readdirSync(dir).filter((f) => f.endsWith(".json") || f.endsWith(".json.gz")).sort();
   if (names.length === 0) return null;
-  return names.map((n) => JSON.parse(readFileSync(join(dir, n), "utf8")) as MockFile);
+  return names.map((n) => {
+    const raw = readFileSync(join(dir, n));
+    return JSON.parse((n.endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf8")) as MockFile;
+  });
 }
 
-/** Loads the saved JSON books into a new encrypted store (or generates them if none are saved), then sets the sync states the design needs. */
 export const FULL_MULT = 81;
 
-/** size "full" (default for the mock agent): A1 is generated at about 50,000 records, same seed every time. "lite": the small saved JSON books. */
+/** Loads the saved books for `size` (data/full is gzip, about 50,000 records in A1; data/lite is small JSON); if none are saved they are generated from the fixed seed. */
 export function buildMockStore(path: string, keyHex: string, now: Date, size: "full" | "lite" = "full", dataDir: string = DATA_DIR): MockStore {
+  const saved = loadMockData(join(dataDir, size));
   const store = openStore({ path, keyHex });
-  for (const f of (size === "lite" ? loadMockData(dataDir) : null) ?? generateMockData(now, size === "full" ? { contractorMult: FULL_MULT } : {})) {
+  for (const f of saved ?? generateMockData(now, size === "full" ? { contractorMult: FULL_MULT } : {})) {
     store.upsertCompany({ guid: f.company.guid, name: f.company.name, booksFrom: f.company.booksFrom });
     if (f.company.currency !== "INR") store.setCompanyCurrency(f.company.guid, f.company.currency);
     for (const b of f.batches) store.writeBatch(b);
