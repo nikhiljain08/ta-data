@@ -8,7 +8,7 @@ import type { TallyClient } from "../tally/client";
 import { parseEntity } from "../tally/parse";
 import { buildCollectionRequest } from "../tally/requests";
 import { planInitial, type Window } from "../sync/planner";
-import { Runner, type Batch } from "../sync/runner";
+import { Runner, type Batch, type BalanceRefresh } from "../sync/runner";
 import type { SyncStore } from "../sync/store";
 
 export type AgentState = "tally-not-found" | "choose-companies" | "syncing" | "idle" | "paused" | "tally-busy";
@@ -27,6 +27,8 @@ export interface ControllerDeps {
   onCompanies?: (companies: { guid: string; name: string; booksFrom: string }[]) => void;
   /** Which companies the user chose. Default: kept in memory only. */
   selection?: { load(): string[] | null; save(guids: string[]): void };
+  /** Reads the ledger groups the store knows and writes refreshed balances back (closing columns only). */
+  balances?: { groups(companyGuid: string): string[]; apply(companyGuid: string, data: BalanceRefresh): void };
   /** Initial windows run only inside these local hours (wraps past midnight). Default: any time. */
   initialHours?: { fromHour: number; toHour: number } | null;
   /** Local hour of a timestamp. Default: the machine's local time. */
@@ -213,10 +215,12 @@ export class Controller {
       const fresh = enabled.filter((c) => !this.d.store.isInitialDone(c.name));
       // Tally reads stay serial in the governor.
       await Promise.all(finished.map((c) => this.runWindows(c, this.steadyPlan(c, today), "steady")));
+      for (const c of finished) await this.refreshBalances(c, today);
       if (this.initialAllowed()) {
         for (const c of fresh) {
           await this.runWindows(c, planInitial(c.name, c.booksFrom, today), "initial");
           this.d.store.setInitialDone(c.name);
+          await this.refreshBalances(c, today);
         }
       }
       if (!this.paused) this.setState("idle");
@@ -224,6 +228,24 @@ export class Controller {
       this.classify(e, "idle");
     } finally {
       this.running = false;
+    }
+  }
+
+  private readonly refreshedAt = new Map<string, number>();
+
+  /** Once per process and then only when new vouchers arrived: balances move only with vouchers. */
+  private async refreshBalances(c: Found, today: string): Promise<void> {
+    const b = this.d.balances;
+    if (b === undefined || this.stopped) return;
+    const marker = this.d.store.checkpoint(c.name, "vouchers");
+    if (this.refreshedAt.get(c.name) === marker) return;
+    try {
+      const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, b.groups(c.guid), "steady");
+      b.apply(c.guid, data);
+      this.refreshedAt.set(c.name, marker);
+    } catch (e) {
+      this.recordFailure(c, "ledgers", e);
+      throw e;
     }
   }
 

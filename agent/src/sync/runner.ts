@@ -11,6 +11,12 @@ import type { SyncStore } from "./store";
 
 export type Batch = { company_guid: string; entity: EntityName; records: EntityRecord[]; max_alter_id: number };
 
+export interface BalanceRefresh {
+  /** Keyed by "<group>\u0000<ledger name>". A ledger Tally does not list has no balance. */
+  ledgers: Map<string, { opening: number | string; closing: number | string }>;
+  stock: Map<string, StockClosing>;
+}
+
 export interface RunnerDeps {
   tally: Pick<TallyClient, "send">;
   governor: Governor;
@@ -167,6 +173,33 @@ export class Runner {
       r["opening_balance"] = opens.get(g)?.get(name) ?? 0;
       yield r;
     }
+  }
+
+  /**
+   * Re-reads Tally's own balances without re-reading any master: a voucher moves balances and stock without touching the
+   * ledger or item record, so the record-by-record sync alone would leave them stale. Reads only, one request at a time.
+   */
+  async refreshBalances(company: string, booksFrom: string, asOf: string, groups: string[], mode: Mode): Promise<BalanceRefresh> {
+    const w: Window = { company, entity: "ledgers", booksFrom, asOf };
+    const opening = dayBefore(booksFrom);
+    const ledgers = new Map<string, { opening: number | string; closing: number | string }>();
+    for (const g of groups) {
+      const closing = await this.groupSummary(w, g, booksFrom, asOf, mode);
+      const opens = await this.groupSummary(w, g, opening, opening, mode);
+      for (const [name, c] of closing) ledgers.set(`${g}\u0000${name}`, { opening: opens.get(name) ?? 0, closing: c });
+      for (const [name, o] of opens) if (!closing.has(name)) ledgers.set(`${g}\u0000${name}`, { opening: o, closing: 0 });
+    }
+    const key = `${company}|stock_summary|${booksFrom}|${asOf}`;
+    this.checkQuarantine(key);
+    let stock: Map<string, StockClosing>;
+    try {
+      const xml = buildReportRequest("Stock Summary", company, booksFrom, asOf);
+      stock = parseStockSummary(await this.d.governor.run(() => this.d.tally.send(xml), mode));
+    } catch (e) {
+      if (e instanceof TallyTimeout) this.strike(key, e);
+      throw e;
+    }
+    return { ledgers, stock };
   }
 
   /** Stock items get quantity, value and rate from Tally's Stock Summary report; a stock-item collection that asks for them crashes Tally (D64). */

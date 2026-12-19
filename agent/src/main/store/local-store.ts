@@ -3,7 +3,7 @@ import Database from "better-sqlite3-multiple-ciphers";
 import { keyPragma } from "../dbkey";
 import { ENTITY_SPECS, type ChildSpec, type EntityName, type EntitySpec, type FieldSpec } from "../../tally/entities";
 import { MAX_CHILDREN, type Json } from "../../tally/parse";
-import type { Batch } from "../../sync/runner";
+import type { Batch, BalanceRefresh } from "../../sync/runner";
 import { migrate, type Migration } from "./migrate";
 import { MIGRATIONS } from "./migrations";
 import { toScaled } from "./money";
@@ -108,6 +108,40 @@ export class LocalStore {
       return this.write(b, company.id);
     } catch (e) {
       this.insertRun(company.id, b.entity, started, 0, "error", errorText(e));
+      throw e;
+    }
+  }
+
+  /** The ledger groups that hold ledgers of this company, for the balance refresh. */
+  ledgerGroups(companyGuid: string): string[] {
+    return (this.stmt("SELECT DISTINCT parent FROM ledgers WHERE parent <> '' AND company_id = (SELECT id FROM companies WHERE guid = ?)").all(companyGuid) as { parent: string }[]).map((r) => r.parent);
+  }
+
+  /**
+   * Updates only the balance columns of rows that already exist, in one transaction. Stock Tally does not list is zero.
+   * Nothing else about a ledger or item changes, and no checkpoint moves.
+   */
+  applyBalances(companyGuid: string, data: BalanceRefresh): void {
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
+    if (company === undefined) throw new Error("unknown company");
+    const upLedger = this.stmt("UPDATE ledgers SET opening_balance = ?, closing_balance = ? WHERE company_id = ? AND name = ? AND parent = ?");
+    const upStock = this.stmt("UPDATE stock_items SET closing_balance = ?, closing_value = ?, closing_rate = ? WHERE company_id = ? AND name = ?");
+    const zeroStock = this.stmt("UPDATE stock_items SET closing_balance = 0, closing_value = 0, closing_rate = 0 WHERE company_id = ? AND name = ?");
+    this.db.exec("BEGIN");
+    try {
+      for (const [key, v] of data.ledgers) {
+        const [group, name] = key.split("\u0000") as [string, string];
+        upLedger.run(toScaled(v.opening), toScaled(v.closing), company.id, name, group);
+      }
+      const names = this.stmt("SELECT name FROM stock_items WHERE company_id = ?").all(company.id) as { name: string }[];
+      for (const { name } of names) {
+        const s = data.stock.get(name);
+        if (s === undefined) zeroStock.run(company.id, name);
+        else upStock.run(toScaled(s.quantity), toScaled(s.value), toScaled(s.rate), company.id, name);
+      }
+      this.db.exec("COMMIT");
+    } catch (e) {
+      this.db.exec("ROLLBACK");
       throw e;
     }
   }
