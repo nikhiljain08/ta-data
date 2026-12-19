@@ -334,6 +334,14 @@ describe("hostile input", () => {
     expect(e.kind).toBe("not_open");
     await expect(run("units", enc("<ENVELOPE><HEADER><STATUS>0</STATUS></HEADER><BODY><DATA><COLLECTION/></DATA></BODY></ENVELOPE>"))).resolves.toBeDefined();
   });
+  it("header STATUS 1 with data and no ERRDESC is success (real TallyPrime 7 reply)", async () => {
+    const x = enc('<ENVELOPE><HEADER><VERSION>1</VERSION><STATUS>1</STATUS></HEADER><BODY><DESC><CMPINFO><COMPANY>0</COMPANY></CMPINFO></DESC><DATA><COLLECTION><UNIT NAME="A"/></COLLECTION></DATA></BODY></ENVELOPE>');
+    const got = await run("units", x);
+    expect(got.records).toHaveLength(1);
+  });
+  it("header STATUS 1 with neither data nor ERRDESC still throws", async () => {
+    await expect(run("units", enc("<ENVELOPE><HEADER><STATUS>1</STATUS></HEADER></ENVELOPE>"))).rejects.toBeInstanceOf(TallyAppError);
+  });
   it("truncated stream throws a clear error and never yields the partial last record", async () => {
     const full = Buffer.from(fx("ledgers.xml")).toString("utf8");
     const cut = full.indexOf("<LEDGER NAME=\"Supplier B\"") + 40;

@@ -43,7 +43,10 @@ export function checkAppError(text: string): void {
   if (/<status>\s*1\s*<\/status>/i.test(text.slice(0, 4096))) {
     const d = /<errdesc\b[^>]*>([\s\S]*?)<\/errdesc\s*>/i.exec(text);
     const msg = unescapeXml((d?.[1] ?? "").trim());
-    throw new TallyAppError(`Tally application error: ${msg || "(no description)"}`, msg, appErrorKind(msg));
+    // Real TallyPrime 7 replies STATUS 1 on success too, so it only means an error with a description or without any data.
+    if (msg !== "" || !/<data\b/i.test(text)) {
+      throw new TallyAppError(`Tally application error: ${msg || "(no description)"}`, msg, appErrorKind(msg));
+    }
   }
   const resp = /^\s*<response>([\s\S]{0,300}?)<\/response>\s*$/i.exec(text);
   if (resp && /unknown request/i.test(resp[1] ?? "")) {

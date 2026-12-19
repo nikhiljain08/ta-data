@@ -185,7 +185,11 @@ describe("failure classes", () => {
     expect(e.lineError).toBe("Company not available");
     expect(e.kind).toBe("not_open");
   });
-  it("<STATUS>1</STATUS> without a description still errors", async () => {
+  it("<STATUS>1</STATUS> with a DATA body and no description is success (real TallyPrime 7 reply)", async () => {
+    const f = await fake(reply("<ENVELOPE><HEADER><VERSION>1</VERSION><STATUS>1</STATUS></HEADER><BODY><DESC><CMPINFO><GROUP>0</GROUP></CMPINFO></DESC><DATA><COLLECTION><GROUP NAME=\"A\"/></COLLECTION></DATA></BODY></ENVELOPE>"));
+    await expect(client(f.port).send(REQ)).resolves.toContain("COLLECTION");
+  });
+  it("<STATUS>1</STATUS> with no data and no description still errors", async () => {
     const f = await fake(reply("<ENVELOPE><HEADER><STATUS>1</STATUS></HEADER></ENVELOPE>"));
     const e = (await client(f.port).send(REQ).catch((x: unknown) => x)) as TallyAppError;
     expect(e).toBeInstanceOf(TallyAppError);

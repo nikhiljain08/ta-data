@@ -217,6 +217,8 @@ export async function* parseEntity(
   let loose: { name: string; text: string } | null = null;
   let status = "";
   let errdesc = "";
+  let status1Pending = false;
+  let sawData = false;
 
   const appError = (msg: string): TallyAppError => new TallyAppError(`Tally application error: ${msg || "(no description)"}`, msg, appErrorKind(msg));
   const fail = (e: Error): void => {
@@ -244,6 +246,8 @@ export async function* parseEntity(
       stack.push({ name: tag.name, attrs: tag.attributes as Record<string, string>, kids: [], text: "" });
     } else if (WATCHED.has(tag.name.toUpperCase())) {
       loose = { name: tag.name.toUpperCase(), text: "" };
+    } else if (tag.name.toUpperCase() === "DATA") {
+      sawData = true;
     }
   });
   const addText = (t: string): void => {
@@ -286,7 +290,9 @@ export async function* parseEntity(
       else if (up === "ERRDESC") errdesc = loose.text.trim();
       loose = null;
     } else if (up === "HEADER" && status === "1") {
-      fail(appError(errdesc));
+      // STATUS 1 is also what a good reply carries; without a description, judge it by whether DATA follows.
+      if (errdesc !== "") fail(appError(errdesc));
+      else status1Pending = true;
     }
   });
 
@@ -309,6 +315,7 @@ export async function* parseEntity(
       sax.close();
       const f = failure as Error | null;
       if (f instanceof TallyParseError) failure = new TallyParseError(`truncated or incomplete response (${f.message})`);
+      else if (f === null && status1Pending && !sawData) failure = appError("");
     }
   }
   yield* ready.splice(0);
