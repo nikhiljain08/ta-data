@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { BackupReply } from "../main/ipc";
+import type { BackupReply } from "../main/agent-api";
 
 interface Props {
   onBackup: (passphrase: string) => Promise<BackupReply>;

@@ -21,8 +21,8 @@ const NAV: { page: Page; label: string }[] = [
 
 interface Props {
   api: QueryBridge;
-  /** The existing agent controls (pause, sync now, updates). */
-  agent: ReactNode;
+  /** Agent controls (pause, sync now, updates). Leave out on the website: it only reads. */
+  agent?: ReactNode;
   now?: () => Date;
   /** How often to poll sync health while the window is visible. 0 = never. */
   pollMs?: number;
@@ -98,7 +98,8 @@ export function Dashboard({ api, agent, now = () => new Date(), pollMs = 5000 }:
     const kind = route.page as ListKind;
     page = <ListPage api={api} kind={kind} scope={route.scope} state={listState(kind)} onState={(s) => setListStates((m) => ({ ...m, [kind]: s }))} version={version} />;
   } else if (route.page === "sync") page = <SyncPage health={health} scope={route.scope} now={now} />;
-  else page = <section><h1>Agent</h1>{agent}</section>;
+  else if (route.page === "agent" && agent !== undefined) page = <section><h1>Agent</h1>{agent}</section>;
+  else page = <Overview api={api} scope={route.scope} version={version} now={now} />;
 
   return (
     <div className="dash">
@@ -121,7 +122,7 @@ export function Dashboard({ api, agent, now = () => new Date(), pollMs = 5000 }:
           </select>
         </label>
         <nav aria-label="Main">
-          {NAV.map((n) => (
+          {NAV.filter((n) => n.page !== "agent" || agent !== undefined).map((n) => (
             <a key={n.page} href={hrefFor({ scope: route.scope, page: n.page })} aria-current={route.page === n.page ? "page" : undefined}>
               {n.label}
             </a>

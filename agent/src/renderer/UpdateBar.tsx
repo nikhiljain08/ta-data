@@ -1,4 +1,4 @@
-import type { UpdatePayload } from "../main/ipc";
+import type { UpdatePayload } from "../main/agent-api";
 import type { UpdateState } from "../main/updater";
 
 interface Props {

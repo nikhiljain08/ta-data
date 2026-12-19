@@ -1,0 +1,105 @@
+import type { AgentState } from "./controller";
+import type { InstallResult, UpdateState } from "./updater";
+import type { UpdateMode } from "./update-info";
+import { QueryInputError } from "./query/validate";
+
+/** What a read-only data request returns. A bad request is { ok: false } with a message safe to show; it never throws. */
+export type QueryReply<T> = { ok: true; data: T } | { ok: false; error: string };
+
+export function reply<T>(fn: () => T): QueryReply<T> {
+  try {
+    return { ok: true, data: fn() };
+  } catch (e) {
+    if (e instanceof QueryInputError) return { ok: false, error: e.message };
+    // Internal errors can name SQL or paths: log the text locally, tell the page only that it failed.
+    console.error("query failed:", e instanceof Error ? e.message : "unknown error");
+    return { ok: false, error: "Could not read the data." };
+  }
+}
+
+export interface Snapshot {
+  companies: { guid: string; name: string; booksFrom: string }[];
+  selected: string[] | null;
+}
+
+/** The sync controller as the website sees it. Nothing here reads or writes Tally (Rule 0). */
+export interface ControllerLike {
+  state: AgentState;
+  snapshot(): Snapshot;
+  on(ev: "state" | "progress", fn: (e: unknown) => void): void;
+  chooseCompanies(guids: string[]): Promise<void>;
+  pause(): void;
+  resume(): void;
+  syncNow(): void;
+}
+
+export interface UpdatesLike {
+  version: string;
+  getState(): UpdateState;
+  checkNow(): void;
+  installNow(): InstallResult;
+  /** Opens the fixed download link in the browser. Takes nothing from the page. */
+  openDownload(): void;
+  mode: UpdateMode;
+}
+
+export interface UpdatePayload {
+  state: UpdateState;
+  version: string;
+  mode: UpdateMode;
+}
+
+export type BackupReply = { ok: true; message: string } | { ok: false; error: string };
+
+/** Backup and restore. The page sends only a passphrase; main picks the files with its own dialogs. */
+export interface BackupLike {
+  backup(passphrase: string): Promise<BackupReply>;
+  restore(passphrase: string): Promise<BackupReply>;
+}
+
+export type Progress = Record<string, { done: number; total: number }>;
+
+export interface StatePayload extends Snapshot {
+  state: AgentState;
+  progress: Progress;
+  update?: UpdatePayload;
+}
+
+/** Everything the website may ask the agent to do besides reading data. Each is a control of the agent itself. */
+export interface AgentApi {
+  state(): StatePayload;
+  chooseCompanies(guids: string[]): Promise<void>;
+  pause(): void;
+  resume(): void;
+  syncNow(): void;
+  updateCheck(): void;
+  updateInstall(): InstallResult;
+  updateDownload(): void;
+  backup(passphrase: string): Promise<BackupReply>;
+  restore(passphrase: string): Promise<BackupReply>;
+}
+
+export function createAgentApi(c: ControllerLike, updates?: UpdatesLike, backups?: BackupLike): AgentApi {
+  const progress: Progress = {};
+  c.on("progress", (e) => {
+    const p = e as { guid?: unknown; done?: unknown; total?: unknown };
+    if (typeof p.guid === "string" && typeof p.done === "number" && typeof p.total === "number") progress[p.guid] = { done: p.done, total: p.total };
+  });
+  return {
+    state: () => ({
+      state: c.state,
+      ...c.snapshot(),
+      progress: { ...progress },
+      ...(updates === undefined ? {} : { update: { state: updates.getState(), version: updates.version, mode: updates.mode } }),
+    }),
+    chooseCompanies: (guids) => c.chooseCompanies(guids),
+    pause: () => c.pause(),
+    resume: () => c.resume(),
+    syncNow: () => c.syncNow(),
+    updateCheck: () => updates?.checkNow(),
+    updateInstall: () => updates?.installNow() ?? "not-ready",
+    updateDownload: () => updates?.openDownload(),
+    backup: (p) => backups?.backup(p) ?? Promise.resolve({ ok: false, error: "Backup is not available." }),
+    restore: (p) => backups?.restore(p) ?? Promise.resolve({ ok: false, error: "Restore is not available." }),
+  };
+}

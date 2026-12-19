@@ -11,19 +11,20 @@ const pkg = JSON.parse(readFileSync(join(AGENT, "package.json"), "utf8")) as Rec
 const cfg = parse(readFileSync(join(AGENT, "electron-builder.yml"), "utf8")) as Record<string, any>;
 const MAIN = join(AGENT, "dist/main");
 
-// The renderer is built by `vite build` (covered by `npm run build`); here only the main process is built.
+// The main process starts the local dashboard server, which needs the built pages, so both are built here.
 beforeAll(() => {
   const { WIN_CSC_LINK: _l, WIN_CSC_KEY_PASSWORD: _p, ...env } = process.env;
   execFileSync(process.execPath, [join(AGENT, "scripts/build-main.mjs")], { cwd: AGENT, env });
-}, 60_000);
+  execFileSync(process.execPath, [join(AGENT, "node_modules/vite/bin/vite.js"), "build", "--logLevel", "error"], { cwd: AGENT, env });
+}, 120_000);
 
 describe("main-process build", () => {
   it("package.json main points at a compiled file that exists", () => {
     expect(pkg["main"]).toBe("dist/main/index.js");
     expect(existsSync(join(AGENT, pkg["main"]))).toBe(true);
   });
-  it("emits preload.js next to index.js, where the window code looks for it (D33)", () => {
-    expect(existsSync(join(MAIN, "preload.js"))).toBe(true);
+  it("has no preload or desktop window: the agent is a tray icon plus a local website (D62)", () => {
+    expect(existsSync(join(MAIN, "preload.js"))).toBe(false);
   });
   it("is CommonJS even though the package is ESM", () => {
     expect(JSON.parse(readFileSync(join(MAIN, "package.json"), "utf8"))).toEqual({ type: "commonjs" });
@@ -35,7 +36,7 @@ describe("main-process build", () => {
     expect(pkg["scripts"]["package"]).toMatch(/npm run build.*electron-builder/);
   });
   it("both compiled files parse (node --check)", () => {
-    for (const f of ["index.js", "preload.js"]) {
+    for (const f of ["index.js"]) {
       const r = spawnSync(process.execPath, ["--check", join(MAIN, f)], { encoding: "utf8" });
       expect(r.stderr).toBe("");
       expect(r.status).toBe(0);
@@ -60,18 +61,13 @@ describe("main-process build", () => {
     expect(src).toContain("db.key");
     expect(src).toContain("tally.db");
   });
-  it("preload needs only electron, so the sandbox can load it", () => {
-    const src = readFileSync(join(MAIN, "preload.js"), "utf8");
-    const reqs = [...src.matchAll(/require\("([^"]+)"\)/g)].map((m) => m[1]);
-    expect(new Set(reqs)).toEqual(new Set(["electron"]));
-  });
 });
 
 describe("electron-builder files cover the real output", () => {
   const globs = (cfg["files"] as string[]).filter((g) => !g.startsWith("!"));
   const covered = (p: string): boolean => globs.some((g) => matchesGlob(p, g));
-  it("main, preload, main's package.json and the renderer page", () => {
-    for (const p of ["dist/main/index.js", "dist/main/preload.js", "dist/main/package.json", "dist/renderer/index.html", "package.json"]) {
+  it("main, main's package.json and the website pages", () => {
+    for (const p of ["dist/main/index.js", "dist/main/package.json", "dist/renderer/dashboard.html", "package.json"]) {
       expect(covered(p), p).toBe(true);
     }
   });
@@ -132,7 +128,7 @@ describe("compiled main loads", () => {
         if (req === "electron") return fake;
         if (req === "electron-updater") return { autoUpdater: {} };
         // The test must never open a socket, not even to localhost where a real Tally may run.
-        if (req === "node:http") return { request: () => { throw new Error("network blocked in test"); } };
+        if (req === "node:http") return { request: () => { throw new Error("network blocked in test"); }, createServer: () => { const s = { once() { return s; }, listen: (_p, h, cb) => { if (h !== "127.0.0.1") throw new Error("must bind 127.0.0.1"); cb(); return s; }, address: () => ({ port: 1 }), removeAllListeners() { return s; }, close: (cb) => cb && cb(), closeAllConnections() {} }; return s; } };
         return load.call(this, req, ...rest);
       };
       globalThis.fetch = () => Promise.reject(new Error("network blocked in test"));

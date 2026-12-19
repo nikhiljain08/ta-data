@@ -70,8 +70,9 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
-- [ ] `DECISIONS.md`: new decision row (next D52) if any
+- [ ] `DECISIONS.md`: new decision row (next D64) if any
 - [ ] `WORKFLOW.md`: fixes log, pull notes
 - [ ] Tests and lint run and reported honestly
 - [ ] `CLAUDE.md` map still identical in all 3 repos
 - 2026-12-19: AI agent and ta-mcp removed (D49).
+- 2026-12-19: window and IPC removed; local website served by the agent (D61, D62); single project (D63).

@@ -89,3 +89,6 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## First real install (Dec 2026)
 - Installer built and installed on DJ-PC: window opens, Abc Company detected. Bug found and fixed (D60): the window missed the first state event and never showed the company choice. Added `agent:get-state`. Userdata folder is `%APPDATA%\tallysync-agent`.
+
+## One local website (Dec 2026)
+- No desktop window (D62): the agent is a tray icon plus a website on 127.0.0.1 (D61) that does setup, sync control, status, backup and the full dashboard. Opened in the default browser from the tray, on first run, or by a second launch. Single project: `ta-dashboard` is retired (D63; repo left untouched). Agent tests 1013 passing, tsc clean. Checked in the browser pane with a fake agent (setup -> dashboard); not yet run in real Electron against live Tally.

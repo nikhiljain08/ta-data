@@ -1,10 +1,14 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// The window is built to dist/renderer; main loads dist/renderer/index.html.
+// One page goes to dist/renderer: dashboard.html is the website the agent serves on 127.0.0.1 (D61, D62). There is no desktop window.
 export default defineConfig({
   root: "src/renderer",
   base: "./",
   plugins: [react()],
-  build: { outDir: "../../dist/renderer", emptyOutDir: true },
+  build: {
+    outDir: "../../dist/renderer",
+    emptyOutDir: true,
+    rollupOptions: { input: { dashboard: "src/renderer/dashboard.html" } },
+  },
 });

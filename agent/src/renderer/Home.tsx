@@ -1,4 +1,4 @@
-import type { BackupReply, UpdatePayload } from "../main/ipc";
+import type { BackupReply, UpdatePayload } from "../main/agent-api";
 import { BackupPanel } from "./BackupPanel";
 import { UpdateBar } from "./UpdateBar";
 import type { ViewModel } from "./types";

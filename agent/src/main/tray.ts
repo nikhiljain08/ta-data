@@ -19,7 +19,7 @@ const LABEL: Record<AgentState, string> = {
   "tally-busy": "Tally busy",
 };
 
-export function createTray(ctl: TrayControl, showWindow: () => void, quit: () => void): Tray {
+export function createTray(ctl: TrayControl, openDashboard: () => void, quit: () => void): Tray {
   // The real icon is added with the installer (Task 10); an empty image keeps the tray working until then.
   const tray = new Tray(nativeImage.createEmpty());
   const refresh = (): void => {
@@ -28,7 +28,7 @@ export function createTray(ctl: TrayControl, showWindow: () => void, quit: () =>
     tray.setContextMenu(
       Menu.buildFromTemplate([
         { label: LABEL[ctl.state], enabled: false },
-        { label: "Open", click: showWindow },
+        { label: "Open dashboard", click: openDashboard },
         { label: paused ? "Resume" : "Pause", click: () => (paused ? ctl.resume() : ctl.pause()) },
         { label: "Sync now", click: () => ctl.syncNow() },
         { type: "separator" },
@@ -37,7 +37,7 @@ export function createTray(ctl: TrayControl, showWindow: () => void, quit: () =>
     );
   };
   ctl.on("state", refresh);
-  tray.on("click", showWindow);
+  tray.on("click", openDashboard);
   refresh();
   return tray;
 }

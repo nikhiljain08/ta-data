@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { QueryReply } from "../../main/ipc";
+import type { QueryReply } from "../../main/agent-api";
 
 export interface QueryState<T> {
   data: T | null;

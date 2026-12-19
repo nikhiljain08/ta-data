@@ -1,6 +1,5 @@
-// Builds the Electron main process and preload to dist/main as CommonJS.
-// The package is ESM, so a nested package.json marks the output CommonJS: Electron's
-// sandboxed preload cannot be ESM and the main entry is loaded with require.
+// Builds the Electron main process to dist/main as CommonJS.
+// The package is ESM, so a nested package.json marks the output CommonJS: the main entry is loaded with require.
 import { build } from "esbuild";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,8 +11,7 @@ const out = join(root, "dist/main");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-// One bundle per entry: a shared chunk would make preload.js require a file the sandbox cannot load.
-for (const name of ["index", "preload"]) {
+for (const name of ["index"]) {
   await build({
     entryPoints: [join(root, `src/main/${name}.ts`)],
     outfile: join(out, `${name}.js`),
@@ -30,8 +28,7 @@ for (const name of ["index", "preload"]) {
       // D48: "auto" only for a signed build (both signing variables set), else "manual". Fixed at build time.
       __UPDATE_MODE__: JSON.stringify(updateModeFor(process.env)),
     },
-    // The sandboxed preload may require only electron, so it gets no shim (it uses no import.meta).
-    banner: name === "index" ? { js: 'const __importMetaUrl = require("node:url").pathToFileURL(__filename).href;' } : {},
+    banner: { js: 'const __importMetaUrl = require("node:url").pathToFileURL(__filename).href;' },
     logLevel: "warning",
   });
 }

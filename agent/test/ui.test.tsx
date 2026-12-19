@@ -178,8 +178,7 @@ describe("App", () => {
     expect(screenFor("choose-companies")).toBe("choose");
     for (const s of ["syncing", "idle", "paused", "tally-busy"] as const) expect(screenFor(s)).toBe("home");
     const m = toViewModel(
-      { state: "syncing", companies: [{ guid: "g", name: "A", booksFrom: "20200401" }], selected: ["g"] },
-      { g: { done: 1, total: 4 } },
+      { state: "syncing", companies: [{ guid: "g", name: "A", booksFrom: "20200401" }], selected: ["g"], progress: { g: { done: 1, total: 4 } } },
     );
     expect(m.companies[0]?.progress).toBe(25);
     expect(m.companies[0]?.status).toBe("Syncing");

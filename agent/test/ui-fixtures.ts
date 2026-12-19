@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { QueryReply } from "../src/main/ipc";
+import type { QueryReply } from "../src/main/agent-api";
 import type { CompanyInfo, CompanyKpis, Detail, DetailRequest, KpiResult, KpiValues, ListKind, ListRequest, ListResult, Row, Scope, SyncHealth } from "../src/main/query/types";
 import type { QueryBridge } from "../src/renderer/dashboard/bridge";
 

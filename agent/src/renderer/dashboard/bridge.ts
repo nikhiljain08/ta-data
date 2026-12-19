@@ -1,7 +1,14 @@
-import type { PreloadApi, QueryReply } from "../../main/ipc";
+import type { QueryReply } from "../../main/agent-api";
+import type { CompanyInfo, Detail, DetailRequest, KpiResult, ListRequest, ListResult, Scope, SyncHealth } from "../../main/query/types";
 
-/** The read-only part of the preload bridge: the only thing the dashboard may call. */
-export type QueryBridge = Pick<PreloadApi, "queryCompanies" | "queryKpis" | "queryList" | "queryDetail" | "querySyncHealth">;
+/** The read-only requests the dashboard makes. */
+export interface QueryBridge {
+  queryCompanies(): Promise<QueryReply<CompanyInfo[]>>;
+  queryKpis(req: { company: Scope }): Promise<QueryReply<KpiResult>>;
+  queryList(req: ListRequest): Promise<QueryReply<ListResult>>;
+  queryDetail(req: DetailRequest): Promise<QueryReply<Detail | null>>;
+  querySyncHealth(req?: { staleAfterMs?: number }): Promise<QueryReply<SyncHealth>>;
+}
 
 export class QueryError extends Error {}
 
