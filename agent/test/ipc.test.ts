@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { UpdateState } from "../src/main/updater";
 import { CHANNELS, createPreloadApi, exposePreload, registerIpc, secureWebPreferences } from "../src/main/ipc";
 
-const ALLOWED_IN = ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"];
+const ALLOWED_IN = ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download", "agent:backup", "agent:restore"];
 const ALLOWED_OUT = ["agent:state", "agent:progress", "agent:update-state"];
 
 function fakeUpdates() {
@@ -29,7 +29,6 @@ function fakeController() {
     state: "idle" as const,
     snapshot: () => ({ companies: [], selected: null }),
     on: (ev: string, fn: (e: unknown) => void) => void (listeners[ev] = fn),
-    connect: vi.fn(async () => {}),
     chooseCompanies: vi.fn(async () => {}),
     pause: vi.fn(),
     resume: vi.fn(),
@@ -54,7 +53,6 @@ describe("IPC allow-list", () => {
     const invoke = vi.fn(async (..._a: unknown[]) => {});
     const on = vi.fn();
     const api = createPreloadApi({ invoke, on });
-    void api.connect("K7QX-4M2P");
     void api.chooseCompanies(["a"]);
     void api.pause();
     void api.resume();
@@ -63,12 +61,14 @@ describe("IPC allow-list", () => {
     void api.checkForUpdates();
     void api.installUpdate();
     void api.downloadUpdate();
+    void api.backupData("passphrase1");
+    void api.restoreData("passphrase1");
     api.onState(() => {});
     api.onProgress(() => {});
     api.onUpdateState(() => {});
     expect(invoke.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_IN].sort());
     expect(on.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_OUT].sort());
-    expect(Object.keys(api).sort()).toEqual(["checkForUpdates", "chooseCompanies", "connect", "downloadUpdate", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "queryCompanies", "queryDetail", "queryKpis", "queryList", "querySyncHealth", "resume", "retry", "syncNow"]);
+    expect(Object.keys(api).sort()).toEqual(["backupData", "checkForUpdates", "chooseCompanies", "downloadUpdate", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "queryCompanies", "queryDetail", "queryKpis", "queryList", "querySyncHealth", "restoreData", "resume", "retry", "syncNow"]);
   });
 
   it("exposes only that API through contextBridge, never ipcRenderer", () => {
@@ -81,26 +81,15 @@ describe("IPC allow-list", () => {
 });
 
 describe("IPC handlers", () => {
-  it("passes a code and guids to the controller and checks their types", async () => {
+  it("passes guids to the controller and checks their types", async () => {
     const handlers = new Map<string, (e: unknown, ...a: unknown[]) => unknown>();
     const c = fakeController();
     registerIpc({ handle: (ch, fn) => void handlers.set(ch, fn) }, c, vi.fn());
-    await handlers.get("agent:connect")!({}, "K7QX-4M2P");
-    expect(c.connect).toHaveBeenCalledWith("K7QX-4M2P");
     await handlers.get("agent:choose-companies")!({}, ["a", "b"]);
     expect(c.chooseCompanies).toHaveBeenCalledWith(["a", "b"]);
-    await expect(handlers.get("agent:connect")!({}, 42)).rejects.toThrow();
     await expect(handlers.get("agent:choose-companies")!({}, "a")).rejects.toThrow();
     handlers.get("agent:retry")!({});
     expect(c.syncNow).toHaveBeenCalled();
-  });
-
-  it("returns a safe message when pairing fails, so the screen can show it", async () => {
-    const handlers = new Map<string, (e: unknown, ...a: unknown[]) => unknown>();
-    const c = fakeController();
-    c.connect.mockRejectedValueOnce(new Error("That code was not accepted."));
-    registerIpc({ handle: (ch, fn) => void handlers.set(ch, fn) }, c, vi.fn());
-    expect(await handlers.get("agent:connect")!({}, "BAD")).toEqual({ error: "That code was not accepted." });
   });
 
   it("pushes state and progress to the window", () => {

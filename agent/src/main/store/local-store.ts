@@ -1,3 +1,4 @@
+import { copyFileSync } from "node:fs";
 import Database from "better-sqlite3-multiple-ciphers";
 import { keyPragma } from "../dbkey";
 import { ENTITY_SPECS, type ChildSpec, type EntityName, type EntitySpec, type FieldSpec } from "../../tally/entities";
@@ -116,6 +117,31 @@ export class LocalStore {
     const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
     if (company === undefined) return;
     this.insertRun(company.id, entity, new Date().toISOString(), 0, "error", message.slice(0, MAX_ERROR_CHARS));
+  }
+
+  /**
+   * Keeps the newest `keepPerEntity` runs of each (company, entity) and always the newest ok run,
+   * which sync health reads. Returns how many rows went.
+   */
+  pruneSyncRuns(keepPerEntity = 50): number {
+    if (!Number.isInteger(keepPerEntity) || keepPerEntity < 1) throw new RangeError("keepPerEntity must be a positive integer");
+    return this.db
+      .prepare(
+        `DELETE FROM sync_runs
+         WHERE id NOT IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY company_id, entity ORDER BY id DESC) AS rn FROM sync_runs) WHERE rn <= ?)
+           AND id NOT IN (SELECT MAX(id) FROM sync_runs WHERE status = 'ok' GROUP BY company_id, entity)`,
+      )
+      .run(keepPerEntity).changes;
+  }
+
+  /**
+   * Copies the encrypted database file to `dest`. The write-ahead log is folded in first and every write
+   * in this process is synchronous, so nothing can land between the checkpoint and the copy.
+   * The copy is still encrypted with the same key.
+   */
+  snapshotTo(dest: string): void {
+    this.db.pragma("wal_checkpoint(TRUNCATE)");
+    copyFileSync(this.db.name, dest);
   }
 
   /** Read-only helper for tests and the query layer: anything that is not a plain read is refused. */

@@ -19,7 +19,7 @@ function wire() {
   fx = seed();
   reader = openReader({ path: fx.path, keyHex: KEY, now: () => NOW });
   const handlers = new Map<string, Handler>();
-  const controller = { state: "idle" as const, snapshot: () => ({ companies: [], selected: null }), on: vi.fn(), connect: vi.fn(), chooseCompanies: vi.fn(), pause: vi.fn(), resume: vi.fn(), syncNow: vi.fn() };
+  const controller = { state: "idle" as const, snapshot: () => ({ companies: [], selected: null }), on: vi.fn(), chooseCompanies: vi.fn(), pause: vi.fn(), resume: vi.fn(), syncNow: vi.fn() };
   registerIpc({ handle: (ch, fn) => void handlers.set(ch, fn) }, controller, vi.fn(), undefined, reader);
   const call = <T>(ch: string, ...a: unknown[]) => handlers.get(ch)!({}, ...a) as T;
   return { handlers, call };
@@ -33,7 +33,7 @@ describe("query channels", () => {
 
   it("are registered only when a query layer is given", () => {
     const handle = vi.fn();
-    registerIpc({ handle }, { state: "idle", snapshot: () => ({ companies: [], selected: null }), on: vi.fn(), connect: vi.fn(), chooseCompanies: vi.fn(), pause: vi.fn(), resume: vi.fn(), syncNow: vi.fn() }, vi.fn());
+    registerIpc({ handle }, { state: "idle", snapshot: () => ({ companies: [], selected: null }), on: vi.fn(), chooseCompanies: vi.fn(), pause: vi.fn(), resume: vi.fn(), syncNow: vi.fn() }, vi.fn());
     expect(handle.mock.calls.map((c) => c[0] as string).filter((c) => c.startsWith("query:"))).toEqual([]);
   });
 
@@ -102,7 +102,7 @@ describe("query handlers reject bad input without touching the data", () => {
     fx = seed();
     const broken: QueryApi = { ...openReader({ path: fx.path, keyHex: KEY }), companies: () => { throw new Error("SELECT secret FROM ledgers exploded at C:\\Users\\x"); } } as unknown as QueryApi;
     const handlers = new Map<string, Handler>();
-    registerIpc({ handle: (ch, fn) => void handlers.set(ch, fn) }, { state: "idle", snapshot: () => ({ companies: [], selected: null }), on: vi.fn(), connect: vi.fn(), chooseCompanies: vi.fn(), pause: vi.fn(), resume: vi.fn(), syncNow: vi.fn() }, vi.fn(), undefined, broken);
+    registerIpc({ handle: (ch, fn) => void handlers.set(ch, fn) }, { state: "idle", snapshot: () => ({ companies: [], selected: null }), on: vi.fn(), chooseCompanies: vi.fn(), pause: vi.fn(), resume: vi.fn(), syncNow: vi.fn() }, vi.fn(), undefined, broken);
     const r = handlers.get("query:companies")!({}) as { ok: boolean; error: string };
     expect(r).toEqual({ ok: false, error: "Could not read the data." });
   });

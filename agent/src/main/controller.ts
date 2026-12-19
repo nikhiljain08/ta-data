@@ -1,11 +1,8 @@
 import type { AgentConfig } from "../config/defaults";
-import type { AgentSettings, Heartbeat } from "../cloud/heartbeat";
-import { BatchQueue } from "../cloud/queue";
-import type { TokenStore } from "../cloud/tokens";
 import { log } from "../log";
 import type { Clock } from "../sched/clock";
 import { GovernorDisposedError, type Governor, type Mode } from "../sched/governor";
-import { ENTITY_ORDER } from "../tally/entities";
+import { ENTITY_ORDER, type EntityName } from "../tally/entities";
 import { TallyUnreachable } from "../tally/errors";
 import type { TallyClient } from "../tally/client";
 import { parseEntity } from "../tally/parse";
@@ -14,7 +11,7 @@ import { planInitial, type Window } from "../sync/planner";
 import { Runner, type Batch } from "../sync/runner";
 import type { SyncStore } from "../sync/store";
 
-export type AgentState = "unpaired" | "tally-not-found" | "choose-companies" | "syncing" | "idle" | "paused" | "tally-busy";
+export type AgentState = "tally-not-found" | "choose-companies" | "syncing" | "idle" | "paused" | "tally-busy";
 
 export interface ControllerDeps {
   tally: Pick<TallyClient, "send">;
@@ -22,23 +19,16 @@ export interface ControllerDeps {
   store: SyncStore;
   cfg: AgentConfig;
   clock: Clock;
-  /** Cloud only (removed in A4). Leave out for the local-only agent: it then needs no pairing. */
-  tokens?: TokenStore;
-  /** Cloud only. Exchanges the pairing code and saves the token. Throws a message safe to show. */
-  pair?: (code: string) => Promise<void>;
-  /** Cloud only. Without it there is no heartbeat and no cloud pause or per-company switch. */
-  heartbeat?: Pick<Heartbeat, "tick">;
   /** Where every batch goes (the local store). A window is marked done only after this resolved. */
-  sink?: (b: Batch) => Promise<void>;
-  /** Cloud only. Used when no `sink` is given; gets the live mode so the in-flight limit follows initial or steady. */
-  makeUploader?: (mode: () => Mode) => { send(b: Batch): Promise<void> };
+  sink: (b: Batch) => Promise<void>;
+  /** A window failed before its batches were stored (Tally down, timeout). Not called when the sink itself failed: the store records that. */
+  onFailure?: (companyGuid: string, entity: EntityName, message: string) => void;
   /** Called with Tally's open companies each time they are read, before any batch of this cycle is sent. */
   onCompanies?: (companies: { guid: string; name: string; booksFrom: string }[]) => void;
   /** Which companies the user chose. Default: kept in memory only. */
   selection?: { load(): string[] | null; save(guids: string[]): void };
   /** Initial windows run only inside these local hours (wraps past midnight). Default: any time. */
   initialHours?: { fromHour: number; toHour: number } | null;
-  heartbeatMs?: number;
   /** Local hour of a timestamp. Default: the machine's local time. */
   hourOf?: (ms: number) => number;
 }
@@ -60,44 +50,31 @@ const ymd = (ms: number): string => {
 };
 
 export class Controller {
-  private _state: AgentState = "unpaired";
+  private _state: AgentState = "idle";
   private readonly listeners = new Map<string, Listener[]>();
-  private readonly queue: BatchQueue;
   private readonly runner: Runner;
-  private readonly uploader: { send(b: Batch): Promise<void> };
   private companies: Found[] = [];
   private selected: Set<string> | null;
-  private cloudPaused = false;
   private userPaused = false;
-  private cloudSync = new Map<string, boolean>();
   private running = false;
-  private initialActive = 0;
   private stopped = false;
   private wakeFn: (() => void) | null = null;
   private pendingWake = false;
   private misses = 0;
-  private uploading = 0;
+  private writing = 0;
+  private readonly sinkErrors = new WeakSet<object>();
 
   constructor(private readonly d: ControllerDeps) {
     this.selected = null;
-    this.queue = new BatchQueue(d.cfg.queueMax);
-    this.uploader = { send: this.pickSink(d) };
     this.runner = new Runner({
       tally: d.tally,
       governor: d.governor,
       store: d.store,
       cfg: d.cfg,
-      // A window is marked done only after its batches were uploaded, so the sink waits for the upload.
-      sink: (b) => this.enqueue(b),
+      // A window is marked done only after its batches were stored, so the sink waits for the write.
+      sink: (b) => this.write(b),
       guidOf: (name) => this.companies.find((c) => c.name === name)?.guid ?? "",
     });
-  }
-
-  private pickSink(d: ControllerDeps): (b: Batch) => Promise<void> {
-    if (d.sink !== undefined) return d.sink;
-    if (d.makeUploader === undefined) throw new Error("Controller needs a sink");
-    const up = d.makeUploader(() => (this.initialActive > 0 ? "initial" : "steady"));
-    return (b) => up.send(b);
   }
 
   get state(): AgentState {
@@ -109,9 +86,9 @@ export class Controller {
     return { companies: this.companies.map((c) => ({ ...c })), selected: this.selected === null ? null : [...this.selected] };
   }
 
-  /** False while a batch is being uploaded or waiting to be. A restart then would only repeat work. */
+  /** False while a batch is being written. A restart then would only repeat work. */
   canRestart(): boolean {
-    return this.uploading === 0 && this.queue.size === 0;
+    return this.writing === 0;
   }
 
   on(ev: "state" | "progress", fn: Listener): void {
@@ -121,21 +98,12 @@ export class Controller {
   start(): void {
     const saved = this.d.selection?.load() ?? null;
     this.selected = saved === null ? null : new Set(saved);
-    // One worker per allowed upload; the uploader itself enforces the limit of the current mode.
-    for (let i = 0; i < this.d.cfg.maxUploadsInFlightSteady; i++) void this.worker();
     void this.mainLoop();
-    void this.heartbeatLoop();
   }
 
   stop(): void {
     this.stopped = true;
     this.d.governor.dispose();
-    this.wake();
-  }
-
-  async connect(code: string): Promise<void> {
-    if (this.d.pair === undefined) throw new Error("pairing is not used by the local-only agent");
-    await this.d.pair(code);
     this.wake();
   }
 
@@ -164,11 +132,6 @@ export class Controller {
   private async mainLoop(): Promise<void> {
     while (!this.stopped) {
       try {
-        if (!this.paired) {
-          this.setState("unpaired");
-          await this.sleepOrWake(Infinity);
-          continue;
-        }
         if (this.paused) {
           this.setState("paused");
           await this.sleepOrWake(Infinity);
@@ -186,7 +149,7 @@ export class Controller {
           await this.sleepOrWake(Infinity);
           continue;
         }
-        // A wake that arrived before this point (pairing, choosing) is satisfied by this very cycle.
+        // A wake that arrived before this point (choosing a company) is satisfied by this very cycle.
         this.pendingWake = false;
         await this.cycle();
         await this.sleepOrWake(this.d.cfg.steadyPollMs);
@@ -197,50 +160,16 @@ export class Controller {
     }
   }
 
-  private async heartbeatLoop(): Promise<void> {
-    while (!this.stopped) {
-      if (this.d.heartbeat !== undefined && this.paired) await this.beat();
-      await this.d.clock.sleep(this.d.heartbeatMs ?? 60_000);
-    }
-  }
-
-  private async beat(): Promise<void> {
-    const hb = this.d.heartbeat;
-    if (hb === undefined) return;
-    let s: AgentSettings;
+  private async write(b: Batch): Promise<void> {
+    this.writing++;
     try {
-      s = await hb.tick(this.companies.map((c) => ({ guid: c.guid, name: c.name })));
+      await this.d.sink(b);
     } catch (e) {
-      if (e instanceof Error && e.message === "token rejected") this.unpair();
-      else log.warn("heartbeat failed");
-      return;
+      if (typeof e === "object" && e !== null) this.sinkErrors.add(e);
+      throw e;
+    } finally {
+      this.writing--;
     }
-    // Rule 0: only these two settings are ever taken from the cloud.
-    this.cloudPaused = s.paused;
-    this.cloudSync = new Map(s.companies.map((c) => [c.guid, c.sync]));
-    this.applyPause();
-  }
-
-  private async worker(): Promise<void> {
-    for (;;) {
-      const item = (await this.queue.pull()) as Batch & { ack?: { ok: () => void; fail: (e: unknown) => void } };
-      const { ack, ...batch } = item;
-      this.uploading++;
-      try {
-        await this.uploader.send(batch as Batch);
-        ack?.ok();
-      } catch (e) {
-        ack?.fail(e);
-      } finally {
-        this.uploading--;
-      }
-    }
-  }
-
-  private enqueue(b: Batch): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      void this.queue.push({ ...b, ack: { ok: resolve, fail: reject } } as Batch);
-    });
   }
 
   // ---- steps ----
@@ -271,7 +200,7 @@ export class Controller {
 
   private async cycle(): Promise<void> {
     const sel = this.selected ?? new Set<string>();
-    const enabled = this.companies.filter((c) => sel.has(c.guid) && this.cloudSync.get(c.guid) !== false);
+    const enabled = this.companies.filter((c) => sel.has(c.guid));
     if (enabled.length === 0) {
       this.setState("idle");
       return;
@@ -282,16 +211,11 @@ export class Controller {
       const today = ymd(this.d.clock.now());
       const finished = enabled.filter((c) => this.d.store.isInitialDone(c.name));
       const fresh = enabled.filter((c) => !this.d.store.isInitialDone(c.name));
-      // Tally reads stay serial in the governor; companies run side by side only so their uploads can overlap.
+      // Tally reads stay serial in the governor.
       await Promise.all(finished.map((c) => this.runWindows(c, this.steadyPlan(c, today), "steady")));
       if (this.initialAllowed()) {
         for (const c of fresh) {
-          this.initialActive++;
-          try {
-            await this.runWindows(c, planInitial(c.name, c.booksFrom, today), "initial");
-          } finally {
-            this.initialActive--;
-          }
+          await this.runWindows(c, planInitial(c.name, c.booksFrom, today), "initial");
           this.d.store.setInitialDone(c.name);
         }
       }
@@ -308,9 +232,25 @@ export class Controller {
     for (const w of plan) {
       if (this.stopped) return;
       if (mode === "steady") this.d.store.forget(w);
-      await this.runner.runWindow(w, mode);
+      try {
+        await this.runner.runWindow(w, mode);
+      } catch (e) {
+        this.recordFailure(c, w.entity, e);
+        throw e;
+      }
       this.emit("progress", { company: c.name, guid: c.guid, mode, done: ++done, total: plan.length, entity: w.entity });
       if (this.state === "tally-busy") this.setState("syncing");
+    }
+  }
+
+  private recordFailure(c: Found, entity: EntityName, e: unknown): void {
+    if (this.d.onFailure === undefined || e instanceof GovernorDisposedError) return;
+    if (typeof e === "object" && e !== null && this.sinkErrors.has(e)) return;
+    // The class name only: messages can carry paths or values.
+    try {
+      this.d.onFailure(c.guid, entity, e instanceof Error ? e.name : "error");
+    } catch {
+      log.warn("could not record a failed window");
     }
   }
 
@@ -330,35 +270,23 @@ export class Controller {
 
   private classify(e: unknown, fallback: AgentState): void {
     if (e instanceof GovernorDisposedError) return;
-    if (e instanceof Error && e.message === "token rejected") return this.unpair();
     if (e instanceof TallyUnreachable) return this.setState("tally-not-found");
     if (this.d.governor.state === "busy") return this.setState("tally-busy");
     log.warn("sync problem", { error: e instanceof Error ? e.name : "unknown" });
     this.setState(fallback);
   }
 
-  private unpair(): void {
-    this.d.tokens?.clear();
-    this.setState("unpaired");
-    this.wake();
-  }
-
   // ---- state ----
 
-  /** No token store means the local-only agent: there is nothing to pair. */
-  private get paired(): boolean {
-    return this.d.tokens === undefined || this.d.tokens.get() !== null;
-  }
-
   private get paused(): boolean {
-    return this.cloudPaused || this.userPaused;
+    return this.userPaused;
   }
 
   private applyPause(): void {
     if (this.paused) {
       // Queued Tally requests wait; the one in flight finishes. This is what stops the runner.
       this.d.governor.pause();
-      if (this._state !== "unpaired") this.setState("paused");
+      this.setState("paused");
     } else {
       this.d.governor.resume();
       if (this._state === "paused") {
@@ -370,9 +298,7 @@ export class Controller {
 
   private setState(s: AgentState): void {
     if (this.stopped || s === this._state) return;
-    if (this.paused && s !== "paused" && s !== "unpaired") return;
-    // A cycle that was running when the token was rejected must not overwrite "unpaired".
-    if (s !== "unpaired" && !this.paired) return;
+    if (this.paused && s !== "paused") return;
     this._state = s;
     this.emit("state", s);
   }

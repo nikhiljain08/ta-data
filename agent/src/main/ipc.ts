@@ -7,7 +7,7 @@ import { QueryInputError } from "./query/validate";
 /** The only channels the window may use. Nothing here reads or writes Tally (Rule 0). */
 export const CHANNELS = {
   out: ["agent:state", "agent:progress", "agent:update-state"],
-  in: ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"],
+  in: ["agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download", "agent:backup", "agent:restore"],
   /** Read-only data requests. Each answers with a QueryReply; none can change anything (D54). */
   query: ["query:companies", "query:kpis", "query:list", "query:detail", "query:sync-health"],
 } as const;
@@ -35,7 +35,6 @@ export interface ControllerLike {
   state: AgentState;
   snapshot(): Snapshot;
   on(ev: "state" | "progress", fn: (e: unknown) => void): void;
-  connect(code: string): Promise<void>;
   chooseCompanies(guids: string[]): Promise<void>;
   pause(): void;
   resume(): void;
@@ -52,6 +51,13 @@ export interface UpdatesLike {
   /** Opens the fixed download link in the browser. Takes nothing from the window. */
   openDownload(): void;
   mode: UpdateMode;
+}
+
+/** Backup and restore as the window sees them. The window sends only a passphrase; main picks the files with its own dialogs. */
+export type BackupReply = { ok: true; message: string } | { ok: false; error: string };
+export interface BackupLike {
+  backup(passphrase: string): Promise<BackupReply>;
+  restore(passphrase: string): Promise<BackupReply>;
 }
 
 export interface UpdatePayload {
@@ -71,6 +77,7 @@ export function registerIpc(
   send: (ch: (typeof CHANNELS.out)[number], payload: unknown) => void,
   updates?: UpdatesLike,
   queries?: QueryApi,
+  backups?: BackupLike,
 ): void {
   const updatePayload = (): UpdatePayload | undefined => (updates === undefined ? undefined : { state: updates.getState(), version: updates.version, mode: updates.mode });
   const payload = (state: AgentState): StatePayload => {
@@ -81,16 +88,6 @@ export function registerIpc(
   c.on("progress", (p) => send("agent:progress", p));
 
   updates?.onState(() => send("agent:update-state", updatePayload()));
-  ipc.handle("agent:connect", async (_e, code) => {
-    if (typeof code !== "string") throw new Error("code must be a string");
-    try {
-      await c.connect(code);
-      return {};
-    } catch (e) {
-      // pair() throws a message that is safe to show; nothing else is passed on.
-      return { error: e instanceof Error ? e.message : "Could not connect." };
-    }
-  });
   ipc.handle("agent:choose-companies", async (_e, guids) => {
     if (!Array.isArray(guids) || !guids.every((g) => typeof g === "string")) throw new Error("guids must be strings");
     await c.chooseCompanies(guids);
@@ -105,6 +102,13 @@ export function registerIpc(
   ipc.handle("agent:update-install", () => updates?.installNow() ?? "not-ready");
   // Manual mode: the window sends no URL. Any argument is ignored; main opens its own fixed constant.
   ipc.handle("agent:update-download", () => void updates?.openDownload());
+
+  const passphrase = (v: unknown): string => {
+    if (typeof v !== "string") throw new Error("passphrase must be a string");
+    return v;
+  };
+  ipc.handle("agent:backup", (_e, p) => backups?.backup(passphrase(p)) ?? { ok: false, error: "Backup is not available." });
+  ipc.handle("agent:restore", (_e, p) => backups?.restore(passphrase(p)) ?? { ok: false, error: "Restore is not available." });
 
   if (queries !== undefined) {
     // Only the request object is read; the layer validates it again. There is no channel that takes SQL or writes.
@@ -125,7 +129,6 @@ export function createPreloadApi(r: RendererIpc) {
   return {
     onState: (fn: (p: StatePayload) => void) => r.on("agent:state", (_e, p) => fn(p as StatePayload)),
     onProgress: (fn: (p: unknown) => void) => r.on("agent:progress", (_e, p) => fn(p)),
-    connect: (code: string) => r.invoke("agent:connect", code) as Promise<{ error?: string }>,
     chooseCompanies: (guids: string[]) => r.invoke("agent:choose-companies", guids),
     pause: () => r.invoke("agent:pause"),
     resume: () => r.invoke("agent:resume"),
@@ -135,6 +138,8 @@ export function createPreloadApi(r: RendererIpc) {
     checkForUpdates: () => r.invoke("agent:update-check"),
     installUpdate: () => r.invoke("agent:update-install") as Promise<InstallResult>,
     downloadUpdate: () => r.invoke("agent:update-download"),
+    backupData: (passphrase: string) => r.invoke("agent:backup", passphrase) as Promise<BackupReply>,
+    restoreData: (passphrase: string) => r.invoke("agent:restore", passphrase) as Promise<BackupReply>,
     queryCompanies: () => r.invoke("query:companies") as Promise<QueryReply<CompanyInfo[]>>,
     queryKpis: (req: { company: Scope }) => r.invoke("query:kpis", req) as Promise<QueryReply<KpiResult>>,
     queryList: (req: ListRequest) => r.invoke("query:list", req) as Promise<QueryReply<ListResult>>,

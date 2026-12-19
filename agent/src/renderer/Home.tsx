@@ -1,4 +1,5 @@
-import type { UpdatePayload } from "../main/ipc";
+import type { BackupReply, UpdatePayload } from "../main/ipc";
+import { BackupPanel } from "./BackupPanel";
 import { UpdateBar } from "./UpdateBar";
 import type { ViewModel } from "./types";
 
@@ -12,9 +13,11 @@ interface Props {
   onInstallUpdate?: () => void;
   onDownloadUpdate?: () => void;
   installBusy?: boolean;
+  onBackup?: (passphrase: string) => Promise<BackupReply>;
+  onRestore?: (passphrase: string) => Promise<BackupReply>;
 }
 
-export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, installBusy = false }: Props) {
+export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, installBusy = false, onBackup, onRestore }: Props) {
   const paused = vm.state === "paused";
   const busy = vm.state === "tally-busy";
   return (
@@ -62,6 +65,7 @@ export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckU
           ))}
         </tbody>
       </table>
+      {onBackup !== undefined && onRestore !== undefined ? <BackupPanel onBackup={onBackup} onRestore={onRestore} /> : null}
       <UpdateBar update={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} onDownload={onDownloadUpdate} busy={installBusy} />
     </div>
   );

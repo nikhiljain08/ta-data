@@ -8,9 +8,10 @@ import { realClock } from "../sched/clock";
 import { Governor } from "../sched/governor";
 import { SyncStore } from "../sync/store";
 import { TallyClient } from "../tally/client";
+import { applyRestore, BackupError, createBackup, prepareRestore } from "./backup";
 import { boot } from "./boot";
 import { Controller } from "./controller";
-import { loadOrCreateDbKey } from "./dbkey";
+import { loadOrCreateDbKey, storeDbKey } from "./dbkey";
 import { registerIpc, secureWebPreferences } from "./ipc";
 import { openReader } from "./query";
 import { openStore } from "./store/local-store";
@@ -30,6 +31,8 @@ async function start(): Promise<void> {
   const local = openStore({ path: dbPath, keyHex });
   // The window reads through its own read-only connection (opened after the writer has migrated the file).
   const reader = openReader({ path: dbPath, keyHex });
+  local.pruneSyncRuns();
+  const pruneTimer = setInterval(() => void local.pruneSyncRuns(), 6 * 60 * 60 * 1000);
   const selectionPath = join(dir, "companies.json");
   const governor = new Governor(DEFAULTS, realClock);
   const controller = new Controller({
@@ -38,9 +41,10 @@ async function start(): Promise<void> {
     store: new SyncStore(join(dir, "sync.db")),
     cfg: DEFAULTS,
     clock: realClock,
-    // Batches go to the encrypted local store. The cloud path (pairing, heartbeat, uploader) is unused until A4 removes it.
+    // Batches go to the encrypted local store.
     sink: async (b) => void local.writeBatch(b),
     onCompanies: (cs) => cs.forEach((c) => local.upsertCompany(c)),
+    onFailure: (guid, entity, message) => local.recordFailure(guid, entity, message),
     selection: {
       load: () => {
         try {
@@ -76,6 +80,43 @@ async function start(): Promise<void> {
     },
     { version: VERSION, getState: () => updater.getState(), onState: (fn) => updater.onState(fn), checkNow: () => updater.checkNow(), installNow: () => updater.installNow(), mode: updateMode, openDownload: () => void shell.openExternal(MANUAL_DOWNLOAD_URL).catch(() => {}) },
     reader,
+    {
+      backup: async (passphrase) => {
+        const pick = await dialog.showSaveDialog({ title: "Back up TallySync data", defaultPath: join(app.getPath("documents"), `TallySync-backup-${new Date().toISOString().slice(0, 10)}.tsbak`), filters: [{ name: "TallySync backup", extensions: ["tsbak"] }] });
+        if (pick.canceled || pick.filePath === undefined) return { ok: false, error: "Cancelled." };
+        try {
+          createBackup({ store: local, keyHex, passphrase, outPath: pick.filePath, workDir: dir });
+          return { ok: true, message: "Backup saved. Keep the passphrase: without it the file cannot be opened." };
+        } catch (e) {
+          return { ok: false, error: e instanceof BackupError ? e.message : "The backup could not be saved." };
+        }
+      },
+      restore: async (passphrase) => {
+        const pick = await dialog.showOpenDialog({ title: "Restore TallySync data", properties: ["openFile"], filters: [{ name: "TallySync backup", extensions: ["tsbak"] }] });
+        const inPath = pick.filePaths[0];
+        if (pick.canceled || inPath === undefined) return { ok: false, error: "Cancelled." };
+        let prepared;
+        try {
+          prepared = prepareRestore({ passphrase, inPath, dbPath });
+        } catch (e) {
+          return { ok: false, error: e instanceof BackupError ? e.message : "The backup could not be read." };
+        }
+        const sure = await dialog.showMessageBox({ type: "warning", buttons: ["Replace my data", "Cancel"], defaultId: 1, cancelId: 1, message: "Replace the data on this computer with the backup?", detail: "The current data is kept beside it as a .pre-restore file. The agent restarts." });
+        if (sure.response !== 0) return { ok: false, error: "Cancelled." };
+        controller.stop();
+        clearInterval(pruneTimer);
+        reader.close();
+        local.close();
+        try {
+          await applyRestore({ prepared, dbPath, keyPath: join(dir, "db.key"), storeKey: (k) => storeDbKey({ storage: safeStorage, path: join(dir, "db.key"), keyHex: k }) });
+        } catch {
+          dialog.showErrorBox("TallySync Agent", "The restore failed and your previous data was put back. The agent will restart.");
+        }
+        app.relaunch();
+        app.exit(0);
+        return { ok: true, message: "Restarting." };
+      },
+    },
   );
   const showWindow = (): void => {
     if (win === null || win.isDestroyed()) {
@@ -97,6 +138,7 @@ async function start(): Promise<void> {
   };
   createTray(controller, showWindow, () => {
     controller.stop();
+    clearInterval(pruneTimer);
     reader.close();
     local.close();
     app.exit(0);

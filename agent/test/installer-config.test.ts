@@ -35,8 +35,8 @@ describe("installer is per-user and stays in the app's own folder", () => {
     walk(cfg);
     expect(strings.filter((s) => /^[A-Za-z]:[\\/]|^\/|\.\.[\\/]|[\\/]Tally|tally\.ini/i.test(s) && !s.startsWith("!"))).toEqual([]);
   });
-  it("uninstall removes the agent's own data folder only (decision D34)", () => {
-    expect(cfg["nsis"].deleteAppDataOnUninstall).toBe(true);
+  it("uninstall keeps the user's data (D58, supersedes D34)", () => {
+    expect(cfg["nsis"].deleteAppDataOnUninstall).toBe(false);
   });
 });
 
@@ -80,8 +80,8 @@ describe("updates need a valid signature", () => {
 });
 
 describe("over-install keeps userData (D48)", () => {
-  it("app data is removed on uninstall only, and the installer tells the old uninstaller it is an update", () => {
-    expect(cfg["nsis"].deleteAppDataOnUninstall).toBe(true);
+  it("app data is never removed by an update, and is kept on uninstall too (D58); the installer still tells the old uninstaller it is an update", () => {
+    expect(cfg["nsis"].deleteAppDataOnUninstall).toBe(false);
     const nsis = join(AGENT, "node_modules/app-builder-lib/templates/nsis");
     const un = readFileSync(join(nsis, "uninstaller.nsh"), "utf8");
     expect(un).toMatch(/DELETE_APP_DATA_ON_UNINSTALL\s+\$\{ifNot\} \$\{isUpdated\}/);
