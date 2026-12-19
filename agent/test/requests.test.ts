@@ -183,6 +183,13 @@ describe("report request (Plan 0)", () => {
     expect(() => assertExportOnly(x)).not.toThrow();
     expect(() => assertExportOnly(x.replace("<EXPLODEFLAG>Yes", "<EXPLODEFLAG>No"))).toThrow(WriteBlockedError);
   });
+  it("Group Summary for one group: builds, escapes the name, and refuses a bad one", () => {
+    const x = buildReportRequest("Group Summary", "Abc Company", "20260401", "20270331", false, "Sundry Debtors");
+    expect(x).toContain("<GROUPNAME>Sundry Debtors</GROUPNAME>");
+    expect(() => assertExportOnly(x)).not.toThrow();
+    expect(() => assertExportOnly(x.replace("Sundry Debtors", "x<y"))).toThrow(WriteBlockedError);
+    expect(() => buildReportRequest("Group Summary", "Abc Company", "20260401", "20270331", false, "a<b")).toThrow(RequestBuildError);
+  });
   it("refuses bad names, companies and dates before building", () => {
     expect(() => buildReportRequest("Trial<Balance", "Abc Company", "20260401", "20270331")).toThrow(RequestBuildError);
     expect(() => buildReportRequest("Trial Balance", "bad<co", "20260401", "20270331")).toThrow(RequestBuildError);
