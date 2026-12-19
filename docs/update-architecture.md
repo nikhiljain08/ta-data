@@ -27,3 +27,18 @@ The launcher starts the newest verified `agent` payload from `userData/component
 ## Network rule (amends D49)
 
 The only outbound call from the agent is `check-update` and the downloads it points at (one fixed host, HTTPS, signed). No business data leaves the computer. The agent still only reads from Tally (Rule 0).
+
+## Configuration: nothing hard-coded
+
+No URL, key, port, limit or policy is fixed in the code. Each setting has a default in a shipped `config/defaults.json` (never a secret), and is overridden in this order, last wins: `defaults.json` < `%APPDATA%\tallysync-agent\config.json` < environment `TALLYSYNC_*` < installer parameters (for example `/UPDATE_URL=`). The website's Agent page shows the values in force and which source set them.
+
+| Group | Settings |
+|---|---|
+| Updates | `update.endpoint` (the `check-update` URL), `update.channel`, `update.checkEveryHours`, `update.keepVersions`, `update.autoApply` (default off: the website asks) |
+| Trust | `trust.publicKeys`: a list of `{id, key}`; a manifest names the key id that signed it, so keys can be rotated and old ones retired. A key is public, not a secret, but it still comes from config. |
+| Tally | `tally.host` (loopback only), `tally.port`, timeouts, slice start, growth and shrink limits, rest between requests, quarantine time |
+| Website | `web.port`, `web.portTries`, session length |
+| PIN | `pin.minLength`, `pin.maxLength`, `pin.lockoutSteps` |
+| Storage | data folder, backup location |
+
+Secrets: the PIN is kept only as a salted hash on disk. The Supabase service-role key and the signing private key never ship and are never in the repository; the publish script reads them from the environment or a git-ignored `.env`. The release service has no key in the agent at all, because `check-update` is public and read only. Config files are validated on load (types, ranges, `tally.host` must be loopback), and a bad value stops start-up with a clear message instead of being ignored.
