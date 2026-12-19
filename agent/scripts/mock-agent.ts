@@ -33,7 +33,10 @@ type R = Batch["records"][number];
 const now = new Date();
 const KEY = "ab".repeat(32);
 const tmp = mkdtempSync(join(tmpdir(), "mock-agent-"));
-const built = buildMockStore(join(tmp, "tally.db"), KEY, now);
+const size = process.env["MOCK_SIZE"] === "lite" ? "lite" : "full";
+console.time("mock data loaded");
+const built = buildMockStore(join(tmp, "tally.db"), KEY, now, size);
+console.timeEnd("mock data loaded");
 const rnd = ((): (() => number) => { let x = 7; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 2 ** 32); })();
 const pick = <T,>(a: T[]): T => a[Math.floor(rnd() * a.length)] as T;
 

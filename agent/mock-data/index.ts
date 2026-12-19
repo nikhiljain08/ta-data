@@ -118,12 +118,18 @@ const dateIn = (r: Rng, from: Date, to: Date): string => ymd(new Date(from.getTi
 
 // ---- A1: works contractor ---------------------------------------------------------------------------------------
 
-function contractor(now: Date, fyStart: Date, lastFyStart: Date): Book {
+function contractor(now: Date, fyStart: Date, lastFyStart: Date, mult = 1): Book {
   const r = new Rng(101);
   const b = newBook("A1 Sample Contracts (mock)", "mock-contracts");
   const clients = ["Mock Municipal Corporation", "Mock Highways Department", "Mock Water Board", "Mock Metro Rail Ltd", "Mock Housing Authority", "Mock Builders Pvt Ltd", "Mock Realty Developers", "Mock Port Trust", "Mock Education Dept", "Mock Industrial Park Ltd"];
   const subs = ["Mock Civil Works A", "Mock Shuttering Contractors", "Mock Electrical Services", "Mock Plumbing Co", "Mock Earthmovers", "Mock Waterproofing Co", "Mock Painting Contractors", "Mock Fabricators"];
   const suppliers = ["Mock Cement Dealers", "Mock Steel Traders", "Mock Aggregates Supply", "Mock Bricks & Blocks", "Mock Hardware Stores", "Mock Pipes & Fittings", "Mock Ready Mix", "Mock Fuel Station"];
+  const more = Math.min(80, Math.round(mult / 2));
+  for (let i = 0; i < more; i++) {
+    clients.push(`Mock Client ${i + 11}`);
+    subs.push(`Mock Sub-Contractor ${i + 9}`);
+    suppliers.push(`Mock Supplier ${i + 9}`);
+  }
   clients.forEach((c, i) => addLedger(b, c, "Sundry Debtors", true, -r.int(0, 3) * 150000, person(r, i, "client")));
   subs.forEach((c, i) => addLedger(b, c, "Sundry Creditors", false, r.int(0, 2) * 90000, person(r, 20 + i, "sub")));
   suppliers.forEach((c, i) => addLedger(b, c, "Sundry Creditors", false, r.int(0, 2) * 60000, person(r, 40 + i, "supp")));
@@ -137,58 +143,71 @@ function contractor(now: Date, fyStart: Date, lastFyStart: Date): Book {
     ["Proprietor's Capital", "Capital Account", false, 6000000], ["Machinery Loan", "Loans (Liability)", false, 1500000],
   ] as [string, string, boolean, number][]) addLedger(b, n, p, d, o);
 
-  return books(b, r, clients, subs, suppliers, "HDFC Current A/c (mock)", now, fyStart, lastFyStart);
+  return books(b, r, clients, subs, suppliers, "HDFC Current A/c (mock)", now, fyStart, lastFyStart, mult);
 }
 
-/** The contractor's vouchers, all balanced except one deliberate example. */
-function books(b: Book, r: Rng, clients: string[], subs: string[], suppliers: string[], bank: string, now: Date, fyStart: Date, lastFyStart: Date): Book {
+const QTY: Record<string, [number, number]> = { Cement: [50, 500], "TMT Steel 12mm": [1, 20], "River Sand": [10, 100], "Aggregate 20mm": [10, 100], "Red Bricks": [1000, 10000], "PVC Pipe 110mm": [20, 200] };
+
+/** The contractor's vouchers, balanced except one deliberate example. `mult` scales the volume (1 = about 580 vouchers). */
+function books(b: Book, r: Rng, clients: string[], subs: string[], suppliers: string[], bank: string, now: Date, fyStart: Date, lastFyStart: Date, mult: number): Book {
   const yesterday = new Date(now.getTime() - 86_400_000);
   const spans: [Date, Date, number][] = [[lastFyStart, new Date(fyStart.getTime() - 86_400_000), 1], [fyStart, yesterday, 2]];
+  const rates: Record<string, number> = { Cement: 380, "TMT Steel 12mm": 62000, "River Sand": 1500, "Aggregate 20mm": 1300, "Red Bricks": 9, "PVC Pipe 110mm": 420 };
+  const items = Object.keys(rates);
   for (const [from, to, scale] of spans) {
-    for (let i = 0; i < 35 * scale; i++) {
+    const k = scale * mult;
+    const before = new Map(b.closing);
+    const bills = new Map<string, number>();
+    const bump = (p: string): void => void bills.set(p, (bills.get(p) ?? 0) + 1);
+    for (let i = 0; i < 35 * k; i++) {
       const client = r.pick(clients);
+      bump(client);
       const base = r.int(8, 90) * 10000;
       const gst = base * 0.09;
       const retention = base * 0.05;
       const tds = base * 0.02;
       addVoucher(b, "Sales", dateIn(r, from, to), client, [[client, "Dr", base + 2 * gst - retention - tds], ["Retention Receivable", "Dr", retention], ["TDS Receivable", "Dr", tds], ["Works Contract Income", "Cr", base], ["Output CGST", "Cr", gst], ["Output SGST", "Cr", gst]],
-        { invoice: true, narration: `Running bill ${i + 1} for work executed`, gst: [{ hsn: "9954", taxable: base, cgst: gst, sgst: gst, igst: 0 }], cancelled: i === 7 && scale === 2 });
+        { invoice: true, narration: `Running bill ${i + 1} for work executed`, gst: [{ hsn: "9954", taxable: base, cgst: gst, sgst: gst, igst: 0 }], cancelled: scale === 2 && i % 211 === 7 });
     }
-    for (let i = 0; i < 28 * scale; i++) {
+    for (let i = 0; i < 28 * k; i++) {
       const supp = r.pick(suppliers);
-      const item = r.pick(["Cement", "TMT Steel 12mm", "River Sand", "Aggregate 20mm", "Red Bricks", "PVC Pipe 110mm"]);
-      const rates: Record<string, number> = { Cement: 380, "TMT Steel 12mm": 62000, "River Sand": 1500, "Aggregate 20mm": 1300, "Red Bricks": 9, "PVC Pipe 110mm": 420 };
-      const qty = r.int(5, 200);
+      bump(supp);
+      const item = r.pick(items);
+      const [qlo, qhi] = QTY[item] ?? [5, 200];
+      const qty = r.int(qlo, qhi);
       const rate = rates[item] ?? 100;
       const base = qty * rate;
       const gst = base * 0.09;
       addVoucher(b, "Purchase", dateIn(r, from, to), supp, [["Material Purchases", "Dr", base], ["Input CGST", "Dr", gst], ["Input SGST", "Dr", gst], [supp, "Cr", base + 2 * gst]],
         { invoice: true, inventory: [{ item, godown: r.pick(["Site A", "Site B", "Main Store"]), qty, rate, debit: true }], gst: [{ hsn: "2523", taxable: base, cgst: gst, sgst: gst, igst: 0 }] });
     }
-    for (let i = 0; i < 14 * scale; i++) {
+    for (let i = 0; i < 14 * k; i++) {
       const sub = r.pick(subs);
+      bump(sub);
       const base = r.int(3, 40) * 10000;
       const gst = base * 0.09;
       const tds = base * 0.01;
       addVoucher(b, "Purchase", dateIn(r, from, to), sub, [["Sub-Contract Charges", "Dr", base], ["Input CGST", "Dr", gst], ["Input SGST", "Dr", gst], ["TDS Payable", "Cr", tds], [sub, "Cr", base + 2 * gst - tds]], { narration: "Sub-contractor bill, TDS 1% deducted" });
     }
-    for (let i = 0; i < 40 * scale; i++) {
-      const c = r.pick(clients);
-      const amt = r.int(5, 80) * 10000;
-      addVoucher(b, "Receipt", dateIn(r, from, to), c, [[bank, "Dr", amt], [c, "Cr", amt]], { narration: "Against running bill" });
+    // Settle most of what each party was billed in this span, in a few part receipts or payments.
+    for (const [party, count] of bills) {
+      const isClient = clients.includes(party);
+      const billed = Math.abs((b.closing.get(party) ?? 0) - (before.get(party) ?? 0));
+      const share = billed * (isClient ? 0.8 : 0.85);
+      const parts = Math.max(1, Math.round(count * 1.2));
+      for (let i = 0; i < parts; i++) {
+        const amt = Math.max(1000, Math.round(((share / parts) * (0.7 + r.next() * 0.6)) / 100) * 100);
+        if (isClient) addVoucher(b, "Receipt", dateIn(r, from, to), party, [[bank, "Dr", amt], [party, "Cr", amt]], { narration: "Against running bill" });
+        else addVoucher(b, "Payment", dateIn(r, from, to), party, [[party, "Dr", amt], [bank, "Cr", amt]], { narration: "Part payment" });
+      }
     }
-    for (let i = 0; i < 40 * scale; i++) {
-      const p = r.pick([...subs, ...suppliers]);
-      const amt = r.int(2, 40) * 10000;
-      addVoucher(b, "Payment", dateIn(r, from, to), p, [[p, "Dr", amt], [bank, "Cr", amt]], { narration: "Part payment" });
-    }
-    for (let i = 0; i < 30 * scale; i++) {
+    for (let i = 0; i < 30 * k; i++) {
       const e = r.pick(["Labour Charges", "Machinery Hire", "Site Expenses", "Salaries", "Office Rent", "Bank Charges"]);
       const amt = r.int(1, 25) * 5000;
       addVoucher(b, "Payment", dateIn(r, from, to), e, [[e, "Dr", amt], [r.pick([bank, "Cash"]), "Cr", amt]]);
     }
-    for (let i = 0; i < 4 * scale; i++) addVoucher(b, "Contra", dateIn(r, from, to), "Cash", [["Cash", "Dr", 50000], [bank, "Cr", 50000]], { narration: "Cash withdrawn for site" });
-    addVoucher(b, "Journal", dateIn(r, from, to), "TDS Payable", [["TDS Payable", "Dr", 25000], [bank, "Cr", 25000]], { narration: "TDS deposited with the government" });
+    for (let i = 0; i < 4 * k; i++) addVoucher(b, "Contra", dateIn(r, from, to), "Cash", [["Cash", "Dr", 50000], [bank, "Cr", 50000]], { narration: "Cash withdrawn for site" });
+    for (let i = 0; i < Math.max(1, Math.round(k / 4)); i++) addVoucher(b, "Journal", dateIn(r, from, to), "TDS Payable", [["TDS Payable", "Dr", 25000], [bank, "Cr", 25000]], { narration: "TDS deposited with the government" });
   }
   addVoucher(b, "Journal", ymd(new Date(now.getTime() - 3 * 86_400_000)), "Site Expenses", [["Site Expenses", "Dr", 12000], ["Cash", "Cr", 12000]], { narration: "MOCK: intentionally unbalanced voucher (data-quality example)", skew: 750 });
   addVoucher(b, "Sales", ymd(new Date(now.getTime() - 2 * 86_400_000)), clients[0] as string, [[clients[0] as string, "Dr", 118000], ["Works Contract Income", "Cr", 100000], ["Output CGST", "Cr", 9000], ["Output SGST", "Cr", 9000]], { invoice: true, optional: true, narration: "MOCK: optional (draft) voucher" });
@@ -379,7 +398,8 @@ export interface MockStore {
 
 /** Builds every mock company into a new encrypted store at `path`. `now` fixes "today" so dates line up with the financial year. */
 /** Makes the books from the seeded generator. Dates are anchored to `now`; the result is saved with `npm run mock:data`. */
-export function generateMockData(now: Date): MockFile[] {
+/** `contractorMult` scales A1 (1 = about 600 vouchers; 81 = about 50,000 records). */
+export function generateMockData(now: Date, o: { contractorMult?: number } = {}): MockFile[] {
   const fyYear = now.getUTCMonth() >= 3 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
   const fyStart = new Date(Date.UTC(fyYear, 3, 1));
   const lastFyStart = new Date(Date.UTC(fyYear - 1, 3, 1));
@@ -390,7 +410,7 @@ export function generateMockData(now: Date): MockFile[] {
     write(c, b, booksFrom, opts);
     if (c.file) out.push(c.file);
   };
-  add(contractor(now, fyStart, lastFyStart), { stock: "contracts", stockValues: false });
+  add(contractor(now, fyStart, lastFyStart, o.contractorMult ?? 1), { stock: "contracts", stockValues: false });
   add(trader(now, fyStart, lastFyStart), { stock: "trade", stockValues: true });
   add(services(now, fyStart), { stock: "none", stockValues: false });
   add(exporter(now, fyStart), { stock: "none", stockValues: false });
@@ -410,9 +430,12 @@ export function loadMockData(dir: string): MockFile[] | null {
 }
 
 /** Loads the saved JSON books into a new encrypted store (or generates them if none are saved), then sets the sync states the design needs. */
-export function buildMockStore(path: string, keyHex: string, now: Date, dataDir: string = DATA_DIR): MockStore {
+export const FULL_MULT = 81;
+
+/** size "full" (default for the mock agent): A1 is generated at about 50,000 records, same seed every time. "lite": the small saved JSON books. */
+export function buildMockStore(path: string, keyHex: string, now: Date, size: "full" | "lite" = "full", dataDir: string = DATA_DIR): MockStore {
   const store = openStore({ path, keyHex });
-  for (const f of loadMockData(dataDir) ?? generateMockData(now)) {
+  for (const f of (size === "lite" ? loadMockData(dataDir) : null) ?? generateMockData(now, size === "full" ? { contractorMult: FULL_MULT } : {})) {
     store.upsertCompany({ guid: f.company.guid, name: f.company.name, booksFrom: f.company.booksFrom });
     if (f.company.currency !== "INR") store.setCompanyCurrency(f.company.guid, f.company.currency);
     for (const b of f.batches) store.writeBatch(b);
