@@ -207,9 +207,9 @@ Total:                                     262/262 passing
 | Repo | Role | Talks to |
 |---|---|---|
 | `ta-data` | Windows agent. Tally XML -> Postgres (Supabase). **Owns the v1 DB schema only** (Alembic 0001-0003). | Tally :9000, Postgres |
-| `ta-dashboard` | Next.js UI. **Read-only consumer** of the v2 DB: reads Supabase with the signed-in user's session and the anon key (no `/api/data/*`, no service role). **Owns the v2 schema** (`supabase/migrations/`) and Edge Functions. | Supabase |
+| `ta-dashboard` | Static download page for the agent installer (D59). No sign-in, no database, no Supabase, no Edge Functions. | GitHub public releases API |
 
-Data flow: `Tally -> ta-data -> Postgres -> ta-dashboard`. No AI agent anywhere (D49); `ta-mcp` is retired.
+Data flow: `Tally -> agent (ta-data/agent) -> encrypted local SQLite -> dashboard inside the agent window` (D50, D56). `ta-dashboard` only hosts the download page. No cloud database, no AI agent anywhere (D49); `ta-mcp` is retired.
 
 ### Contracts: change one side, check the other
 
