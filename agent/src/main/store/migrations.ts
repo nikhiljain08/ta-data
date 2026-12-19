@@ -250,4 +250,21 @@ CREATE TABLE sync_runs (
 CREATE INDEX sync_runs_company_idx ON sync_runs (company_id, started_at DESC);
 `,
   },
+  {
+    version: 2,
+    // Currency is a company setting the agent never learns from Tally (same as the cloud schema, v2 0009).
+    // The roll-up groups by it, so two currencies are never added together. sync_runs index: latest run per entity.
+    sql: `
+ALTER TABLE companies ADD COLUMN currency TEXT NOT NULL DEFAULT 'INR' CHECK (currency GLOB '[A-Z][A-Z][A-Z]');
+CREATE INDEX sync_runs_entity_idx ON sync_runs (company_id, entity, id DESC);
+`,
+  },
+  {
+    version: 3,
+    // The ledger and stock item detail pages look up every voucher line of one name in one company.
+    sql: `
+CREATE INDEX voucher_ledger_entries_ledger_idx ON voucher_ledger_entries (company_id, ledger_name);
+CREATE INDEX voucher_inventory_entries_item_idx ON voucher_inventory_entries (company_id, stock_item_name);
+`,
+  },
 ];

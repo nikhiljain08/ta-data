@@ -444,3 +444,30 @@ describe("writeBatch: guards", () => {
     expect(() => s.selectAll("PRAGMA user_version = 3")).toThrow();
   });
 });
+
+describe("company currency (migration 2)", () => {
+  it("defaults to INR and can be set to another 3-letter code", () => {
+    const s = open();
+    acme(s);
+    const cur = () => (s.selectAll("SELECT currency FROM companies WHERE guid = ?", G)[0] as { currency: string }).currency;
+    expect(cur()).toBe("INR");
+    s.setCompanyCurrency(G, "USD");
+    expect(cur()).toBe("USD");
+  });
+
+  it("refuses a bad code or an unknown company", () => {
+    const s = open();
+    acme(s);
+    expect(() => s.setCompanyCurrency(G, "usd")).toThrow(/currency/);
+    expect(() => s.setCompanyCurrency(G, "US")).toThrow(/currency/);
+    expect(() => s.setCompanyCurrency("nope", "USD")).toThrow(/unknown company/);
+  });
+
+  it("keeps the currency when Tally reports the company again", () => {
+    const s = open();
+    acme(s);
+    s.setCompanyCurrency(G, "USD");
+    acme(s, G, "Acme Renamed");
+    expect((s.selectAll("SELECT currency FROM companies")[0] as { currency: string }).currency).toBe("USD");
+  });
+});

@@ -79,6 +79,13 @@ export class LocalStore {
     ).run(c.guid, c.name, c.booksFrom);
   }
 
+  /** A company setting, not Tally data: the roll-up never adds two currencies. */
+  setCompanyCurrency(companyGuid: string, currency: string): void {
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error("currency must be 3 upper-case letters");
+    const r = this.stmt("UPDATE companies SET currency = ? WHERE guid = ?").run(currency, companyGuid);
+    if (r.changes === 0) throw new Error("unknown company");
+  }
+
   checkpoint(companyGuid: string, entity: EntityName): number {
     const row = this.stmt(
       "SELECT last_alter_id AS n FROM sync_checkpoints WHERE entity = ? AND company_id = (SELECT id FROM companies WHERE guid = ?)",
