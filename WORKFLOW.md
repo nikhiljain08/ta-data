@@ -47,7 +47,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 | 2026-12-17 | `settings.py`: `settings_customise_sources` signature matched to BaseSettings (mypy, `file_secret_settings`) |
 | 2026-12-17 | `settings.py`: fall back to config DB URL when no keyring backend (5 tests) |
 | 2026-07-02 | Amount parsing fix; voucher sub-parts and negative amounts; TDL field access (voucher party/narration, ledger GSTIN/email/address); upsert fix |
-| 2026-12-19 | Agent update state + UI (D46) |
+| 2026-12-19 | Agent update state + UI (D47) |
 | 2026-06-30 | Track `tallysync.spec` for CI; pywin32 Windows-only dependency |
 | 2026-06-29 | GitHub Actions Windows exe build; sync fixes |
 
