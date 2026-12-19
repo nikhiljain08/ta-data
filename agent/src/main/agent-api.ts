@@ -1,3 +1,4 @@
+import type { ComponentsState } from "./components/check";
 import type { AgentState } from "./controller";
 import type { InstallResult, UpdateState } from "./updater";
 import type { UpdateMode } from "./update-info";
@@ -42,12 +43,14 @@ export interface UpdatesLike {
   /** Opens the fixed download link in the browser. Takes nothing from the page. */
   openDownload(): void;
   mode: UpdateMode;
+  components?(): ComponentsState;
 }
 
 export interface UpdatePayload {
   state: UpdateState;
   version: string;
   mode: UpdateMode;
+  components?: ComponentsState;
 }
 
 export type BackupReply = { ok: true; message: string } | { ok: false; error: string };
@@ -95,7 +98,7 @@ export function createAgentApi(c: ControllerLike, updates?: UpdatesLike, backups
       state: c.state,
       ...c.snapshot(),
       progress: { ...progress },
-      ...(updates === undefined ? {} : { update: { state: updates.getState(), version: updates.version, mode: updates.mode } }),
+      ...(updates === undefined ? {} : { update: { state: updates.getState(), version: updates.version, mode: updates.mode, ...(updates.components === undefined ? {} : { components: updates.components() }) } }),
     }),
     activity: () => activity?.recent() ?? [],
     chooseCompanies: (guids) => c.chooseCompanies(guids),

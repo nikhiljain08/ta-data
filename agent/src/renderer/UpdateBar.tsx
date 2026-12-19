@@ -40,6 +40,7 @@ export function UpdateBar({ update, onCheck, onInstall, onDownload = () => {}, b
     <footer className="updates">
       <span>Version {update.version}</span>
       {s.kind === "available" && <span className="chip">Version {s.version} is available</span>}
+      {update.components?.kind === "available" && <span className="chip">Upgrade available: {update.components.plan.map((p) => `${p.component} ${p.version}`).join(", ")}</span>}
       {text !== "" && <span className="chip">{text}</span>}
       {s.kind === "ready" && !manual && busy === true && <span className="chip warn">Busy uploading. Try again in a moment.</span>}
       {s.kind === "available" && (

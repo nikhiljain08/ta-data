@@ -21,6 +21,8 @@ import { createTray } from "./tray";
 import { startNextApp, type NextApp } from "./web/next-app";
 import { PinStore } from "./web/pin";
 import { startWebServer, type WebServer } from "./web/server";
+import { ComponentChecker } from "./components/check";
+import { loadUpdateConfig } from "../config/update-config";
 import { fetchLatestVersion } from "./release-check";
 import { getUpdateMode, MANUAL_DOWNLOAD_URL } from "./update-info";
 import { startUpdater } from "./updater";
@@ -79,6 +81,25 @@ async function start(): Promise<void> {
     canRestart: () => controller.canRestart(),
   });
 
+  let configText: string | null = null;
+  try {
+    configText = readFileSync(join(dir, "config.json"), "utf8");
+  } catch {
+    configText = null;
+  }
+  const updateCfg = loadUpdateConfig(configText, process.env);
+  // A dev run does not call the release service unless asked to.
+  const checker = new ComponentChecker({
+    config: { ...updateCfg.config, enabled: updateCfg.config.enabled && (app.isPackaged || process.env.TALLYSYNC_UPDATE_DEV === "1") },
+    installed: () => ({ runtime: VERSION, agent: VERSION }),
+    setTimer: (fn, ms) => {
+      const t = setInterval(fn, ms);
+      return { stop: () => clearInterval(t) };
+    },
+    log: (l) => console.log(l),
+  });
+  checker.start();
+
   let web: WebServer | null = null;
   let nextApp: NextApp | null = null;
   const backups: BackupLike = {
@@ -122,7 +143,7 @@ async function start(): Promise<void> {
   };
   const agent = createAgentApi(
     controller,
-    { version: VERSION, getState: () => updater.getState(), checkNow: () => updater.checkNow(), installNow: () => updater.installNow(), mode: updateMode, openDownload: () => void shell.openExternal(MANUAL_DOWNLOAD_URL).catch(() => {}) },
+    { version: VERSION, getState: () => updater.getState(), checkNow: () => updater.checkNow(), installNow: () => updater.installNow(), mode: updateMode, components: () => checker.getState(), openDownload: () => void shell.openExternal(MANUAL_DOWNLOAD_URL).catch(() => {}) },
     backups,
     activity,
   );
