@@ -10,10 +10,11 @@ interface Props {
   update?: UpdatePayload | null;
   onCheckUpdate?: () => void;
   onInstallUpdate?: () => void;
+  onDownloadUpdate?: () => void;
   installBusy?: boolean;
 }
 
-export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, installBusy = false }: Props) {
+export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, onDownloadUpdate = () => {}, installBusy = false }: Props) {
   const paused = vm.state === "paused";
   const busy = vm.state === "tally-busy";
   return (
@@ -61,7 +62,7 @@ export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckU
           ))}
         </tbody>
       </table>
-      <UpdateBar update={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} busy={installBusy} />
+      <UpdateBar update={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} onDownload={onDownloadUpdate} busy={installBusy} />
     </div>
   );
 }

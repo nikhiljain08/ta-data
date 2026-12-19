@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, safeStorage } from "electron";
+import { app, BrowserWindow, ipcMain, safeStorage, shell } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { join } from "node:path";
@@ -16,6 +16,8 @@ import { boot } from "./boot";
 import { Controller } from "./controller";
 import { registerIpc, secureWebPreferences } from "./ipc";
 import { createTray } from "./tray";
+import { fetchLatestVersion } from "./release-check";
+import { getUpdateMode, MANUAL_DOWNLOAD_URL } from "./update-info";
 import { startUpdater } from "./updater";
 
 // Set by the installer config (Task 10). Never a Tally address: Tally is always 127.0.0.1.
@@ -51,7 +53,11 @@ function start(): void {
   });
 
   let win: BrowserWindow | null = null;
+  const updateMode = getUpdateMode();
   const updater = startUpdater({
+    mode: updateMode,
+    currentVersion: VERSION,
+    fetchLatest: () => fetchLatestVersion(),
     updater: electronUpdater.autoUpdater,
     packaged: app.isPackaged,
     setTimer: (fn, ms) => {
@@ -67,7 +73,7 @@ function start(): void {
     (ch, payload) => {
       if (win !== null && !win.isDestroyed()) win.webContents.send(ch, payload);
     },
-    { version: VERSION, getState: () => updater.getState(), onState: (fn) => updater.onState(fn), checkNow: () => updater.checkNow(), installNow: () => updater.installNow() },
+    { version: VERSION, getState: () => updater.getState(), onState: (fn) => updater.onState(fn), checkNow: () => updater.checkNow(), installNow: () => updater.installNow(), mode: updateMode, openDownload: () => void shell.openExternal(MANUAL_DOWNLOAD_URL).catch(() => {}) },
   );
   const showWindow = (): void => {
     if (win === null || win.isDestroyed()) {

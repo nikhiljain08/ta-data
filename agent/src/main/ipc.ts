@@ -1,10 +1,11 @@
 import type { AgentState } from "./controller";
 import type { InstallResult, UpdateState } from "./updater";
+import type { UpdateMode } from "./update-info";
 
 /** The only channels the window may use. Nothing here reads or writes Tally (Rule 0). */
 export const CHANNELS = {
   out: ["agent:state", "agent:progress", "agent:update-state"],
-  in: ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install"],
+  in: ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"],
 } as const;
 
 export interface Snapshot {
@@ -30,11 +31,15 @@ export interface UpdatesLike {
   onState(fn: (s: UpdateState) => void): void;
   checkNow(): void;
   installNow(): InstallResult;
+  /** Opens the fixed download link in the browser. Takes nothing from the window. */
+  openDownload(): void;
+  mode: UpdateMode;
 }
 
 export interface UpdatePayload {
   state: UpdateState;
   version: string;
+  mode: UpdateMode;
 }
 
 export interface StatePayload extends Snapshot {
@@ -48,7 +53,7 @@ export function registerIpc(
   send: (ch: (typeof CHANNELS.out)[number], payload: unknown) => void,
   updates?: UpdatesLike,
 ): void {
-  const updatePayload = (): UpdatePayload | undefined => (updates === undefined ? undefined : { state: updates.getState(), version: updates.version });
+  const updatePayload = (): UpdatePayload | undefined => (updates === undefined ? undefined : { state: updates.getState(), version: updates.version, mode: updates.mode });
   const payload = (state: AgentState): StatePayload => {
     const update = updatePayload();
     return { state, ...c.snapshot(), ...(update === undefined ? {} : { update }) };
@@ -79,6 +84,8 @@ export function registerIpc(
   // Update checks go only to electron-updater, which talks to our signed releases repo.
   ipc.handle("agent:update-check", () => updates?.checkNow());
   ipc.handle("agent:update-install", () => updates?.installNow() ?? "not-ready");
+  // Manual mode: the window sends no URL. Any argument is ignored; main opens its own fixed constant.
+  ipc.handle("agent:update-download", () => void updates?.openDownload());
 }
 
 export interface RendererIpc {
@@ -99,6 +106,7 @@ export function createPreloadApi(r: RendererIpc) {
     onUpdateState: (fn: (p: UpdatePayload) => void) => r.on("agent:update-state", (_e, p) => fn(p as UpdatePayload)),
     checkForUpdates: () => r.invoke("agent:update-check"),
     installUpdate: () => r.invoke("agent:update-install") as Promise<InstallResult>,
+    downloadUpdate: () => r.invoke("agent:update-download"),
   };
 }
 export type PreloadApi = ReturnType<typeof createPreloadApi>;

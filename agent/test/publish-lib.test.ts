@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs helper without type declarations
 import * as lib from "../scripts/publish-lib.mjs";
 
-const { compareVersions, isNewerThan, parseVersion, selectReleaseFiles, checkSigning, parseEnvFile, downloadUrl, signingEnv } = lib as Record<string, any>;
+const { compareVersions, isNewerThan, parseVersion, selectReleaseFiles, checkSigning, parseEnvFile, downloadUrl, signingEnv, updateModeFor, buildEnvFor } = lib as Record<string, any>;
 
 describe("versions", () => {
   it("accepts 0.1.N only", () => {
@@ -87,5 +87,34 @@ describe("misc", () => {
     expect(downloadUrl("TallySyncAgentSetup.exe")).toBe(
       "https://github.com/nikhiljain08/tallysync-downloads/releases/latest/download/TallySyncAgentSetup.exe",
     );
+  });
+});
+
+describe("updateModeFor", () => {
+  it("is auto only when both signing variables are set", () => {
+    expect(updateModeFor({ WIN_CSC_LINK: "c.pfx", WIN_CSC_KEY_PASSWORD: "pw" })).toBe("auto");
+  });
+  it("is manual when either is missing or empty", () => {
+    expect(updateModeFor({})).toBe("manual");
+    expect(updateModeFor({ WIN_CSC_LINK: "c.pfx" })).toBe("manual");
+    expect(updateModeFor({ WIN_CSC_KEY_PASSWORD: "pw" })).toBe("manual");
+    expect(updateModeFor({ WIN_CSC_LINK: "", WIN_CSC_KEY_PASSWORD: "" })).toBe("manual");
+  });
+});
+
+describe("buildEnvFor", () => {
+  const full = { WIN_CSC_LINK: "c.pfx", WIN_CSC_KEY_PASSWORD: "pw", PATH: "x" };
+  it("--unsigned drops the signing variables, so the build is manual mode", () => {
+    const e = buildEnvFor(full, true);
+    expect(e).toEqual({ PATH: "x" });
+    expect(updateModeFor(e)).toBe("manual");
+  });
+  it("a signed build keeps them, so it stays auto", () => {
+    expect(buildEnvFor(full, false)).toEqual(full);
+    expect(updateModeFor(buildEnvFor(full, false))).toBe("auto");
+  });
+  it("does not change the object it was given", () => {
+    buildEnvFor(full, true);
+    expect(full.WIN_CSC_LINK).toBe("c.pfx");
   });
 });

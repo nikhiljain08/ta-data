@@ -12,7 +12,8 @@ const MAIN = join(AGENT, "dist/main");
 
 // The renderer is built by `vite build` (covered by `npm run build`); here only the main process is built.
 beforeAll(() => {
-  execFileSync(process.execPath, [join(AGENT, "scripts/build-main.mjs")], { cwd: AGENT });
+  const { WIN_CSC_LINK: _l, WIN_CSC_KEY_PASSWORD: _p, ...env } = process.env;
+  execFileSync(process.execPath, [join(AGENT, "scripts/build-main.mjs")], { cwd: AGENT, env });
 }, 60_000);
 
 describe("main-process build", () => {
@@ -38,6 +39,12 @@ describe("main-process build", () => {
       expect(r.stderr).toBe("");
       expect(r.status).toBe(0);
     }
+  });
+  it("bakes in manual update mode when no signing certificate is set (D48)", () => {
+    const src = readFileSync(join(MAIN, "index.js"), "utf8");
+    expect(src).not.toContain("__UPDATE_MODE__");
+    expect(src).toMatch(/baked = false \? void 0 : "manual"/);
+    expect(readFileSync(join(AGENT, "scripts/build-main.mjs"), "utf8")).toMatch(/updateModeFor\(process\.env\)/);
   });
   it("preload needs only electron, so the sandbox can load it", () => {
     const src = readFileSync(join(MAIN, "preload.js"), "utf8");
