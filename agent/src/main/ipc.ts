@@ -1,9 +1,10 @@
 import type { AgentState } from "./controller";
+import type { InstallResult, UpdateState } from "./updater";
 
 /** The only channels the window may use. Nothing here reads or writes Tally (Rule 0). */
 export const CHANNELS = {
-  out: ["agent:state", "agent:progress"],
-  in: ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry"],
+  out: ["agent:state", "agent:progress", "agent:update-state"],
+  in: ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install"],
 } as const;
 
 export interface Snapshot {
@@ -22,19 +23,40 @@ export interface ControllerLike {
   syncNow(): void;
 }
 
+/** The updater as the window sees it. Nothing here touches Tally. */
+export interface UpdatesLike {
+  version: string;
+  getState(): UpdateState;
+  onState(fn: (s: UpdateState) => void): void;
+  checkNow(): void;
+  installNow(): InstallResult;
+}
+
+export interface UpdatePayload {
+  state: UpdateState;
+  version: string;
+}
+
 export interface StatePayload extends Snapshot {
   state: AgentState;
+  update?: UpdatePayload;
 }
 
 export function registerIpc(
   ipc: { handle(ch: string, fn: (e: unknown, ...a: unknown[]) => unknown): void },
   c: ControllerLike,
   send: (ch: (typeof CHANNELS.out)[number], payload: unknown) => void,
+  updates?: UpdatesLike,
 ): void {
-  const payload = (state: AgentState): StatePayload => ({ state, ...c.snapshot() });
+  const updatePayload = (): UpdatePayload | undefined => (updates === undefined ? undefined : { state: updates.getState(), version: updates.version });
+  const payload = (state: AgentState): StatePayload => {
+    const update = updatePayload();
+    return { state, ...c.snapshot(), ...(update === undefined ? {} : { update }) };
+  };
   c.on("state", (s) => send("agent:state", payload(s as AgentState)));
   c.on("progress", (p) => send("agent:progress", p));
 
+  updates?.onState(() => send("agent:update-state", updatePayload()));
   ipc.handle("agent:connect", async (_e, code) => {
     if (typeof code !== "string") throw new Error("code must be a string");
     try {
@@ -54,6 +76,9 @@ export function registerIpc(
   ipc.handle("agent:sync-now", () => c.syncNow());
   // "Check again" only wakes the loop; the controller then sends the same read-only company list request.
   ipc.handle("agent:retry", () => c.syncNow());
+  // Update checks go only to electron-updater, which talks to our signed releases repo.
+  ipc.handle("agent:update-check", () => updates?.checkNow());
+  ipc.handle("agent:update-install", () => updates?.installNow() ?? "not-ready");
 }
 
 export interface RendererIpc {
@@ -71,6 +96,9 @@ export function createPreloadApi(r: RendererIpc) {
     resume: () => r.invoke("agent:resume"),
     syncNow: () => r.invoke("agent:sync-now"),
     retry: () => r.invoke("agent:retry"),
+    onUpdateState: (fn: (p: UpdatePayload) => void) => r.on("agent:update-state", (_e, p) => fn(p as UpdatePayload)),
+    checkForUpdates: () => r.invoke("agent:update-check"),
+    installUpdate: () => r.invoke("agent:update-install") as Promise<InstallResult>,
   };
 }
 export type PreloadApi = ReturnType<typeof createPreloadApi>;

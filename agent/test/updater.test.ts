@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { startUpdater, type UpdaterLike } from "../src/main/updater";
+import { reduceUpdate, startUpdater, type UpdateState, type UpdaterLike } from "../src/main/updater";
 
-function fake(): UpdaterLike & { handlers: Record<string, (a: unknown) => void>; check: ReturnType<typeof vi.fn> } {
+function fake(): UpdaterLike & { handlers: Record<string, (a: unknown) => void>; check: ReturnType<typeof vi.fn>; quitAndInstall: ReturnType<typeof vi.fn> } {
   const handlers: Record<string, (a: unknown) => void> = {};
   const check = vi.fn(async () => null);
   return {
@@ -17,6 +17,7 @@ function fake(): UpdaterLike & { handlers: Record<string, (a: unknown) => void>;
     on(ev: string, fn: (a: unknown) => void) {
       handlers[ev] = fn;
     },
+    quitAndInstall: vi.fn(),
     checkForUpdates: check,
   } as never;
 }
@@ -26,18 +27,21 @@ const timers = () => {
 };
 
 describe("updater", () => {
-  it("does nothing when not packaged", () => {
+  it("does nothing when not packaged, and reports idle with a plain note", () => {
     const u = fake();
     const t = timers();
-    expect(startUpdater({ updater: u, packaged: false, setTimer: t.setTimer, log: () => {} })).toBeNull();
+    const h = startUpdater({ updater: u, packaged: false, setTimer: t.setTimer, log: () => {} });
     expect(u.check).not.toHaveBeenCalled();
     expect(t.fns).toHaveLength(0);
+    expect(h.getState()).toEqual({ kind: "idle", note: "Updates are off in dev builds." });
+    h.checkNow();
+    expect(u.check).not.toHaveBeenCalled();
+    expect(h.installNow()).toBe("not-ready");
   });
   it("when packaged: no downgrade, no prerelease, checks now and on the timer", () => {
     const u = fake();
     const t = timers();
     const h = startUpdater({ updater: u, packaged: true, setTimer: t.setTimer, log: () => {} });
-    expect(h).not.toBeNull();
     expect(u.allowDowngrade).toBe(false);
     expect(u.allowPrerelease).toBe(false);
     expect(u.autoDownload).toBe(true);
@@ -64,8 +68,103 @@ describe("updater", () => {
   });
   it("stop clears the timer", () => {
     const t = timers();
-    startUpdater({ updater: fake(), packaged: true, setTimer: t.setTimer, log: () => {} })!.stop();
+    startUpdater({ updater: fake(), packaged: true, setTimer: t.setTimer, log: () => {} }).stop();
     expect(t.fns).toHaveLength(0);
+  });
+});
+
+const opts = (u: ReturnType<typeof fake>, extra: object = {}) => ({ updater: u, packaged: true, setTimer: timers().setTimer, log: () => {}, ...extra });
+
+describe("reduceUpdate", () => {
+  const idle: UpdateState = { kind: "idle" };
+  it("walks through the normal path", () => {
+    let s = reduceUpdate(idle, { type: "checking" });
+    expect(s).toEqual({ kind: "checking" });
+    s = reduceUpdate(s, { type: "available" });
+    expect(s).toEqual({ kind: "downloading", percent: 0 });
+    s = reduceUpdate(s, { type: "progress", percent: 40.6 });
+    expect(s).toEqual({ kind: "downloading", percent: 41 });
+    s = reduceUpdate(s, { type: "downloaded", version: "1.2.3" });
+    expect(s).toEqual({ kind: "ready", version: "1.2.3" });
+  });
+  it("not-available gives upToDate; error gives a short plain message", () => {
+    expect(reduceUpdate({ kind: "checking" }, { type: "none" })).toEqual({ kind: "upToDate" });
+    expect(reduceUpdate({ kind: "checking" }, { type: "error" })).toEqual({ kind: "error", message: "Could not check for updates." });
+  });
+  it("clamps percent", () => {
+    expect(reduceUpdate(idle, { type: "progress", percent: 140 })).toEqual({ kind: "downloading", percent: 100 });
+    expect(reduceUpdate(idle, { type: "progress", percent: Number.NaN })).toEqual({ kind: "downloading", percent: 0 });
+  });
+  it("a ready update is not replaced by a later check result", () => {
+    const ready: UpdateState = { kind: "ready", version: "2.0.0" };
+    expect(reduceUpdate(ready, { type: "checking" })).toEqual(ready);
+    expect(reduceUpdate(ready, { type: "none" })).toEqual(ready);
+    expect(reduceUpdate(ready, { type: "error" })).toEqual(ready);
+  });
+});
+
+describe("updater state and controls", () => {
+  it("wires electron-updater events into state and notifies listeners", () => {
+    const u = fake();
+    const h = startUpdater(opts(u));
+    const seen: string[] = [];
+    h.onState((s) => seen.push(s.kind));
+    u.handlers["checking-for-update"]!(undefined);
+    u.handlers["update-available"]!({ version: "1.1.0" });
+    u.handlers["download-progress"]!({ percent: 40 });
+    expect(h.getState()).toEqual({ kind: "downloading", percent: 40 });
+    u.handlers["update-downloaded"]!({ version: "1.1.0" });
+    expect(h.getState()).toEqual({ kind: "ready", version: "1.1.0" });
+    expect(seen).toEqual(["checking", "downloading", "downloading", "ready"]);
+  });
+  it("update-not-available gives upToDate", () => {
+    const u = fake();
+    const h = startUpdater(opts(u));
+    u.handlers["checking-for-update"]!(undefined);
+    u.handlers["update-not-available"]!({});
+    expect(h.getState()).toEqual({ kind: "upToDate" });
+  });
+  it("an error event (including a failed signature check) gives the error state, with no raw text", () => {
+    const u = fake();
+    const h = startUpdater(opts(u));
+    u.handlers["error"]!(new Error("sig check failed https://x.example/a Authorization: Bearer abc12345"));
+    const s = h.getState();
+    expect(s.kind).toBe("error");
+    expect(JSON.stringify(s)).not.toMatch(/abc12345|https?:|Bearer/);
+  });
+  it("a rejected check also gives the error state", async () => {
+    const u = fake();
+    u.check.mockRejectedValue(new Error("boom"));
+    const h = startUpdater(opts(u));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(h.getState().kind).toBe("error");
+  });
+  it("checkNow checks, but is ignored while checking or downloading", () => {
+    const u = fake();
+    const h = startUpdater(opts(u));
+    expect(u.check).toHaveBeenCalledTimes(1);
+    u.handlers["error"]!(new Error("x"));
+    h.checkNow();
+    expect(u.check).toHaveBeenCalledTimes(2);
+    u.handlers["checking-for-update"]!(undefined);
+    h.checkNow();
+    expect(u.check).toHaveBeenCalledTimes(2);
+    u.handlers["download-progress"]!({ percent: 5 });
+    h.checkNow();
+    expect(u.check).toHaveBeenCalledTimes(2);
+  });
+  it("installNow only installs when ready and when no upload is running", () => {
+    const u = fake();
+    let can = false;
+    const h = startUpdater(opts(u, { canRestart: () => can }));
+    expect(h.installNow()).toBe("not-ready");
+    expect(u.quitAndInstall).not.toHaveBeenCalled();
+    u.handlers["update-downloaded"]!({ version: "1.1.0" });
+    expect(h.installNow()).toBe("busy");
+    expect(u.quitAndInstall).not.toHaveBeenCalled();
+    can = true;
+    expect(h.installNow()).toBe("started");
+    expect(u.quitAndInstall).toHaveBeenCalledTimes(1);
   });
 });
 

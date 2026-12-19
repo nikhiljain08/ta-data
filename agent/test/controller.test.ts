@@ -23,6 +23,7 @@ interface Opts {
   initialHours?: { fromHour: number; toHour: number };
   paired?: boolean;
   hourOf?: (ms: number) => number;
+  holdUpload?: () => Promise<void>;
 }
 
 function setup(o: Opts = {}) {
@@ -66,7 +67,7 @@ function setup(o: Opts = {}) {
     heartbeat: { tick: async () => { beats++; return (o.settings ?? (() => ({ paused: false, companies: [] })))(); } },
     makeUploader: (mode) => {
       modeFn = mode;
-      return { send: async (b) => { modes.push(mode()); uploaded.push(b); } };
+      return { send: async (b) => { modes.push(mode()); uploaded.push(b); await o.holdUpload?.(); } };
     },
     selection: { load: () => selection, save: (g) => void (selection = g) },
     initialHours: o.initialHours,
@@ -80,6 +81,24 @@ function setup(o: Opts = {}) {
 }
 
 const requestsFor = (sent: string[], type: string) => sent.filter((x) => x.includes(`<TYPE>${type}</TYPE>`)).length;
+
+describe("canRestart", () => {
+  it("is true when idle and false while a batch is mid-upload", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => void (release = r));
+    const t = setup({ paired: true, holdUpload: () => gate });
+    expect(t.ctl.canRestart()).toBe(true);
+    t.ctl.start();
+    await t.clock.advance(1000);
+    await t.ctl.chooseCompanies(["g-acme"]);
+    await t.clock.advance(1000);
+    expect(t.uploaded.length).toBeGreaterThan(0);
+    expect(t.ctl.canRestart()).toBe(false);
+    release();
+    await t.clock.advance(1000);
+    t.ctl.stop();
+  });
+});
 
 describe("Controller states", () => {
   it("starts unpaired when there is no token and does not talk to Tally", async () => {

@@ -70,6 +70,7 @@ export class Controller {
   private wakeFn: (() => void) | null = null;
   private pendingWake = false;
   private misses = 0;
+  private uploading = 0;
 
   constructor(private readonly d: ControllerDeps) {
     this.selected = null;
@@ -93,6 +94,11 @@ export class Controller {
   /** What the window needs to draw its screens. Read-only copy; no Tally data beyond names. */
   snapshot(): { companies: { guid: string; name: string; booksFrom: string }[]; selected: string[] | null } {
     return { companies: this.companies.map((c) => ({ ...c })), selected: this.selected === null ? null : [...this.selected] };
+  }
+
+  /** False while a batch is being uploaded or waiting to be. A restart then would only repeat work. */
+  canRestart(): boolean {
+    return this.uploading === 0 && this.queue.size === 0;
   }
 
   on(ev: "state" | "progress", fn: Listener): void {
@@ -203,11 +209,14 @@ export class Controller {
     for (;;) {
       const item = (await this.queue.pull()) as Batch & { ack?: { ok: () => void; fail: (e: unknown) => void } };
       const { ack, ...batch } = item;
+      this.uploading++;
       try {
         await this.uploader.send(batch as Batch);
         ack?.ok();
       } catch (e) {
         ack?.fail(e);
+      } finally {
+        this.uploading--;
       }
     }
   }

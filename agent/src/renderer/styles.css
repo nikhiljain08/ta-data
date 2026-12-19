@@ -33,3 +33,11 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
 .track { height: 6px; background: #e8e8fb; border-radius: 3px; margin-top: 6px; width: 160px; }
 .fill { height: 100%; background: var(--accent); border-radius: 3px; }
+
+.updates {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+}

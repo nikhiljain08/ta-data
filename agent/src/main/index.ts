@@ -51,9 +51,24 @@ function start(): void {
   });
 
   let win: BrowserWindow | null = null;
-  registerIpc(ipcMain, controller, (ch, payload) => {
-    if (win !== null && !win.isDestroyed()) win.webContents.send(ch, payload);
+  const updater = startUpdater({
+    updater: electronUpdater.autoUpdater,
+    packaged: app.isPackaged,
+    setTimer: (fn, ms) => {
+      const t = setInterval(fn, ms);
+      return { stop: () => clearInterval(t) };
+    },
+    log: (l) => console.log(l),
+    canRestart: () => controller.canRestart(),
   });
+  registerIpc(
+    ipcMain,
+    controller,
+    (ch, payload) => {
+      if (win !== null && !win.isDestroyed()) win.webContents.send(ch, payload);
+    },
+    { version: VERSION, getState: () => updater.getState(), onState: (fn) => updater.onState(fn), checkNow: () => updater.checkNow(), installNow: () => updater.installNow() },
+  );
   const showWindow = (): void => {
     if (win === null || win.isDestroyed()) {
       win = new BrowserWindow({
@@ -82,15 +97,6 @@ function start(): void {
   if (app.isPackaged) {
     // The startup entry is the only thing written outside the app folder (per-user Run key).
     app.setLoginItemSettings({ openAtLogin: true });
-    startUpdater({
-      updater: electronUpdater.autoUpdater,
-      packaged: true,
-      setTimer: (fn, ms) => {
-        const t = setInterval(fn, ms);
-        return { stop: () => clearInterval(t) };
-      },
-      log: (l) => console.log(l),
-    });
   }
 }
 
