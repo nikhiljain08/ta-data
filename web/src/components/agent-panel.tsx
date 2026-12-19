@@ -52,17 +52,17 @@ export function useAgentState() {
   });
 }
 
-const card = "rounded-xl border border-border bg-card p-4 space-y-3";
-const btn = "h-8 rounded-md border border-border bg-background px-3 text-sm hover:bg-muted disabled:opacity-50";
-const primary = "h-8 rounded-md bg-primary px-3 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-50";
+export const card = "rounded-xl border border-border bg-card p-4 space-y-3";
+export const btn = "h-8 rounded-md border border-border bg-background px-3 text-sm hover:bg-muted disabled:opacity-50";
+export const primary = "h-8 rounded-md bg-primary px-3 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-50";
 const input = "h-8 rounded-md border border-border bg-background px-2 text-sm";
 
-function Chip({ tone, children }: { tone: "ok" | "warn" | "bad" | "info"; children: React.ReactNode }) {
+export function Chip({ tone, children }: { tone: "ok" | "warn" | "bad" | "info"; children: React.ReactNode }) {
   const t = { ok: "bg-emerald-500/10 text-emerald-600", warn: "bg-amber-500/10 text-amber-600", bad: "bg-red-500/10 text-red-600", info: "bg-muted text-muted-foreground" }[tone];
   return <span className={cn("rounded-full px-2 py-0.5 text-xs", t)}>{children}</span>;
 }
 
-function Companies({ all, selected, onSave, first }: { all: { guid: string; name: string }[]; selected: string[]; onSave: (g: string[]) => void; first?: boolean }) {
+export function Companies({ all, selected, onSave, first }: { all: { guid: string; name: string }[]; selected: string[]; onSave: (g: string[]) => void; first?: boolean }) {
   const [picked, setPicked] = useState<Set<string>>(new Set(selected));
   const toggle = (g: string) => setPicked((p) => { const n = new Set(p); if (!n.delete(g)) n.add(g); return n; });
   const same = picked.size === selected.length && selected.every((g) => picked.has(g));
@@ -86,7 +86,7 @@ function Companies({ all, selected, onSave, first }: { all: { guid: string; name
   );
 }
 
-function TallyOff({ onRetry }: { onRetry: () => void }) {
+export function TallyOff({ onRetry }: { onRetry: () => void }) {
   return (
     <section className={card}>
       <Chip tone="warn">Tally not reachable</Chip>
@@ -104,7 +104,7 @@ function TallyOff({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function Pin({ pinSet, onSave }: { pinSet: boolean; onSave: (pin: string, current: string) => Promise<string | null> }) {
+export function Pin({ pinSet, onSave }: { pinSet: boolean; onSave: (pin: string, current: string) => Promise<string | null> }) {
   const [current, setCurrent] = useState("");
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
@@ -219,7 +219,7 @@ function ActivityLog() {
   );
 }
 
-function useAct() {
+export function useAct() {
   const { refetch } = useAgentState();
   const [msg, setMsg] = useState<string>();
   const act = async (name: string, body?: unknown) => {
@@ -305,25 +305,25 @@ export function AgentSettings() {
   );
 }
 
-// A bar on every page while setup is unfinished (or no sign-in PIN is set yet). Unfinished setup also sends every page to the Sync Center, where the steps are.
+export const WIZARD_KEY = "ts-wizard";
+export const PIN_SKIPPED_KEY = "ts-pin-skipped";
+
+// A bar on every page for unfinished steps. A first run (Tally not connected or no companies chosen) starts the guided setup at /welcome and every page returns there until it is finished.
 export function SetupBanner() {
   const { data: s } = useAgentState();
   const pathname = usePathname();
   const router = useRouter();
   const setupOpen = !!s && (s.state === "tally-not-found" || s.state === "choose-companies");
-  const onSync = pathname.startsWith("/sync");
+  const [active, setActive] = useState(false);
   useEffect(() => {
-    if (setupOpen && !onSync) router.replace("/sync");
-  }, [setupOpen, onSync, router]);
-  if (!s) return null;
-  const cls = "block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400";
-  if (setupOpen) {
-    return (
-      <Link href="/sync" className={cls}>
-        {s.state === "tally-not-found" ? "TallySync cannot reach Tally." : "Choose the companies to sync."} Finish setup in the Sync Center →
-      </Link>
-    );
-  }
-  if (s.pinSet === false) return <Link href="/sync" className={cls}>Set a sign-in PIN so only you can open this website. Set it in the Sync Center →</Link>;
+    if (setupOpen) localStorage.setItem(WIZARD_KEY, "active");
+    setActive(localStorage.getItem(WIZARD_KEY) === "active");
+  }, [setupOpen, pathname]);
+  const goWelcome = setupOpen || active;
+  useEffect(() => {
+    if (goWelcome && !pathname.startsWith("/welcome")) router.replace("/welcome");
+  }, [goWelcome, pathname, router]);
+  if (!s || goWelcome) return null;
+  if (s.pinSet === false) return <Link href="/sync" className="block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400">Set a sign-in PIN so only you can open this website. Set it in the Sync Center →</Link>;
   return null;
 }
