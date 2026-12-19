@@ -132,8 +132,11 @@ async function start(): Promise<void> {
       return;
     }
     const url = web.loginUrl();
-    // Development runs only (scripts/dev.mjs): also print the one-time link so it can be opened by hand.
-    if (process.env["TALLYSYNC_DEV"] === "1") console.log(`dashboard link: ${url}`);
+    // Development runs only (scripts/dev.mjs): print the one-time link instead of opening the browser, so it can be opened by hand.
+    if (process.env["TALLYSYNC_DEV"] === "1") {
+      console.log(`dashboard link: ${url}`);
+      return;
+    }
     void shell.openExternal(url).catch(() => {});
   };
   createTray(controller, openDashboard, () => {
