@@ -2,3 +2,5 @@ node_modules
 dist
 release
 scripts/.env.release
+
+.dev-data/

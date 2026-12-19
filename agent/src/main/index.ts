@@ -131,7 +131,10 @@ async function start(): Promise<void> {
       dialog.showErrorBox("TallySync Agent", "The TallySync website could not start on this computer. Syncing still works. Restart TallySync to try again.");
       return;
     }
-    void shell.openExternal(web.loginUrl()).catch(() => {});
+    const url = web.loginUrl();
+    // Development runs only (scripts/dev.mjs): also print the one-time link so it can be opened by hand.
+    if (process.env["TALLYSYNC_DEV"] === "1") console.log(`dashboard link: ${url}`);
+    void shell.openExternal(url).catch(() => {});
   };
   createTray(controller, openDashboard, () => {
     controller.stop();
