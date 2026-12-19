@@ -188,3 +188,36 @@ describe("ledger balances come from Tally's Group Summary reports", () => {
     expect(t.sent).toHaveLength(3);
   });
 });
+
+describe("cool-off after a very slow answer", () => {
+  it("pauses balance refresh for coolOffWaitMs, then allows it again", async () => {
+    let clock = 0;
+    let slow = true;
+    const t = setup({ now: () => clock, coolOffMs: 15_000, coolOffWaitMs: 600_000 }, () => {
+      if (slow) clock += 20_000;
+      return "<ENVELOPE></ENVELOPE>";
+    });
+    await expect(t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], "steady")).rejects.toBeInstanceOf(TallyQuarantined);
+    const sent = t.sent.length;
+    await expect(t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], "steady")).rejects.toBeInstanceOf(TallyQuarantined);
+    expect(t.sent.length).toBe(sent);
+    slow = false;
+    clock += 600_001;
+    const r = await t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], "steady");
+    expect(r.stock.size).toBe(0);
+    expect(t.sent.length).toBeGreaterThan(sent);
+  });
+
+  it("keeps a slow slice's records, then pauses the window", async () => {
+    let clock = 0;
+    const t = setup({ now: () => clock, sliceStart: 5, coolOffMs: 15_000, coolOffWaitMs: 600_000 }, (xml) => {
+      if (xml.includes("<FETCH>AlterID</FETCH>")) return unitsXml(range(1, 10));
+      clock += 20_000;
+      return unitsXml(range(1, 5));
+    });
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyQuarantined);
+    const sent = t.sent.length;
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyQuarantined);
+    expect(t.sent.length).toBe(sent);
+  });
+});

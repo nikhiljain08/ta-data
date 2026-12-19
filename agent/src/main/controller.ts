@@ -240,7 +240,9 @@ export class Controller {
     const marker = this.d.store.checkpoint(c.name, "vouchers");
     if (this.refreshedAt.get(c.name) === marker) return;
     try {
-      const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, b.groups(c.guid), "steady");
+      const groups = b.groups(c.guid);
+      log.info("balance refresh", { groups: groups.length });
+      const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, groups, "steady");
       b.apply(c.guid, data);
       this.refreshedAt.set(c.name, marker);
     } catch (e) {

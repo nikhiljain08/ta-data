@@ -54,6 +54,13 @@ export class Runner {
     this.quarantine.delete(key);
   }
 
+  /** After a very slow answer, leave this work alone for a while instead of asking again at once. The answer itself is still used. */
+  private coolOff(key: string, ms: number): void {
+    if (ms < this.d.cfg.coolOffMs) return;
+    this.quarantine.set(key, this.now() + this.d.cfg.coolOffWaitMs);
+    throw new TallyQuarantined(`Tally took ${Math.round(ms / 1000)} s to answer, so this work is paused for a while`);
+  }
+
   private strike(key: string, e: unknown): never {
     this.quarantine.set(key, this.now() + QUARANTINE_MS);
     throw e;
@@ -132,8 +139,9 @@ export class Runner {
     };
     const since = this.d.store.checkpoint(w.company, w.entity);
     const idsXml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, idsOnly: true, alter: since > 0 ? { from: since + 1, to: Number.MAX_SAFE_INTEGER } : undefined });
-    const [idsText] = await timed(() => this.d.governor.run(() => this.d.tally.send(idsXml), mode));
+    const [idsText, idsMs] = await timed(() => this.d.governor.run(() => this.d.tally.send(idsXml), mode));
     const ids = [...new Set([...idsText.matchAll(/<ALTERID\b[^>]*>\s*(\d+)\s*<\/ALTERID\s*>/gi)].map((m) => Number(m[1])))].sort((x, y) => x - y);
+    this.coolOff(key, idsMs);
     let size = sliceStart;
     for (let i = 0; i < ids.length; ) {
       const from = ids[i] as number;
@@ -141,6 +149,7 @@ export class Runner {
       const xml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, alter: { from, to } });
       const [text, ms] = await timed(() => this.d.governor.run(() => this.d.tally.send(xml), mode));
       yield* parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })());
+      this.coolOff(key, ms);
       i += size;
       size = ms <= fastMs ? Math.min(size * 2, maxRecords) : ms >= slowMs ? Math.max(Math.floor(size / 2), 1) : size;
     }
@@ -183,9 +192,17 @@ export class Runner {
     const w: Window = { company, entity: "ledgers", booksFrom, asOf };
     const opening = dayBefore(booksFrom);
     const ledgers = new Map<string, { opening: number | string; closing: number | string }>();
+    const pause = `${company}|balances`;
+    this.checkQuarantine(pause);
+    const timed = async <T>(f: () => Promise<T>): Promise<T> => {
+      const t0 = this.now();
+      const r = await f();
+      this.coolOff(pause, this.now() - t0);
+      return r;
+    };
     for (const g of groups) {
-      const closing = await this.groupSummary(w, g, booksFrom, asOf, mode);
-      const opens = await this.groupSummary(w, g, opening, opening, mode);
+      const closing = await timed(() => this.groupSummary(w, g, booksFrom, asOf, mode));
+      const opens = await timed(() => this.groupSummary(w, g, opening, opening, mode));
       for (const [name, c] of closing) ledgers.set(`${g}\u0000${name}`, { opening: opens.get(name) ?? 0, closing: c });
       for (const [name, o] of opens) if (!closing.has(name)) ledgers.set(`${g}\u0000${name}`, { opening: o, closing: 0 });
     }
@@ -194,7 +211,7 @@ export class Runner {
     let stock: Map<string, StockClosing>;
     try {
       const xml = buildReportRequest("Stock Summary", company, booksFrom, asOf);
-      stock = parseStockSummary(await this.d.governor.run(() => this.d.tally.send(xml), mode));
+      stock = parseStockSummary(await timed(() => this.d.governor.run(() => this.d.tally.send(xml), mode)));
     } catch (e) {
       if (e instanceof TallyTimeout) this.strike(key, e);
       throw e;

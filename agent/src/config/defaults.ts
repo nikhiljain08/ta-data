@@ -11,6 +11,10 @@ export interface AgentConfig {
   uploadBatch: number;
   /** Records in the first slice of an entity or window. 0 = ask for everything in one request (tests only). Slices then grow while Tally answers fast. */
   sliceStart: number;
+  /** A request that took this long means Tally is struggling: the answer is kept, then that work is paused. */
+  coolOffMs: number;
+  /** How long that work stays paused. */
+  coolOffWaitMs: number;
   steadyPollMs: number;
   /** Max records per batch in steady state. */
   steadyUploadBatch: number;
@@ -21,6 +25,8 @@ export interface AgentConfig {
 
 export const DEFAULTS: AgentConfig = {
   tallyTimeoutMs: 60_000,
+  coolOffMs: 15_000,
+  coolOffWaitMs: 600_000,
   dutyFactorSteady: 2,
   dutyFactorInitial: 4,
   minGapMs: 500,
