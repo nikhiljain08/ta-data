@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import type { BackupReply, UpdatePayload } from "../main/agent-api";
+import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import { Progress } from "./ui/progress";
 import { BackupPanel } from "./BackupPanel";
 import { UpdateBar } from "./UpdateBar";
 import type { ViewModel } from "./types";
@@ -30,13 +33,11 @@ export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckU
       <header>
         <div className="brand">TallySync</div>
         <div className="bar">
-          {busy ? <span className="chip warn">Tally busy</span> : paused ? <span className="chip">Paused</span> : <span className="chip ok">Tally online</span>}
-          <button type="button" onClick={paused ? onResume : onPause}>
+          {busy ? <Badge tone="warn">Tally busy</Badge> : paused ? <Badge>Paused</Badge> : <Badge tone="ok">Tally online</Badge>}
+          <Button variant="outline" onClick={paused ? onResume : onPause}>
             {paused ? "Resume" : "Pause"}
-          </button>
-          <button type="button" onClick={onSyncNow}>
-            Sync now
-          </button>
+          </Button>
+          <Button onClick={onSyncNow}>Sync now</Button>
         </div>
       </header>
       <table>
@@ -54,14 +55,12 @@ export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckU
               <td>{c.name}</td>
               <td>
                 {c.progress !== undefined ? (
-                  <div>
-                    <span className="chip info">Syncing vouchers</span>
-                    <div className="track" role="progressbar" aria-label={`${c.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={c.progress}>
-                      <div className="fill" style={{ width: `${c.progress}%` }} />
-                    </div>
+                  <div className="grid gap-1.5">
+                    <Badge tone="info">Syncing vouchers</Badge>
+                    <Progress label={`${c.name} progress`} value={c.progress} />
                   </div>
                 ) : (
-                  <span className="chip ok">{c.status}</span>
+                  <Badge tone="ok">{c.status}</Badge>
                 )}
               </td>
               <td>{c.lastSync}</td>

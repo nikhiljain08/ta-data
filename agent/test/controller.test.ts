@@ -96,8 +96,8 @@ describe("Controller states", () => {
     await t.clock.advance(1000);
     expect(t.states).toEqual(["choose-companies", "syncing", "idle"]);
     expect(t.ctl.state).toBe("idle");
-    // 7 master windows + 3 months x 2 dated entities, plus a Company check before and after choosing
-    expect(t.sent.length).toBe(2 + 13);
+    // one window per entity (9), plus a Company check before and after choosing
+    expect(t.sent.length).toBe(2 + 9);
     expect(t.store.isInitialDone("Acme")).toBe(true);
     expect(t.uploaded.some((b) => b.entity === "units" && b.company_guid === "g-acme" && b.max_alter_id === 7)).toBe(true);
     t.ctl.stop();
@@ -240,10 +240,8 @@ describe("initial-sync hours and steady poll", () => {
     expect(polls()).toBe(2);
     await t.clock.advance(300_000);
     expect(polls()).toBe(3);
-    // steady requests only: masters and the current month, no old windows
-    expect(t.sent.some((x) => x.includes("<SVFROMDATE>20240401"))).toBe(true);
-    const lastRound = t.sent.slice(-8);
-    expect(lastRound.every((x) => !x.includes("<SVFROMDATE>20240401</SVFROMDATE><SVTODATE>20240430"))).toBe(true);
+    // every steady round asks for the same undated windows again (the runner narrows them by AlterID)
+    expect(t.sent.some((x) => x.includes("<SVFROMDATE>"))).toBe(false);
     t.ctl.stop();
   });
 

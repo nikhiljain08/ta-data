@@ -1,3 +1,4 @@
+import { Activity, BookOpen, LayoutDashboard, Menu, Moon, Package, Receipt, Server, ShoppingCart, Sun, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ListKind, SyncHealth } from "../../main/query/types";
 import type { QueryBridge } from "./bridge";
@@ -7,16 +8,18 @@ import { freshListState, ListPage, type ListState } from "./ListPage";
 import { Overview } from "./Overview";
 import { hrefFor, LIST_PAGES, parseHash, type Page, type Route } from "./route";
 import { SyncPage } from "./SyncPage";
+import { cn } from "../ui/cn";
+import { useTheme } from "../useTheme";
 import { useQuery } from "./useQuery";
 
-const NAV: { page: Page; label: string }[] = [
-  { page: "overview", label: "Overview" },
-  { page: "ledgers", label: "Ledgers" },
-  { page: "vouchers", label: "Vouchers" },
-  { page: "stock-items", label: "Stock items" },
-  { page: "purchase-orders", label: "Purchase orders" },
-  { page: "sync", label: "Sync health" },
-  { page: "agent", label: "Agent" },
+const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
+  { page: "overview", label: "Overview", icon: LayoutDashboard },
+  { page: "ledgers", label: "Ledgers", icon: BookOpen },
+  { page: "vouchers", label: "Vouchers", icon: Receipt },
+  { page: "stock-items", label: "Stock items", icon: Package },
+  { page: "purchase-orders", label: "Purchase orders", icon: ShoppingCart },
+  { page: "sync", label: "Sync health", icon: Activity },
+  { page: "agent", label: "Agent", icon: Server },
 ];
 
 interface Props {
@@ -52,6 +55,8 @@ export function Dashboard({ api, agent, now = () => new Date(), pollMs = 5000 }:
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
   const [health, setHealth] = useState<SyncHealth | null>(null);
   const [listStates, setListStates] = useState<Partial<Record<ListKind, ListState>>>({});
+  const [theme, toggleTheme] = useTheme();
+  const [navOpen, setNavOpen] = useState(false);
 
   useEffect(() => {
     const on = () => setRoute(parseHash(window.location.hash));
@@ -102,13 +107,26 @@ export function Dashboard({ api, agent, now = () => new Date(), pollMs = 5000 }:
   else page = <Overview api={api} scope={route.scope} version={version} now={now} />;
 
   return (
-    <div className="dash">
-      <aside className="side">
-        <div className="brand">TallySync</div>
-        <label className="field-inline">
-          <span className="muted">Company</span>
+    <div className="flex h-screen overflow-hidden bg-background">
+      {navOpen && <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setNavOpen(false)} />}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex h-full w-64 select-none flex-col border-r border-sidebar-border bg-sidebar transition-transform md:relative md:z-20 md:shrink-0 md:translate-x-0",
+          navOpen ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
+        <button type="button" onClick={() => setNavOpen(false)} aria-label="Close navigation" className="absolute right-3 top-3 size-7 border-0 bg-transparent p-0 shadow-none md:hidden">
+          <X className="size-4" />
+        </button>
+        <div className="flex items-center gap-2 border-b border-sidebar-border px-4 py-3.5">
+          <div className="grid size-7 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">T</div>
+          <div className="brand">TallySync</div>
+        </div>
+        <label className="grid gap-1 border-b border-sidebar-border px-4 py-3 text-xs text-muted-foreground">
+          Company
           <select
             aria-label="Company"
+            className="h-8 w-full text-sm text-foreground"
             value={String(route.scope)}
             onChange={(e) => {
               const v = e.target.value;
@@ -121,20 +139,43 @@ export function Dashboard({ api, agent, now = () => new Date(), pollMs = 5000 }:
             ))}
           </select>
         </label>
-        <nav aria-label="Main">
-          {NAV.filter((n) => n.page !== "agent" || agent !== undefined).map((n) => (
-            <a key={n.page} href={hrefFor({ scope: route.scope, page: n.page })} aria-current={route.page === n.page ? "page" : undefined}>
-              {n.label}
-            </a>
-          ))}
+        <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 py-2">
+          {NAV.filter((n) => n.page !== "agent" || agent !== undefined).map((n) => {
+            const active = route.page === n.page;
+            return (
+              <a
+                key={n.page}
+                href={hrefFor({ scope: route.scope, page: n.page })}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setNavOpen(false)}
+                className={cn("mb-0.5 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm no-underline", active ? "bg-primary/10 font-medium text-primary" : "text-sidebar-foreground hover:bg-sidebar-accent")}
+              >
+                <n.icon className="size-4 shrink-0" />
+                <span className="truncate">{n.label}</span>
+              </a>
+            );
+          })}
         </nav>
-        <p className="note">Reads from Tally. Changes nothing in your books.</p>
+        <div className="flex items-center justify-between gap-2 border-t border-sidebar-border px-4 py-3">
+          <p className="m-0 text-xs text-muted-foreground">Reads from Tally. Changes nothing in your books.</p>
+          <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light" : "Switch to dark"} className="size-8 shrink-0 border-0 bg-transparent p-0 text-muted-foreground shadow-none hover:bg-sidebar-accent">
+            {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </button>
+        </div>
       </aside>
-      <main className="main">
-        <div data-testid="freshness" role="status" className={`banner ${b.cls}`}>{b.text}</div>
-        {companies.error !== null && <p role="alert" className="error">{companies.error}</p>}
-        {page}
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-12 shrink-0 items-center border-b border-border px-3 md:hidden">
+          <button type="button" onClick={() => setNavOpen(true)} aria-label="Open navigation" className="size-8 border-0 bg-transparent p-0 shadow-none">
+            <Menu className="size-4" />
+          </button>
+          <span className="ml-2 text-sm font-semibold">TallySync</span>
+        </header>
+        <main className="flex-1 overflow-auto px-6 py-5 md:px-8">
+          <div data-testid="freshness" role="status" className={`banner ${b.cls}`}>{b.text}</div>
+          {companies.error !== null && <p role="alert" className="error">{companies.error}</p>}
+          {page}
+        </main>
+      </div>
     </div>
   );
 }

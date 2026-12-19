@@ -1,17 +1,19 @@
+import { Banknote, Boxes, HandCoins, Percent, Receipt, ShoppingCart, TrendingUp, type LucideIcon } from "lucide-react";
+import { Card, CardTitle, CardValue } from "../ui/card";
 import type { CompanyKpis, KpiValues, Scope } from "../../main/query/types";
 import type { QueryBridge } from "./bridge";
 import { DASH } from "./cells";
 import { formatAgo, formatDate, formatMoney } from "./format";
 import { useQuery } from "./useQuery";
 
-const CARDS: { key: keyof KpiValues; label: string }[] = [
-  { key: "sales", label: "Sales" },
-  { key: "purchases", label: "Purchases" },
-  { key: "margin", label: "Margin" },
-  { key: "receivable", label: "Receivable" },
-  { key: "payable", label: "Payable" },
-  { key: "cashBank", label: "Cash and bank" },
-  { key: "stockValue", label: "Stock value" },
+const CARDS: { key: keyof KpiValues; label: string; icon: LucideIcon; tone: string }[] = [
+  { key: "sales", label: "Sales", icon: TrendingUp, tone: "text-success bg-success-bg" },
+  { key: "purchases", label: "Purchases", icon: ShoppingCart, tone: "text-iris bg-iris-light" },
+  { key: "margin", label: "Margin", icon: Percent, tone: "text-iris bg-iris-light" },
+  { key: "receivable", label: "Receivable", icon: Receipt, tone: "text-warning bg-warning-bg" },
+  { key: "payable", label: "Payable", icon: HandCoins, tone: "text-danger bg-danger-bg" },
+  { key: "cashBank", label: "Cash and bank", icon: Banknote, tone: "text-success bg-success-bg" },
+  { key: "stockValue", label: "Stock value", icon: Boxes, tone: "text-iris bg-iris-light" },
 ];
 
 export function Overview({ api, scope, version, now }: { api: QueryBridge; scope: Scope; version: string; now: () => Date }) {
@@ -49,12 +51,15 @@ export function Overview({ api, scope, version, now }: { api: QueryBridge; scope
                 <h2>{g.currency}</h2>
                 <div className="cards">
                   {CARDS.map((c) => (
-                    <div key={c.key} className="card">
-                      <div className="muted">{c.label}</div>
-                      <div data-testid={`kpi-${g.currency}-${c.key}`} className="big">
-                        {formatMoney(totals[c.key], g.currency, { compact: true })}
+                    <Card key={c.key} className="gap-1">
+                      <div className="flex items-center justify-between">
+                        <CardTitle>{c.label}</CardTitle>
+                        <span className={`grid size-7 place-items-center rounded-md ${c.tone}`}>
+                          <c.icon className="size-3.5" />
+                        </span>
                       </div>
-                    </div>
+                      <CardValue data-testid={`kpi-${g.currency}-${c.key}`}>{formatMoney(totals[c.key], g.currency, { compact: true })}</CardValue>
+                    </Card>
                   ))}
                 </div>
                 {scope === "all" && <p className="muted">Includes {g.syncedCompanyIds.map(name).join(", ")}</p>}

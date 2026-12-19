@@ -8,37 +8,16 @@ import { ENTITY_ORDER } from "../src/tally/entities";
 
 describe("planInitial", () => {
   const plan = planInitial("Acme", "20240315", "20240710");
-  const dated = plan.filter((w) => w.from !== undefined);
-  const masters = plan.filter((w) => w.from === undefined);
 
-  it("puts masters first, in ENTITY_ORDER, with no dates", () => {
-    expect(plan.slice(0, masters.length)).toEqual(masters);
-    expect(masters.map((w) => w.entity)).toEqual(ENTITY_ORDER.filter((e) => e !== "vouchers" && e !== "purchase_orders"));
-    expect(masters.every((w) => w.company === "Acme" && w.to === undefined)).toBe(true);
+  it("has one undated window per entity, in ENTITY_ORDER (Tally ignores request dates)", () => {
+    expect(plan.map((w) => w.entity)).toEqual([...ENTITY_ORDER]);
+    expect(plan.every((w) => w.company === "Acme" && w.from === undefined && w.to === undefined)).toBe(true);
   });
 
-  it("covers every month once per dated entity, oldest first, clamped to the ends", () => {
-    const v = dated.filter((w) => w.entity === "vouchers");
-    expect(v.map((w) => [w.from, w.to])).toEqual([
-      ["20240315", "20240331"],
-      ["20240401", "20240430"],
-      ["20240501", "20240531"],
-      ["20240601", "20240630"],
-      ["20240701", "20240710"],
-    ]);
-    expect(dated.filter((w) => w.entity === "purchase_orders")).toHaveLength(5);
-    expect(dated).toHaveLength(10);
-  });
-
-  it("has unique windows and handles leap February", () => {
+  it("has unique windows and ledgers carry the books range for balances", () => {
     const keys = plan.map(windowKey);
     expect(new Set(keys).size).toBe(keys.length);
-    const feb = planInitial("A", "20240201", "20240229").filter((w) => w.entity === "vouchers");
-    expect(feb.map((w) => [w.from, w.to])).toEqual([["20240201", "20240229"]]);
-  });
-
-  it("returns only masters when books start after today", () => {
-    expect(planInitial("A", "20250101", "20240101").every((w) => w.from === undefined)).toBe(true);
+    expect(plan.find((w) => w.entity === "ledgers")).toMatchObject({ booksFrom: "20240315", asOf: "20240710" });
   });
 });
 

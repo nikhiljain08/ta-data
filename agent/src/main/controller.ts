@@ -231,7 +231,6 @@ export class Controller {
     let done = 0;
     for (const w of plan) {
       if (this.stopped) return;
-      if (mode === "steady") this.d.store.forget(w);
       try {
         await this.runner.runWindow(w, mode);
       } catch (e) {
@@ -256,9 +255,7 @@ export class Controller {
 
   /** Placeholder until trial item 6 picks the incremental method: all masters again, vouchers from the start of this month. */
   private steadyPlan(c: Found, today: string): Window[] {
-    const monthStart = `${today.slice(0, 6)}01`;
-    const from = monthStart < c.booksFrom ? c.booksFrom : monthStart;
-    return ENTITY_ORDER.map((entity) => (entity === "vouchers" || entity === "purchase_orders" ? { company: c.name, entity, from, to: today } : entity === "ledgers" ? { company: c.name, entity, booksFrom: c.booksFrom, asOf: today } : { company: c.name, entity }));
+    return ENTITY_ORDER.map((entity) => (entity === "ledgers" ? { company: c.name, entity, booksFrom: c.booksFrom, asOf: today } : { company: c.name, entity }));
   }
 
   private initialAllowed(): boolean {

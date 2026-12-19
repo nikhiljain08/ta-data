@@ -54,7 +54,8 @@ export class Runner {
   }
 
   async runWindow(w: Window, mode: Mode): Promise<void> {
-    if (this.d.store.isDone(w)) return;
+    // A steady poll runs the window again, asking only for what changed since its checkpoint.
+    if (mode === "initial" && this.d.store.isDone(w)) return;
     const size = mode === "initial" ? this.d.cfg.uploadBatch : this.d.cfg.steadyUploadBatch;
     const guid = this.d.guidOf(w.company);
     let maxAlter = 0;
@@ -123,7 +124,8 @@ export class Runner {
         throw e;
       }
     };
-    const idsXml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, idsOnly: true });
+    const since = this.d.store.checkpoint(w.company, w.entity);
+    const idsXml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, idsOnly: true, alter: since > 0 ? { from: since + 1, to: Number.MAX_SAFE_INTEGER } : undefined });
     const [idsText] = await timed(() => this.d.governor.run(() => this.d.tally.send(idsXml), mode));
     const ids = [...new Set([...idsText.matchAll(/<ALTERID\b[^>]*>\s*(\d+)\s*<\/ALTERID\s*>/gi)].map((m) => Number(m[1])))].sort((x, y) => x - y);
     let size = sliceStart;

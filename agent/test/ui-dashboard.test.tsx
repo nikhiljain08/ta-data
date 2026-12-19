@@ -368,7 +368,7 @@ describe("read-only and local", () => {
     const api = fakeApi();
     show(api, "#/c/1/vouchers");
     await screen.findByRole("link", { name: "S-1" });
-    for (const b of screen.getAllByRole("button")) expect(b.textContent ?? "").toMatch(/^(Previous|Next|Search|Date|Voucher no|Type|Party|Amount)$/);
+    for (const b of screen.getAllByRole("button")) expect(b.getAttribute("aria-label") ?? b.textContent ?? "").toMatch(/^(Previous|Next|Search|Date|Voucher no|Type|Party|Amount|Open navigation|Close navigation|Switch to (dark|light))$/);
     expect(Object.keys(api).sort()).toEqual(["queryCompanies", "queryDetail", "queryKpis", "queryList", "querySyncHealth"]);
   });
 

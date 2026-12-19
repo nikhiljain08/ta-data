@@ -27,7 +27,7 @@ export class SyncStore {
 
   markDone(w: Window, maxAlterId: number): void {
     this.db
-      .prepare("INSERT OR REPLACE INTO windows (key, company, entity, max_alter_id) VALUES (?, ?, ?, ?)")
+      .prepare("INSERT INTO windows (key, company, entity, max_alter_id) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET max_alter_id = MAX(max_alter_id, excluded.max_alter_id)")
       .run(windowKey(w), w.company, w.entity, maxAlterId);
   }
 
