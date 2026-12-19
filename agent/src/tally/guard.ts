@@ -93,12 +93,14 @@ const RULES: Readonly<Record<string, Rule>> = {
   DESC: { parents: ["BODY"], kids: [["STATICVARIABLES", 0, 1], ["TDL", 0, 1]], ordered: true },
   STATICVARIABLES: {
     parents: ["DESC"],
-    kids: [["SVEXPORTFORMAT", 0, 1], ["SVCURRENTCOMPANY", 0, 1], ["SVFROMDATE", 0, 1], ["SVTODATE", 0, 1]],
+    kids: [["SVEXPORTFORMAT", 0, 1], ["SVCURRENTCOMPANY", 0, 1], ["SVFROMDATE", 0, 1], ["SVTODATE", 0, 1], ["EXPLODEFLAG", 0, 1]],
   },
   SVEXPORTFORMAT: { parents: ["STATICVARIABLES"], text: eq("$$SysName:XML") },
   SVCURRENTCOMPANY: { parents: ["STATICVARIABLES"], text: re(COMPANY_NAME_PATTERN) },
   SVFROMDATE: { parents: ["STATICVARIABLES"], text: re(/^[0-9]{8}$/) },
   SVTODATE: { parents: ["STATICVARIABLES"], text: re(/^[0-9]{8}$/) },
+  // Show a report one row per ledger instead of per group. Display only; Plan 0 needs it for Tally's own balances.
+  EXPLODEFLAG: { parents: ["STATICVARIABLES"], text: eq("Yes") },
   TDL: { parents: ["DESC"], kids: [["TDLMESSAGE", 1, 1]] },
   TDLMESSAGE: { parents: ["TDL"], kids: [["COLLECTION", 0, 20], ["SYSTEM", 0, 20]], minTotal: 1 },
   COLLECTION: {

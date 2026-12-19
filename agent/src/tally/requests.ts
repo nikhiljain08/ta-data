@@ -79,3 +79,19 @@ export function buildObjectRequest(type: string, name: string, company: string):
     `<BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>${escapeXml(company)}</SVCURRENTCOMPANY></STATICVARIABLES></DESC></BODY></ENVELOPE>`
   );
 }
+
+/**
+ * Export of one of Tally's own reports (TYPE Data, e.g. "Trial Balance"). Read-only like every request; no TDL.
+ * Used by Plan 0 to get Tally's own balances without asking a Ledger collection for them (that crashes Tally).
+ */
+export function buildReportRequest(report: string, company: string, fromDate: string, toDate: string, explode = false): string {
+  if (typeof report !== "string" || !/^[A-Za-z0-9 _.-]{1,100}$/.test(report)) throw new RequestBuildError("report name is not allowed");
+  if (typeof company !== "string" || !COMPANY_NAME_PATTERN.test(company)) throw new RequestBuildError("company name is empty or has characters the request guard does not allow");
+  const from = checkDate("fromDate", fromDate);
+  const to = checkDate("toDate", toDate);
+  if (from === undefined || to === undefined || from > to) throw new RequestBuildError("report needs a valid date range");
+  return (
+    `<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>${EXPORT_REQUEST_VALUE}</TALLYREQUEST><TYPE>Data</TYPE><ID>${report}</ID></HEADER>` +
+    `<BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>${escapeXml(company)}</SVCURRENTCOMPANY><SVFROMDATE>${from}</SVFROMDATE><SVTODATE>${to}</SVTODATE>${explode ? "<EXPLODEFLAG>Yes</EXPLODEFLAG>" : ""}</STATICVARIABLES></DESC></BODY></ENVELOPE>`
+  );
+}

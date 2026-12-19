@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SaxesParser } from "saxes";
 import { assertExportOnly, WriteBlockedError } from "../src/tally/guard";
 import { ENTITY_ORDER, type EntityName } from "../src/tally/entities";
-import { buildCollectionRequest, buildObjectRequest, RequestBuildError } from "../src/tally/requests";
+import { buildCollectionRequest, buildObjectRequest, buildReportRequest, RequestBuildError } from "../src/tally/requests";
 
 const company = "Acme & Sons (P) Ltd.";
 
@@ -168,5 +168,30 @@ describe("single-object request (Plan 0)", () => {
     expect(() => assertExportOnly(c.replace("<ID>TSLedgers</ID>", "<ID>TS & Ledgers</ID>"))).toThrow(WriteBlockedError);
     expect(() => assertExportOnly(c.replace("<ID>TSLedgers</ID>", '<ID TYPE="Name">TSLedgers</ID>'))).toThrow(WriteBlockedError);
     expect(() => assertExportOnly(c.replace("</TYPE><ID>", "</TYPE><SUBTYPE>Ledger</SUBTYPE><ID>"))).toThrow(WriteBlockedError);
+  });
+});
+
+describe("report request (Plan 0)", () => {
+  it("builds a Trial Balance export the guard accepts", () => {
+    const x = buildReportRequest("Trial Balance", "Abc Company", "20260401", "20270331");
+    expect(x).toContain("<TYPE>Data</TYPE><ID>Trial Balance</ID>");
+    expect(() => assertExportOnly(x)).not.toThrow();
+  });
+  it("can ask for one row per ledger (EXPLODEFLAG Yes) and the guard accepts only that value", () => {
+    const x = buildReportRequest("Trial Balance", "Abc Company", "20260401", "20270331", true);
+    expect(x).toContain("<EXPLODEFLAG>Yes</EXPLODEFLAG>");
+    expect(() => assertExportOnly(x)).not.toThrow();
+    expect(() => assertExportOnly(x.replace("<EXPLODEFLAG>Yes", "<EXPLODEFLAG>No"))).toThrow(WriteBlockedError);
+  });
+  it("refuses bad names, companies and dates before building", () => {
+    expect(() => buildReportRequest("Trial<Balance", "Abc Company", "20260401", "20270331")).toThrow(RequestBuildError);
+    expect(() => buildReportRequest("Trial Balance", "bad<co", "20260401", "20270331")).toThrow(RequestBuildError);
+    expect(() => buildReportRequest("Trial Balance", "Abc Company", "20270331", "20260401")).toThrow(RequestBuildError);
+    expect(() => buildReportRequest("Trial Balance", "Abc Company", "2026", "20270331")).toThrow(RequestBuildError);
+  });
+  it("the guard still blocks a report request that is changed into a write", () => {
+    const x = buildReportRequest("Trial Balance", "Abc Company", "20260401", "20270331");
+    expect(() => assertExportOnly(x.replace("<TALLYREQUEST>Export</TALLYREQUEST>", "<TALLYREQUEST>Import</TALLYREQUEST>"))).toThrow(WriteBlockedError);
+    expect(() => assertExportOnly(x.replace("</STATICVARIABLES>", "</STATICVARIABLES><IMPORTDATA/>"))).toThrow(WriteBlockedError);
   });
 });
