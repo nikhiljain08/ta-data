@@ -83,3 +83,6 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## A5 (Dec 2026)
 - Encrypted passphrase backup/restore (`agent/src/main/backup.ts`, D58), Backup panel on the Agent page, uninstall keeps data (`deleteAppDataOnUninstall: false`), `sync_runs` pruning, window failures recorded. Uninstall prompt not built (needs custom NSIS). 1021 agent tests passing; Electron dialogs/relaunch never run for real.
+
+## Download-only dashboard (Dec 2026)
+- `ta-dashboard` is a one-page download site (D59): Supabase, auth, org/client pages, Edge Functions, `supabase/` and the `backend` CI job are gone. Cross-repo map updated in both repos. v2 schema notes elsewhere in the docs are historical.
