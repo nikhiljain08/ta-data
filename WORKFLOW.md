@@ -36,6 +36,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 |---|---|
 | 2026-12-19 | `agent/`: A2 read-only IPC: `CHANNELS.query` (5 channels), `registerIpc(.., queries)`, preload `query*` methods, `openReader` wired in `index.ts` (D55) |
 | 2026-12-19 | `agent/`: A2 query layer `src/main/query/*` (read-only connection, KPIs, roll-up per currency, lists, details, sync health), migrations 2 and 3, `setCompanyCurrency` (D54). Report: `agent/docs/a2-report.md` |
+| 2026-12-19 | `agent/`: A3 dashboard UI `src/renderer/dashboard/*` (overview, 4 lists, details, sync health, company switcher, 5 s health poll), wired in `App.tsx` (D56). Tests: `ui-format`, `ui-route`, `ui-dashboard`. Report: `agent/docs/a3-report.md` |
 | 2026-12-19 | `agent/`: A1 sync wiring: `Controller` `sink` + `onCompanies`, cloud deps optional, `index.ts` opens the encrypted store, build smoke test with fake electron (D53). Report: `agent/docs/a1-report.md` |
 | 2026-12-19 | `agent/`: A1 local store: `src/main/store/*` (migrations, money, `LocalStore`), `better-sqlite3-multiple-ciphers` 13.2.0, packaging config (`npmRebuild: false`, asarUnpack, prebuild excludes), `dbkey.ts` on async safeStorage (D52) |
 | 2026-12-19 | `agent/`: A0 spike encrypted SQLite: `docs/spike-a0-encrypted-sqlite.md`, `spikes/a0/spike.mjs`, `src/main/dbkey.ts` + `test/dbkey.test.ts`; D50, D51 |
