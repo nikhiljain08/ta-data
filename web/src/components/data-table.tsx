@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { listHref, type ListParams } from "@/lib/v2/lists";
-import { PAGE_SIZE } from "@/lib/v2/paging";
+import { listHref, PAGE_SIZE, type ListParams } from "@/lib/local/lists";
+
 
 export type Column<T> = {
   key: string;

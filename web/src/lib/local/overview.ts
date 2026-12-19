@@ -1,7 +1,7 @@
 import { formatInr, sumIfSameCurrency } from "./money";
-import type { KpiRow } from "./queries";
+import type { KpiRow } from "./types";
 
-export type OverviewRow = KpiRow & { name: string };
+export type OverviewRow = KpiRow;
 
 export type KpiKey = "sales" | "purchases" | "receivable" | "payable";
 

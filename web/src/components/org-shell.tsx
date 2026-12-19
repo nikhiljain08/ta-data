@@ -5,23 +5,18 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import {
   Activity,
+  ArrowLeft,
   BarChart3,
   BookOpen,
-  Download,
   FileText,
   LayoutDashboard,
-  LogOut,
   Menu,
   Package,
   Receipt,
-  Settings,
   ShoppingCart,
-  Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { logout } from "@/app/actions/auth";
-import { OrgSwitcher, type OrgOption } from "@/components/org-switcher";
 import { CompanySwitcher, type CompanyOption } from "@/components/company-switcher";
 
 const NAV = [
@@ -36,15 +31,11 @@ const NAV = [
 
 export function OrgShell({
   orgId,
-  orgs,
   companies,
-  email,
   children,
 }: {
   orgId: string;
-  orgs: OrgOption[];
   companies: CompanyOption[];
-  email: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -71,10 +62,7 @@ export function OrgShell({
         >
           <X className="h-4 w-4" />
         </button>
-
-        <div className="px-3 py-3 border-b border-sidebar-border">
-          <OrgSwitcher orgs={orgs} currentOrgId={orgId} />
-        </div>
+        <div className="px-3 py-3 border-b border-sidebar-border text-sm font-semibold text-foreground">TallySync</div>
 
         <div className="border-b border-sidebar-border overflow-y-auto max-h-64">
           <CompanySwitcher orgId={orgId} companies={companies} />
@@ -104,37 +92,15 @@ export function OrgShell({
         </nav>
 
         <div className="border-t border-sidebar-border p-2">
-          <Link
-            href={`/o/${orgId}/settings/computers`}
-            onClick={() => setOpen(false)}
+          {/* "/" is the agent page, served by the agent itself, not by this app */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a
+            href="/"
             className="flex items-center gap-2.5 px-2 py-1.5 rounded-md text-sm text-sidebar-foreground hover:bg-sidebar-accent"
           >
-            <Settings className="h-4 w-4 shrink-0 text-muted-foreground" />
-            Computers and people
-          </Link>
-          <Link
-            href={`/o/${orgId}/settings/downloads`}
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-2 py-1.5 rounded-md text-sm text-sidebar-foreground hover:bg-sidebar-accent"
-          >
-            <Download className="h-4 w-4 shrink-0 text-muted-foreground" />
-            Download agent
-          </Link>
-          <Link
-            href="/clients"
-            className="flex items-center gap-2.5 px-2 py-1.5 rounded-md text-sm text-sidebar-foreground hover:bg-sidebar-accent"
-          >
-            <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
-            All clients
-          </Link>
-          <div className="flex items-center gap-2 px-2 py-1.5">
-            <span className="flex-1 min-w-0 text-xs text-muted-foreground truncate">{email}</span>
-            <form action={logout}>
-              <button type="submit" title="Sign out" className="p-1 text-muted-foreground hover:text-foreground cursor-pointer">
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </form>
-          </div>
+            <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground" />
+            Agent and setup
+          </a>
         </div>
       </aside>
 

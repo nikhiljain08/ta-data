@@ -1,9 +1,8 @@
-import { formatAmount, fyLabel, hasData } from "@/lib/v2/overview";
-import type { CompanyOption, KpiRow } from "@/lib/v2/queries";
-import { reportTotals } from "@/lib/v2/reports";
+import { formatAmount, fyLabel, hasData } from "@/lib/local/overview";
+import type { KpiRow } from "@/lib/local/types";
+import { reportTotals } from "@/lib/local/reports";
 
-export function ReportsContent({ kpis, companies, now }: { kpis: KpiRow[]; companies: CompanyOption[]; now: Date }) {
-  const names = new Map(companies.map((c) => [c.id, c.name]));
+export function ReportsContent({ kpis, now }: { kpis: KpiRow[]; now: Date }) {
   const totals = reportTotals(kpis);
   const th = "px-3 py-2 text-right font-medium";
   return (
@@ -33,7 +32,7 @@ export function ReportsContent({ kpis, companies, now }: { kpis: KpiRow[]; compa
                 const cell = (n: number) => (has ? formatAmount(n, k.currency) : "-");
                 return (
                   <tr key={k.company_id} className="border-t border-border">
-                    <td className="px-3 py-2">{names.get(k.company_id) ?? "Unknown company"}{has ? "" : " (waiting for first sync)"}</td>
+                    <td className="px-3 py-2">{k.name}{has ? "" : " (waiting for first sync)"}</td>
                     <td className="px-3 py-2 text-right">{cell(k.sales)}</td>
                     <td className="px-3 py-2 text-right">{cell(k.purchases)}</td>
                     <td className="px-3 py-2 text-right">{cell(k.sales - k.purchases)}</td>

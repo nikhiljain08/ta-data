@@ -18,6 +18,10 @@ files:
   - "!node_modules/better-sqlite3-multiple-ciphers/deps/**"
   - "!node_modules/better-sqlite3-multiple-ciphers/src/**"
 # The prebuilt Node-API file is used as is; a from-source rebuild would need Visual Studio Build Tools.
+# The website app (Next.js standalone) runs as a child process, so it ships as plain files beside the app, not inside the asar (D66).
+extraResources:
+  - from: dist/web-app
+    to: web-app
 npmRebuild: false
 # A .node file cannot load from inside the asar.
 asarUnpack:

@@ -1,7 +1,11 @@
 import Link from "next/link";
-import { listContext } from "@/lib/v2/list-context";
-import { loadVoucherDetail, orNotFound, voucherTotals } from "@/lib/v2/lists";
-import { formatAmount } from "@/lib/v2/overview";
+import { listContext, loadDetail } from "@/lib/local/data";
+import { orNotFound } from "@/lib/local/lists";
+import { formatTallyDate } from "@/lib/local/time";
+
+type Entry = { id: string; ledger_name: string; amount: string; is_deemed_positive: boolean };
+type Inv = { id: string; stock_item_name: string; quantity: string; rate: string; amount: string; godown_name: string };
+type Gst = { id: string; hsn_code: string; gst_type: string; taxable_value: string; igst_amount: string; cgst_amount: string; sgst_amount: string };
 
 export default async function VoucherDetailPage({
   params,
@@ -12,10 +16,15 @@ export default async function VoucherDetailPage({
 }) {
   const { id } = await params;
   const c = await listContext(params, searchParams, [], "vouchers");
-  const { voucher: v, ledgerEntries, inventoryEntries, gst } = orNotFound(await loadVoucherDetail(c.db, c.orgId, c.companyId, id));
-  const cur = c.currencyOf(v.company_id);
-  const money = (n: number) => formatAmount(n, cur);
-  const t = voucherTotals(ledgerEntries);
+  const d = orNotFound(await loadDetail("voucher", c.scope, id));
+  const v = d.row as { company_id: string | number; voucher_number: string; voucher_type: string; date: string; party_ledger: string; narration: string; is_cancelled: boolean };
+  const cid = String(v.company_id);
+  const ledgerEntries = (d.lists.ledgerEntries ?? []) as unknown as Entry[];
+  const inventoryEntries = (d.lists.inventoryEntries ?? []) as unknown as Inv[];
+  const gst = (d.lists.gst ?? []) as unknown as Gst[];
+  const money = (n: number) => c.money(cid, n);
+  const bal = d.balance ?? { debit: "0", credit: "0", difference: "0", balanced: true };
+  const t = { debit: Number(bal.debit), credit: Number(bal.credit), balanced: bal.balanced };
   const lbase = `/o/${c.orgId}/c/${c.companyId}/ledgers`;
   const th = "px-3 py-2 font-medium";
 
@@ -27,7 +36,7 @@ export default async function VoucherDetailPage({
           <h1 className="text-lg font-semibold text-foreground">
             {v.voucher_number} {v.is_cancelled && <span className="text-sm text-danger">Cancelled</span>}
           </h1>
-          <p className="text-sm text-muted-foreground">{[v.voucher_type, v.date, v.party_ledger, c.nameOf(v.company_id)].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm text-muted-foreground">{[v.voucher_type, formatTallyDate(v.date), v.party_ledger, c.nameOf(cid)].filter(Boolean).join(" · ")}</p>
           {v.narration && <p className="mt-1 text-xs italic text-muted-foreground">{v.narration}</p>}
         </div>
         <div className="text-right">

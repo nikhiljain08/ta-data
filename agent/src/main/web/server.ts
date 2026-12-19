@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join } from "node:path";
 import type { AgentApi } from "../agent-api";
 import { reply } from "../agent-api";
@@ -24,6 +24,10 @@ export interface WebServerOptions {
   portTries?: number;
   /** PIN sign-in. Without it only the one-time link signs in. */
   pin?: PinStore;
+  /** Token the website app (a child process on a private port) sends to read the data API from this computer. */
+  bearer?: string;
+  /** The built website app. `/o/*` and `/_next/*` are passed to it after the cookie check (D66). */
+  app?: { port: () => number | null; secret: string };
 }
 
 export interface WebServer {
@@ -48,6 +52,9 @@ const SECURITY_HEADERS = {
   "Cache-Control": "no-store",
   "Cross-Origin-Resource-Policy": "same-origin",
 };
+
+const APP_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const DATA_ROUTES = new Set(["companies", "kpis", "list", "detail", "sync-health"]);
 
 const same = (a: string, b: string): boolean => {
   const x = Buffer.from(a);
@@ -111,7 +118,26 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       req.on("error", () => resolve(null));
     });
 
-  const api = async (name: string, req: IncomingMessage, res: ServerResponse): Promise<void> => {
+  const bearerOk = (req: IncomingMessage): boolean => {
+    const a = req.headers.authorization;
+    const ra = req.socket.remoteAddress;
+    return o.bearer !== undefined && a !== undefined && (ra === "127.0.0.1" || ra === "::ffff:127.0.0.1") && same(a, `Bearer ${o.bearer}`);
+  };
+  const proxyToApp = (req: IncomingMessage, res: ServerResponse): void => {
+    const target = o.app?.port() ?? null;
+    if (o.app === undefined || target === null) return text(res, 503, "The dashboard is starting. Reload in a few seconds.");
+    const { cookie: _c, authorization: _a, ...fwd } = req.headers;
+    const up = httpRequest({ host: "127.0.0.1", port: target, method: req.method, path: req.url, headers: { ...fwd, "x-tallysync-proxy": o.app.secret } }, (r) => {
+      res.writeHead(r.statusCode ?? 502, { ...r.headers, "Content-Security-Policy": APP_CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin" });
+      r.pipe(res);
+    });
+    up.setTimeout(30_000, () => up.destroy());
+    up.on("error", () => (res.headersSent ? res.end() : text(res, 502, "The dashboard is not reachable. Restart TallySync.")));
+    req.pipe(up);
+  };
+
+  const api = async (name: string, req: IncomingMessage, res: ServerResponse, dataOnly = false): Promise<void> => {
+    if (dataOnly && !DATA_ROUTES.has(name)) return text(res, 403, "Forbidden");
     if (name === "state" && req.method === "GET") return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ ok: true, data: { ...o.agent.state(), pinSet: o.pin?.has() ?? null } }));
     if (name === "sign-out" && req.method === "POST") {
       if (req.headers.origin !== `http://${req.headers.host}`) return text(res, 403, "Forbidden");
@@ -203,8 +229,13 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       const wait = o.pin.lockedFor();
       return send(res, 401, "text/html; charset=utf-8", loginHtml(wait > 0 ? `Too many tries. Wait ${wait} seconds.` : "That PIN is not right."), { "Content-Security-Policy": FORM_CSP });
     }
+    if (url.pathname.startsWith("/api/") && !cookieOk(req) && bearerOk(req)) return api(url.pathname.slice(5), req, res, true);
     if (!cookieOk(req)) return signedOut(res);
     if (url.pathname.startsWith("/api/")) return api(url.pathname.slice(5), req, res);
+    if (o.app !== undefined && (url.pathname.startsWith("/o/") || url.pathname.startsWith("/_next/"))) {
+      if (req.method !== "GET" && req.method !== "HEAD") return text(res, 405, "Method not allowed");
+      return proxyToApp(req, res);
+    }
     if (req.method !== "GET" && req.method !== "HEAD") return text(res, 405, "Method not allowed");
     const key = url.pathname === "/" ? "dashboard.html" : url.pathname.slice(1);
     const file = key === "index.html" ? undefined : files.get(key);

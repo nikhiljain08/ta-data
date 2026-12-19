@@ -1,6 +1,7 @@
 import { app, dialog, safeStorage, shell } from "electron";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
+import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import electronUpdater from "electron-updater";
 import { DEFAULTS } from "../config/defaults";
@@ -17,6 +18,7 @@ import { loadOrCreateDbKey, storeDbKey } from "./dbkey";
 import { openReader } from "./query";
 import { openStore } from "./store/local-store";
 import { createTray } from "./tray";
+import { startNextApp, type NextApp } from "./web/next-app";
 import { PinStore } from "./web/pin";
 import { startWebServer, type WebServer } from "./web/server";
 import { fetchLatestVersion } from "./release-check";
@@ -78,6 +80,7 @@ async function start(): Promise<void> {
   });
 
   let web: WebServer | null = null;
+  let nextApp: NextApp | null = null;
   const backups: BackupLike = {
     backup: async (passphrase) => {
       const pick = await dialog.showSaveDialog({ title: "Back up TallySync data", defaultPath: join(app.getPath("documents"), `TallySync-backup-${new Date().toISOString().slice(0, 10)}.tsbak`), filters: [{ name: "TallySync backup", extensions: ["tsbak"] }] });
@@ -103,6 +106,7 @@ async function start(): Promise<void> {
       if (sure.response !== 0) return { ok: false, error: "Cancelled." };
       controller.stop();
       clearInterval(pruneTimer);
+      nextApp?.stop();
       await web?.close();
       reader.close();
       local.close();
@@ -126,7 +130,16 @@ async function start(): Promise<void> {
   // Setup, sync control and the dashboard are one local website (D61, D62). If it cannot start, syncing carries on.
   try {
     const secret = await loadOrCreateDbKey({ storage: safeStorage, path: join(dir, "web.token") });
-    web = await startWebServer({ queries: reader, agent, root: join(import.meta.dirname, "../renderer"), secret, pin: new PinStore(join(dir, "web.pin")) });
+    // The charts and lists are a separate Next.js app on a private port; it reads through this agent with a one-run token (D66).
+    const bearer = randomBytes(24).toString("hex");
+    const proxySecret = randomBytes(24).toString("hex");
+    web = await startWebServer({ queries: reader, agent, root: join(import.meta.dirname, "../renderer"), secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => nextApp?.port() ?? null, secret: proxySecret } });
+    const front = web;
+    try {
+      nextApp = await startNextApp({ dir: app.isPackaged ? join(process.resourcesPath, "web-app") : join(import.meta.dirname, "../web-app"), execPath: process.execPath, agentUrl: () => `http://127.0.0.1:${front.port}`, token: bearer, secret: proxySecret });
+    } catch (e) {
+      console.error("dashboard app did not start:", e instanceof Error ? e.message : "unknown error");
+    }
   } catch (e) {
     console.error("website did not start:", e instanceof Error ? e.message : "unknown error");
   }
@@ -146,6 +159,7 @@ async function start(): Promise<void> {
   createTray(controller, openDashboard, () => {
     controller.stop();
     clearInterval(pruneTimer);
+    nextApp?.stop();
     void web?.close();
     reader.close();
     local.close();

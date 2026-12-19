@@ -1,4 +1,4 @@
-import { formatAmount, summarise, type KpiKey, type OverviewRow } from "@/lib/v2/overview";
+import { formatAmount, summarise, type KpiKey, type OverviewRow } from "@/lib/local/overview";
 
 const CARDS: { key: KpiKey; label: string }[] = [
   { key: "sales", label: "Sales" },

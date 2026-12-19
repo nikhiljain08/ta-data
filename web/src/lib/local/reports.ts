@@ -1,5 +1,5 @@
 import { hasData } from "./overview";
-import type { KpiRow } from "./queries";
+import type { KpiRow } from "./types";
 
 export type ReportTotals =
   | { kind: "sum"; currency: string; sales: number; purchases: number; margin: number; receivable: number; payable: number }

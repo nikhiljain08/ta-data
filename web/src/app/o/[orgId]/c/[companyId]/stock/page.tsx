@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { DataTable, type Column } from "@/components/data-table";
-import { listContext } from "@/lib/v2/list-context";
-import { loadList, totalsNote } from "@/lib/v2/lists";
-import { formatAmount } from "@/lib/v2/overview";
+import { listContext, loadList } from "@/lib/local/data";
+import { totalsNote } from "@/lib/local/lists";
 
-type Row = { id: string; company_id: string; name: string; parent: string; base_units: string; closing_balance: number; closing_value: number };
+type Row = { id: string; company_id: string; name: string; parent: string; base_units: string; closing_balance: string; closing_value: string };
 
 export default async function StockPage({
   params,
@@ -19,7 +18,7 @@ export default async function StockPage({
     { key: "parent", header: "Group", sortable: true, cell: (r) => r.parent || "-" },
     ...(c.showCompany ? [{ key: "company", header: "Company", cell: (r: Row) => c.nameOf(r.company_id) }] : []),
     { key: "closing_balance", header: "Closing qty", sortable: true, align: "right", cell: (r) => `${Number(r.closing_balance).toLocaleString("en-IN")} ${r.base_units}`.trim() },
-    { key: "closing_value", header: "Closing value", sortable: true, align: "right", cell: (r) => formatAmount(Number(r.closing_value), c.currencyOf(r.company_id)) },
+    { key: "closing_value", header: "Closing value", sortable: true, align: "right", cell: (r) => c.money(r.company_id, r.closing_value) },
   ];
   return (
     <div className="p-6 space-y-3">
@@ -29,11 +28,9 @@ export default async function StockPage({
         params={c.p}
         basePath={c.base}
         noun="stock items"
-        searchPlaceholder="Search item name"
+        searchPlaceholder="Search item, group or HSN"
         footer={(rows) => totalsNote("Closing value", rows.map((r) => ({ currency: c.currencyOf(r.company_id), amount: Number(r.closing_value) })))}
-        loadPage={(p) =>
-          loadList<Row>(c.db, { table: "stock_items", cols: "id, company_id, name, parent, base_units, closing_balance, closing_value", orgId: c.orgId, companyId: c.companyId, searchCols: ["name"], defaultSort: "name" }, p)
-        }
+        loadPage={(p) => loadList<Row>("stock-items", c.scope, p)}
       />
     </div>
   );

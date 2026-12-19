@@ -6,7 +6,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "npm run build:main && npm run build:renderer",
+    "build": "npm run build:main && npm run build:renderer && npm run build:web",
+    "build:web": "node scripts/build-web.mjs",
     "build:main": "node scripts/build-main.mjs",
     "build:renderer": "vite build",
     "dev": "node scripts/dev.mjs",

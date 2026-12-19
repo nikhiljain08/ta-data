@@ -1,4 +1,4 @@
-import { formatAmount, hasData, relativeFrom, type OverviewRow } from "@/lib/v2/overview";
+import { formatAmount, hasData, relativeFrom, type OverviewRow } from "@/lib/local/overview";
 
 const num = "px-3 py-2 text-right tabular-nums";
 

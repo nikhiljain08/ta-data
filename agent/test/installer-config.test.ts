@@ -22,7 +22,8 @@ describe("installer is per-user and stays in the app's own folder", () => {
   });
   it("no custom NSIS script, include file or extra resource that could write elsewhere", () => {
     for (const k of ["script", "include", "warningsAsErrors"]) if (k !== "warningsAsErrors") expect(cfg["nsis"][k]).toBeUndefined();
-    expect(cfg["extraResources"]).toBeUndefined();
+    // The one extra resource is the built website app, copied into the app's own resources folder (D66).
+    expect(cfg["extraResources"]).toEqual([{ from: "dist/web-app", to: "web-app" }]);
     expect(cfg["extraFiles"]).toBeUndefined();
   });
   it("no absolute or parent path anywhere in the config", () => {

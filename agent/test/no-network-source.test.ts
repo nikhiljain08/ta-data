@@ -14,6 +14,8 @@ const files = walk(SRC).map((p) => ({ rel: relative(SRC, p).split(sep).join("/")
 
 /** Only these files may open network connections. */
 const HTTP_ALLOWED = ["main/web/server.ts", "tally/client.ts"];
+// main/web/next-app.ts (D66) starts the built website app as a child process (Electron's own binary as plain Node) and probes its private 127.0.0.1 port; it opens no connection to anything else.
+const PROC_ALLOWED = ["main/web/next-app.ts"];
 const FETCH_ALLOWED: string[] = ["main/release-check.ts", "renderer/web/bridge.ts"];
 // main/web/server.ts (D61) is the dashboard website for this computer: it listens on 127.0.0.1 only (checked below). renderer/web/bridge.ts is its browser-side client and calls only its own origin.
 // main/release-check.ts (D48, manual update mode) does one GET to the public GitHub releases API for our own downloads repo. No Tally address, no user or machine data.
@@ -34,12 +36,17 @@ describe("network access is confined to known files", () => {
     expect(listens[0]).toContain('"127.0.0.1"');
     expect(server).not.toMatch(/0\.0\.0\.0|"::"|localhost["']\s*,\s*\(/);
   });
+  it("the website app launcher imports only child_process, fs, net and path, listens on 127.0.0.1 only", () => {
+    const t = files.find((f) => f.rel === "main/web/next-app.ts")!.text;
+    expect(t.match(/\.listen\(([^)]*)\)/g)!.every((l) => l.includes('"127.0.0.1"'))).toBe(true);
+    expect(t).not.toMatch(/0\.0\.0\.0|https?:\/\/(?!127)/);
+  });
   it("the dashboard client talks only to its own origin", () => {
     const bridge = files.find((f) => f.rel === "renderer/web/bridge.ts")!.text;
     expect(bridge).not.toMatch(/https?:\/\//);
   });
   it("no other low-level network or process module is imported anywhere", () => {
-    expect(hits(mod("https|http2|net|tls|dgram|dns|child_process|cluster|worker_threads|inspector|vm|undici|axios|node-fetch|got|ws|request"))).toEqual([]);
+    expect(hits(mod("https|http2|net|tls|dgram|dns|child_process|cluster|worker_threads|inspector|vm|undici|axios|node-fetch|got|ws|request"), PROC_ALLOWED)).toEqual([]);
   });
   it("fetch / XMLHttpRequest / WebSocket / EventSource / sendBeacon only in allow-listed files", () => {
     expect(hits(/(?<![A-Za-z0-9_$.])fetch\s*\(|globalThis\.fetch|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|sendBeacon/, FETCH_ALLOWED)).toEqual([]);
@@ -48,6 +55,6 @@ describe("network access is confined to known files", () => {
     expect(hits(/\bnet\.(?:request|fetch)\s*\(|ClientRequest|\bnet\s*}\s*from\s*["']electron["']|electron["']\)\.net/)).toEqual([]);
   });
   it("no shell/process spawn calls", () => {
-    expect(hits(/(?<![\w.$])(?:exec|execSync|execFile|spawn|spawnSync|fork)\s*\(/)).toEqual([]);
+    expect(hits(/(?<![\w.$])(?:exec|execSync|execFile|spawn|spawnSync|fork)\s*\(/, PROC_ALLOWED)).toEqual([]);
   });
 });

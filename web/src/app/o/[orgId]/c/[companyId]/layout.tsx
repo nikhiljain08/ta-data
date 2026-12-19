@@ -1,4 +1,6 @@
-import { requireCompany } from "@/lib/v2/access";
+import { notFound } from "next/navigation";
+import { parseScope } from "@/lib/local/adapt";
+import { getCompanies } from "@/lib/local/data";
 
 export default async function CompanyLayout({
   children,
@@ -7,7 +9,9 @@ export default async function CompanyLayout({
   children: React.ReactNode;
   params: Promise<{ orgId: string; companyId: string }>;
 }) {
-  const { orgId, companyId } = await params;
-  await requireCompany(orgId, companyId);
+  const { companyId } = await params;
+  const scope = parseScope(companyId);
+  if (scope === null) notFound();
+  if (scope !== "all" && !(await getCompanies()).some((c) => c.id === companyId)) notFound();
   return children;
 }
