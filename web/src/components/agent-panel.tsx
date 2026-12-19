@@ -217,9 +217,8 @@ function ActivityLog() {
   );
 }
 
-// The agent: connection state, pause and sync now, which companies are read, PIN, backup, updates and the Tally request log.
-export function AgentPanel() {
-  const { data: s, error, refetch } = useAgentState();
+function useAct() {
+  const { refetch } = useAgentState();
   const [msg, setMsg] = useState<string>();
   const act = async (name: string, body?: unknown) => {
     const r = await agentCall<unknown>(name, body);
@@ -227,26 +226,54 @@ export function AgentPanel() {
     void refetch();
     return r;
   };
+  return { act, msg };
+}
+
+// Top of the Sync Center: connection state, setup steps while unfinished, pause / sync now, progress per company.
+export function AgentStatus() {
+  const { data: s, error } = useAgentState();
+  const { act, msg } = useAct();
   if (!s) return error ? <p role="alert" className="text-sm text-red-600">{error.message}</p> : null;
   if (s.state === "tally-not-found") return <TallyOff onRetry={() => void act("retry")} />;
   if (s.state === "choose-companies") return <Companies first all={s.companies} selected={[]} onSave={(g) => void act("choose-companies", { guids: g })} />;
   const paused = s.state === "paused";
+  const running = Object.entries(s.progress).filter(([, p]) => p.total > 0 && p.done < p.total);
   return (
-    <div className="space-y-4">
-      <section className={cn(card, "flex flex-wrap items-center justify-between gap-3")}>
+    <section className={card} aria-label="Agent">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-foreground">Agent</h2>
           {s.state === "tally-busy" ? <Chip tone="warn">Tally busy</Chip> : paused ? <Chip tone="info">Paused</Chip> : <Chip tone="ok">{s.state === "syncing" ? "Syncing" : "Tally online"}</Chip>}
-          {Object.entries(s.progress).filter(([, p]) => p.total > 0 && p.done < p.total).map(([g, p]) => (
-            <span key={g} className="text-xs text-muted-foreground">{s.companies.find((c) => c.guid === g)?.name ?? "Company"}: {Math.round((p.done / p.total) * 100)}%</span>
-          ))}
         </div>
         <div className="flex gap-2">
           <button className={btn} onClick={() => void act(paused ? "resume" : "pause")}>{paused ? "Resume" : "Pause"}</button>
           <button className={primary} onClick={() => void act("sync-now")}>Sync now</button>
         </div>
-        {msg && <p role="alert" className="w-full text-xs text-red-600">{msg}</p>}
-      </section>
+      </div>
+      {running.map(([g, p]) => {
+        const pct = Math.round((p.done / p.total) * 100);
+        return (
+          <div key={g} className="space-y-1">
+            <div className="flex justify-between text-xs text-muted-foreground"><span>{s.companies.find((c) => c.guid === g)?.name ?? "Company"}</span><span>{p.done} of {p.total} windows · {pct}%</span></div>
+            <div className="h-1.5 rounded bg-muted"><div className="h-1.5 rounded bg-primary" style={{ width: `${pct}%` }} /></div>
+          </div>
+        );
+      })}
+      {msg && <p role="alert" className="text-xs text-red-600">{msg}</p>}
+    </section>
+  );
+}
+
+// Bottom of the Sync Center: what Tally was asked, then the settings blocks.
+export function AgentSettings() {
+  const { data: s } = useAgentState();
+  const { act } = useAct();
+  const { refetch } = useAgentState();
+  if (!s || s.state === "tally-not-found" || s.state === "choose-companies") return null;
+  return (
+    <div className="space-y-4">
+      <ActivityLog />
+      <h2 className="pt-2 text-sm font-semibold text-foreground">Settings</h2>
       <Companies key={(s.selected ?? []).join(",") + "|" + s.companies.map((c) => c.guid).join(",")} all={s.companies} selected={s.selected ?? s.companies.map((c) => c.guid)} onSave={(g) => void act("choose-companies", { guids: g })} />
       <div className="grid gap-4 lg:grid-cols-2">
         {s.pinSet !== null && s.pinSet !== undefined && (
@@ -255,7 +282,6 @@ export function AgentPanel() {
         <Backup />
       </div>
       {s.update && <Updates u={s.update} act={act} />}
-      <ActivityLog />
     </div>
   );
 }
