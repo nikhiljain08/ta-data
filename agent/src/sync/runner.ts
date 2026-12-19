@@ -40,6 +40,8 @@ const dayBefore = (s: string): string => fmt(new Date(toDate(s).getTime() - 86_4
 
 export class Runner {
   private readonly quarantine = new Map<string, number>();
+  /** Tally's answer time of the last Group Summary request. */
+  private lastMs = 0;
 
   constructor(private readonly d: RunnerDeps) {}
 
@@ -52,6 +54,20 @@ export class Runner {
     if (until === undefined) return;
     if (until > this.now()) throw new TallyQuarantined("this request timed out earlier and is paused for a while");
     this.quarantine.delete(key);
+  }
+
+  /** One request through the governor. The time returned is Tally's own answer time, not the governor's rest before it. */
+  private async send(xml: string, mode: Mode): Promise<[string, number]> {
+    let ms = 0;
+    const text = await this.d.governor.run(async () => {
+      const t0 = this.now();
+      try {
+        return await this.d.tally.send(xml);
+      } finally {
+        ms = this.now() - t0;
+      }
+    }, mode);
+    return [text, ms];
   }
 
   /** After a very slow answer, leave this work alone for a while instead of asking again at once. The answer itself is still used. */
@@ -128,10 +144,9 @@ export class Runner {
    */
   private async *sliced(w: Window, mode: Mode, key: string): AsyncGenerator<EntityRecord> {
     const { fastMs, slowMs, maxRecords, sliceStart } = this.d.cfg;
-    const timed = async <T>(f: () => Promise<T>): Promise<[T, number]> => {
-      const t0 = this.now();
+    const timed = async (xml: string): Promise<[string, number]> => {
       try {
-        return [await f(), this.now() - t0];
+        return await this.send(xml, mode);
       } catch (e) {
         if (e instanceof TallyTimeout) this.strike(key, e);
         throw e;
@@ -139,7 +154,7 @@ export class Runner {
     };
     const since = this.d.store.checkpoint(w.company, w.entity);
     const idsXml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, idsOnly: true, alter: since > 0 ? { from: since + 1, to: Number.MAX_SAFE_INTEGER } : undefined });
-    const [idsText, idsMs] = await timed(() => this.d.governor.run(() => this.d.tally.send(idsXml), mode));
+    const [idsText, idsMs] = await timed(idsXml);
     const ids = [...new Set([...idsText.matchAll(/<ALTERID\b[^>]*>\s*(\d+)\s*<\/ALTERID\s*>/gi)].map((m) => Number(m[1])))].sort((x, y) => x - y);
     this.coolOff(key, idsMs);
     let size = sliceStart;
@@ -147,7 +162,7 @@ export class Runner {
       const from = ids[i] as number;
       const to = ids[Math.min(i + size, ids.length) - 1] as number;
       const xml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, alter: { from, to } });
-      const [text, ms] = await timed(() => this.d.governor.run(() => this.d.tally.send(xml), mode));
+      const [text, ms] = await timed(xml);
       yield* parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })());
       this.coolOff(key, ms);
       i += size;
@@ -194,15 +209,11 @@ export class Runner {
     const ledgers = new Map<string, { opening: number | string; closing: number | string }>();
     const pause = `${company}|balances`;
     this.checkQuarantine(pause);
-    const timed = async <T>(f: () => Promise<T>): Promise<T> => {
-      const t0 = this.now();
-      const r = await f();
-      this.coolOff(pause, this.now() - t0);
-      return r;
-    };
     for (const g of groups) {
-      const closing = await timed(() => this.groupSummary(w, g, booksFrom, asOf, mode));
-      const opens = await timed(() => this.groupSummary(w, g, opening, opening, mode));
+      const closing = await this.groupSummary(w, g, booksFrom, asOf, mode);
+      this.coolOff(pause, this.lastMs);
+      const opens = await this.groupSummary(w, g, opening, opening, mode);
+      this.coolOff(pause, this.lastMs);
       for (const [name, c] of closing) ledgers.set(`${g}\u0000${name}`, { opening: opens.get(name) ?? 0, closing: c });
       for (const [name, o] of opens) if (!closing.has(name)) ledgers.set(`${g}\u0000${name}`, { opening: o, closing: 0 });
     }
@@ -211,7 +222,9 @@ export class Runner {
     let stock: Map<string, StockClosing>;
     try {
       const xml = buildReportRequest("Stock Summary", company, booksFrom, asOf);
-      stock = parseStockSummary(await timed(() => this.d.governor.run(() => this.d.tally.send(xml), mode)));
+      const [text, ms] = await this.send(xml, mode);
+      stock = parseStockSummary(text);
+      this.coolOff(pause, ms);
     } catch (e) {
       if (e instanceof TallyTimeout) this.strike(key, e);
       throw e;
@@ -247,7 +260,9 @@ export class Runner {
     this.checkQuarantine(key);
     try {
       const xml = buildReportRequest("Group Summary", w.company, from, to, false, group);
-      return parseGroupSummary(await this.d.governor.run(() => this.d.tally.send(xml), mode));
+      const [text, ms] = await this.send(xml, mode);
+      this.lastMs = ms;
+      return parseGroupSummary(text);
     } catch (e) {
       if (e instanceof TallyTimeout) this.strike(key, e);
       throw e;

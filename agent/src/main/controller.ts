@@ -259,6 +259,8 @@ export class Controller {
       try {
         await this.runner.runWindow(w, mode);
       } catch (e) {
+        // Code locations only (no messages): they can carry record names.
+        log.warn("window failed", { entity: w.entity, error: e instanceof Error ? e.name : "unknown", at: e instanceof Error ? (e.stack ?? "").split("\n").slice(1, 4).map((l) => l.replace(/\(.*[\\/]/, "(")).join(" | ") : "" });
         this.recordFailure(c, w.entity, e);
         throw e;
       }
