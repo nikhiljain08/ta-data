@@ -78,9 +78,10 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
   const page = (body: string): string => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TallySync</title><style>body{font:15px system-ui,sans-serif;background:#0f1115;color:#e6e8ec}main{max-width:26rem;margin:4rem auto;padding:0 1rem}input,button{font:inherit;padding:.5rem .7rem;border-radius:.4rem;border:1px solid #3a3f4a;background:#171a21;color:inherit}button{background:#4f7df3;border-color:#4f7df3;cursor:pointer}label{display:grid;gap:.3rem;margin:1rem 0}.error{color:#f87171}.hint{color:#9aa1ad;font-size:.85rem}</style><body><main>${body}</main></body>`;
   const loginHtml = (note = ""): string =>
     page(`<h1>TallySync</h1><p>Enter your PIN to open the dashboard.</p>${note === "" ? "" : `<p role="alert" class="error">${note}</p>`}<form method="post" action="/login"><label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" minlength="4" maxlength="12" autofocus required></label><div><button type="submit">Open</button></div></form><p class="hint">Forgot it? Use Open dashboard from the TallySync tray icon, then set a new PIN in the Sync Center.</p>`);
-  const FORM_CSP = SECURITY_HEADERS["Content-Security-Policy"].replace("form-action 'none'", "form-action 'self'");
+  // A form post sends "Origin: null" under Referrer-Policy no-referrer, so the sign-in page needs same-origin to pass the Origin check below.
+  const FORM_HEADERS = { "Content-Security-Policy": SECURITY_HEADERS["Content-Security-Policy"].replace("form-action 'none'", "form-action 'self'"), "Referrer-Policy": "same-origin" };
   const signedOut = (res: ServerResponse): void => {
-    if (o.pin?.has() === true) return send(res, 401, "text/html; charset=utf-8", loginHtml(), { "Content-Security-Policy": FORM_CSP });
+    if (o.pin?.has() === true) return send(res, 401, "text/html; charset=utf-8", loginHtml(), FORM_HEADERS);
     send(res, 401, "text/html; charset=utf-8", page("<h1>This link has expired</h1><p>Links from TallySync work once and only for one minute. Right-click the <b>TallySync</b> tray icon (near the clock, check the ^ arrow) and choose <b>Open dashboard</b> to get a fresh one.</p><p class=\"hint\">Start TallySync again if the icon is not there.</p>"));
   };
   const session = (): Record<string, string> => ({ "Set-Cookie": `${COOKIE}=${o.secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` });
@@ -211,7 +212,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       const pin = new URLSearchParams(raw).get("pin") ?? "";
       if (o.pin.verify(pin)) return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/w/", ...session() });
       const wait = o.pin.lockedFor();
-      return send(res, 401, "text/html; charset=utf-8", loginHtml(wait > 0 ? `Too many tries. Wait ${wait} seconds.` : "That PIN is not right."), { "Content-Security-Policy": FORM_CSP });
+      return send(res, 401, "text/html; charset=utf-8", loginHtml(wait > 0 ? `Too many tries. Wait ${wait} seconds.` : "That PIN is not right."), FORM_HEADERS);
     }
     if (url.pathname.startsWith("/api/") && !cookieOk(req) && bearerOk(req)) return api(url.pathname.slice(5), req, res, true);
     if (!cookieOk(req)) return signedOut(res);

@@ -217,3 +217,22 @@ describe("start-up", () => {
     expect(b.port).not.toBe(a.port);
   });
 });
+
+describe("sign-in page", () => {
+  it("lets the form post carry its Origin, so the PIN check is not refused", async () => {
+    const { PinStore } = await import("../src/main/web/pin");
+    const dir = mkdtempSync(join(tmpdir(), "pin-"));
+    const pin = new PinStore(join(dir, "web.pin"));
+    pin.set("4321");
+    const s = await startWebServer({ queries, agent, secret: SECRET, port: 0, pin });
+    servers.push(s);
+    const page = await call(s.port, {});
+    expect(page.status).toBe(401);
+    expect(page.headers["referrer-policy"]).toBe("same-origin");
+    const ok = await call(s.port, { method: "POST", path: "/login", headers: { Origin: `http://127.0.0.1:${s.port}`, "Content-Type": "application/x-www-form-urlencoded" }, body: "pin=4321" });
+    expect(ok.status).toBe(302);
+    const bad = await call(s.port, { method: "POST", path: "/login", headers: { Origin: `http://127.0.0.1:${s.port}`, "Content-Type": "application/x-www-form-urlencoded" }, body: "pin=0000" });
+    expect(bad.status).toBe(401);
+    expect(bad.headers["referrer-policy"]).toBe("same-origin");
+  });
+});
