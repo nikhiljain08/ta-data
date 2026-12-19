@@ -5,6 +5,8 @@ interface Props {
   update: UpdatePayload | null;
   onCheck: () => void;
   onInstall: () => void;
+  /** Manual mode: opens the download page. The window passes no URL. */
+  onDownload?: () => void;
   /** The last restart was refused because an upload was running. */
   busy?: boolean;
 }
@@ -23,20 +25,32 @@ export function updateText(s: UpdateState): string {
       return "Could not check for updates";
     case "upToDate":
       return "Up to date";
+    case "available":
+      return "";
   }
 }
 
-export function UpdateBar({ update, onCheck, onInstall, busy }: Props) {
+export function UpdateBar({ update, onCheck, onInstall, onDownload = () => {}, busy }: Props) {
   if (update === null) return null;
   const s = update.state;
   const working = s.kind === "checking" || s.kind === "downloading";
   const text = updateText(s);
+  const manual = update.mode === "manual";
   return (
     <footer className="updates">
       <span>Version {update.version}</span>
+      {s.kind === "available" && <span className="chip">Version {s.version} is available</span>}
       {text !== "" && <span className="chip">{text}</span>}
-      {s.kind === "ready" && busy === true && <span className="chip warn">Busy uploading. Try again in a moment.</span>}
-      {s.kind === "ready" && (
+      {s.kind === "ready" && !manual && busy === true && <span className="chip warn">Busy uploading. Try again in a moment.</span>}
+      {s.kind === "available" && (
+        <>
+          <button type="button" onClick={() => onDownload()}>
+            Download update
+          </button>
+          <span className="chip warn">Unsigned installer: Windows may warn. Click More info, then Run anyway. Your data and pairing are kept.</span>
+        </>
+      )}
+      {s.kind === "ready" && !manual && (
         <button type="button" onClick={onInstall}>
           Restart and update
         </button>

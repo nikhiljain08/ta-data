@@ -1,3 +1,5 @@
+import { getUpdateMode, isNewer, MANUAL_DOWNLOAD_URL, type UpdateMode } from "./update-info";
+
 /** The part of electron-updater's `autoUpdater` this file uses, so it can be tested without Electron. */
 export interface UpdaterLike {
   autoDownload: boolean;
@@ -19,13 +21,16 @@ export type UpdateState =
   | { kind: "downloading"; percent: number }
   | { kind: "ready"; version: string }
   | { kind: "error"; message: string }
-  | { kind: "upToDate" };
+  | { kind: "upToDate" }
+  /** Manual mode only. `url` is always MANUAL_DOWNLOAD_URL. */
+  | { kind: "available"; version: string; url: string };
 
 export type UpdateEvent =
   | { type: "checking" }
   | { type: "available" }
   | { type: "progress"; percent: number }
   | { type: "downloaded"; version: string }
+  | { type: "newer"; version: string }
   | { type: "none" }
   | { type: "error" };
 
@@ -45,6 +50,8 @@ export function reduceUpdate(s: UpdateState, e: UpdateEvent): UpdateState {
     }
     case "downloaded":
       return { kind: "ready", version: e.version };
+    case "newer":
+      return { kind: "available", version: e.version, url: MANUAL_DOWNLOAD_URL };
     case "none":
       return { kind: "upToDate" };
     case "error":
@@ -60,6 +67,12 @@ export interface UpdaterOptions {
   packaged: boolean;
   setTimer: (fn: () => void, ms: number) => { stop: () => void };
   log: (line: string) => void;
+  /** Default: the mode baked in at build time (manual in dev and tests). */
+  mode?: UpdateMode;
+  /** Manual mode: the app's own version. */
+  currentVersion?: string;
+  /** Manual mode: newest published version (rejects on any failure). */
+  fetchLatest?: () => Promise<string>;
   intervalMs?: number;
   /** False while a sync batch is mid-upload. Default: always true. */
   canRestart?: () => boolean;
@@ -104,6 +117,39 @@ export function startUpdater(o: UpdaterOptions): UpdaterHandle {
     },
   });
   if (!o.packaged) return handle(() => {}, () => {});
+
+  if ((o.mode ?? getUpdateMode()) === "manual") {
+    // Manual mode (D48): unsigned builds cannot be installed by electron-updater (signature check stays on),
+    // so this only finds out that a newer release exists. The user downloads and installs it by hand.
+    let stopped = false;
+    const fetchLatest = o.fetchLatest;
+    const current = o.currentVersion ?? "";
+    const manualCheck = (): void => {
+      if (fetchLatest === undefined) return;
+      apply({ type: "checking" });
+      fetchLatest().then(
+        (latest) => {
+          if (stopped) return;
+          try {
+            apply(isNewer(latest, current) ? { type: "newer", version: latest.replace(/^v/, "") } : { type: "none" });
+          } catch {
+            apply({ type: "error" });
+          }
+        },
+        () => {
+          if (stopped) return;
+          o.log("update check failed");
+          apply({ type: "error" });
+        },
+      );
+    };
+    manualCheck();
+    const mt = o.setTimer(() => handle(() => {}, manualCheck).checkNow(), o.intervalMs ?? SIX_HOURS);
+    return handle(() => {
+      stopped = true;
+      mt.stop();
+    }, manualCheck);
+  }
 
   u.allowDowngrade = false;
   u.allowPrerelease = false;

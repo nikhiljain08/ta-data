@@ -5,6 +5,7 @@ import { build } from "esbuild";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { updateModeFor } from "./publish-lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "dist/main");
@@ -26,6 +27,8 @@ for (const name of ["index", "preload"]) {
     define: {
       "import.meta.url": "__importMetaUrl",
       "import.meta.dirname": "__dirname",
+      // D48: "auto" only for a signed build (both signing variables set), else "manual". Fixed at build time.
+      __UPDATE_MODE__: JSON.stringify(updateModeFor(process.env)),
     },
     // The sandboxed preload may require only electron, so it gets no shim (it uses no import.meta).
     banner: name === "index" ? { js: 'const __importMetaUrl = require("node:url").pathToFileURL(__filename).href;' } : {},

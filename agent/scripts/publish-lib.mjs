@@ -44,13 +44,13 @@ export function checkSigning(env, unsigned) {
     return {
       ok: true,
       unsigned: true,
-      warning: "Building UNSIGNED. Installed agents will not auto-update from an unsigned installer (updates are signed-only).",
+      warning: "Building UNSIGNED. Installed agents will not auto-update from an unsigned installer: they show a manual download prompt instead (D48).",
     };
   }
   return {
     ok: false,
     unsigned: false,
-    error: `Missing code-signing settings: ${missing.join(", ")}. Set them, or pass --unsigned (unsigned installers will not auto-update).`,
+    error: `Missing code-signing settings: ${missing.join(", ")}. Set them, or pass --unsigned (unsigned installers use manual update: the agent only tells the user to download).`,
   };
 }
 
@@ -73,4 +73,16 @@ export function parseEnvFile(text) {
 
 export function downloadUrl(name = INSTALLER_NAME) {
   return `https://github.com/${DOWNLOADS_REPO}/releases/latest/download/${name}`;
+}
+
+/** "auto" (electron-updater, needs a signed build) only when both signing variables are set; otherwise "manual" (D48). */
+export function updateModeFor(env) {
+  return env.WIN_CSC_LINK && env.WIN_CSC_KEY_PASSWORD ? "auto" : "manual";
+}
+
+/** The environment for the build steps. --unsigned drops the signing variables so the build is manual mode and unsigned. */
+export function buildEnvFor(env, unsigned) {
+  if (!unsigned) return { ...env };
+  const { WIN_CSC_LINK: _l, WIN_CSC_KEY_PASSWORD: _p, ...rest } = env;
+  return rest;
 }

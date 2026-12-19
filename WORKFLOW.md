@@ -28,11 +28,13 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - Setup once: public repo `nikhiljain08/tallysync-downloads`; `gh` CLI installed; copy `agent/scripts/release.env.example` to `agent/scripts/.env.release` (git ignored) and fill `DOWNLOADS_TOKEN`, `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`.
 - Run on Windows, from `agent/`, on a clean up-to-date `main`: `npm run publish:local` (`-- --version 0.1.N`, `-- --no-publish`, `-- --unsigned`, `-- --any-branch`).
 - It builds, then `gh release create vX` with the `.exe`, `latest.yml`, `.blockmap` (on re-run: `gh release upload --clobber`). Prints the stable download URL.
+- No certificate will be bought (D48): use `-- --unsigned`. That build is baked as manual update mode: installed agents show "Version X is available" and a Download update button; the user installs by hand (Windows warns: More info, Run anyway). A signed build (both `WIN_CSC_*` set, no `--unsigned`) is baked as auto.
 - Never touches Tally.
 
 ## Fixes log (from `git log`)
 | Date | Fix |
 |---|---|
+| 2026-12-19 | `agent/`: manual update mode for unsigned builds: `update-info.ts`, `release-check.ts`, updater manual branch, `agent:update-download`, UpdateBar Download button, `__UPDATE_MODE__` baked by `build-main.mjs`, `publish --unsigned` = manual (D48) |
 | 2026-12-19 | `agent/`: `scripts/publish.mjs` + `publish-lib.mjs` (`npm run publish:local`), publish target `tallysync-downloads`, stable installer name, `agent.yml` release uses `DOWNLOADS_TOKEN`, `publish-lib.test.ts` (D45) |
 | 2026-12-18 | `agent/`: paced Uploader + bounded BatchQueue, `fetch` allow-listed only in `cloud/uploader.ts` (Plan 2 Task 6, D30) |
 | 2026-12-18 | `agent/`: pairing, token store, heartbeat, redacting log; `fetch` allow-list now also `cloud/pairing.ts`, `cloud/heartbeat.ts` (Plan 2 Task 7, D31) |
@@ -58,7 +60,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
-- [ ] `DECISIONS.md`: new decision row (next D48) if any
+- [ ] `DECISIONS.md`: new decision row (next D49) if any
 - [ ] `WORKFLOW.md`: fixes log, pull notes
 - [ ] Tests and lint run and reported honestly
 - [ ] `CLAUDE.md` map still identical in all 3 repos

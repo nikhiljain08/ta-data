@@ -79,6 +79,7 @@ export function App({ api }: { api: PreloadApi }) {
           onSyncNow={() => void api.syncNow()}
           update={update}
           onCheckUpdate={() => void api.checkForUpdates()}
+          onDownloadUpdate={() => void api.downloadUpdate()}
           onInstallUpdate={() => void api.installUpdate().then((r) => setInstallBusy(r === "busy"))}
           installBusy={installBusy}
         />

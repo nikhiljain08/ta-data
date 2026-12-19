@@ -55,6 +55,16 @@ describe("updates need a valid signature", () => {
   });
 });
 
+describe("over-install keeps userData (D48)", () => {
+  it("app data is removed on uninstall only, and the installer tells the old uninstaller it is an update", () => {
+    expect(cfg["nsis"].deleteAppDataOnUninstall).toBe(true);
+    const nsis = join(AGENT, "node_modules/app-builder-lib/templates/nsis");
+    const un = readFileSync(join(nsis, "uninstaller.nsh"), "utf8");
+    expect(un).toMatch(/DELETE_APP_DATA_ON_UNINSTALL\s+\$\{ifNot\} \$\{isUpdated\}/);
+    expect(readFileSync(join(nsis, "include/installUtil.nsh"), "utf8")).toMatch(/StrCpy \$0 "\$0 --updated"/);
+  });
+});
+
 describe("CI workflow", () => {
   const text = readFileSync(join(ROOT, ".github/workflows/agent.yml"), "utf8");
   const wf = parse(text) as Record<string, any>;

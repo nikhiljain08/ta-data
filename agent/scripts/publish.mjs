@@ -6,7 +6,7 @@
 //   npm run publish:local -- --no-publish    build only
 //
 // Options: --version 0.1.N   (default: version in package.json)
-//          --unsigned        build without a code-signing certificate (will not auto-update)
+//          --unsigned        build without a code-signing certificate (manual update mode: the agent tells the user to download)
 //          --no-publish      build only
 //          --any-branch      skip the "clean tree, up to date main" check
 // Settings: copy scripts/release.env.example to scripts/.env.release (git ignored), or use env vars.
@@ -15,7 +15,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  DOWNLOADS_REPO, INSTALLER_NAME, checkSigning, downloadUrl, isNewerThan, parseEnvFile, parseVersion, selectReleaseFiles, signingEnv,
+  DOWNLOADS_REPO, INSTALLER_NAME, checkSigning, downloadUrl, isNewerThan, parseEnvFile, parseVersion, selectReleaseFiles, signingEnv, buildEnvFor,
 } from "./publish-lib.mjs";
 
 const AGENT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,9 +29,11 @@ if (existsSync(envFile)) {
   for (const [k, v] of Object.entries(parseEnvFile(readFileSync(envFile, "utf8")))) process.env[k] ??= v;
 }
 
+// --unsigned removes the signing variables from every build step, so the bundle is baked as manual update mode (D48).
+const buildEnv = () => buildEnvFor(process.env, flag("--unsigned"));
 const sh = (cmd, env = {}) => {
   console.log(`\n> ${cmd}`);
-  execSync(cmd, { cwd: AGENT, stdio: "inherit", env: { ...process.env, ...env } });
+  execSync(cmd, { cwd: AGENT, stdio: "inherit", env: { ...buildEnv(), ...env } });
 };
 const out = (bin, a) => execFileSync(bin, a, { cwd: AGENT, encoding: "utf8" }).trim();
 const gh = (a) => execFileSync("gh", a, { cwd: AGENT, stdio: "inherit" });
@@ -75,7 +77,7 @@ if (publish) {
 console.log(`Agent version ${version}`);
 const dir = join("release", `v${version}`); // fresh folder, so old installers are never published
 sh("npm run build");
-sh(`npx electron-builder --win --publish never -c.extraMetadata.version=${version} -c.directories.output=${dir}`, signingEnv(process.env));
+sh(`npx electron-builder --win --publish never -c.extraMetadata.version=${version} -c.directories.output=${dir}`, signingEnv(buildEnv()));
 
 let files;
 try { files = selectReleaseFiles(filesIn(join(AGENT, dir))); } catch (e) { die(e.message); }

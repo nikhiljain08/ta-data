@@ -40,10 +40,10 @@ describe("main-process build", () => {
       expect(r.status).toBe(0);
     }
   });
-  it("bakes in manual update mode when no signing certificate is set (D47)", () => {
+  it("bakes in manual update mode when no signing certificate is set (D48)", () => {
     const src = readFileSync(join(MAIN, "index.js"), "utf8");
     expect(src).not.toContain("__UPDATE_MODE__");
-    expect(src).toMatch(/typeof "manual"/);
+    expect(src).toMatch(/baked = false \? void 0 : "manual"/);
     expect(readFileSync(join(AGENT, "scripts/build-main.mjs"), "utf8")).toMatch(/updateModeFor\(process\.env\)/);
   });
   it("preload needs only electron, so the sandbox can load it", () => {
