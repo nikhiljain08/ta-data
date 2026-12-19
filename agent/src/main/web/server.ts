@@ -1,7 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { extname, join } from "node:path";
 import type { AgentApi } from "../agent-api";
 import { reply } from "../agent-api";
 import type { DetailRequest, ListRequest, QueryApi, Scope } from "../query/types";
@@ -15,8 +13,6 @@ export interface WebServerOptions {
   queries: QueryApi;
   /** Setup and sync controls. */
   agent: AgentApi;
-  /** Folder with the built dashboard (`dashboard.html` and `assets/`). */
-  root: string;
   /** Secret behind the session cookie. Stable across restarts so the browser stays signed in. */
   secret: string;
   /** First port to try; the next ones are tried if it is busy. 0 = any free port (tests). */
@@ -44,7 +40,6 @@ import { isValidPin, type PinStore } from "./pin";
 const COOKIE = "ts_session";
 const CODE_TTL_MS = 60_000;
 const BODY_MAX = 64 * 1024;
-const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2" };
 const SECURITY_HEADERS = {
   "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   "X-Content-Type-Options": "nosniff",
@@ -62,20 +57,7 @@ const same = (a: string, b: string): boolean => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-function listFiles(dir: string, prefix = ""): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) for (const [k, v] of listFiles(p, `${prefix}${name}/`)) out.set(k, v);
-    else out.set(`${prefix}${name}`, p);
-  }
-  return out;
-}
-
 export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
-  if (!existsSync(join(o.root, "dashboard.html"))) throw new Error("the dashboard files are missing");
-  // Only files found now can be served, so no request path ever reaches the disk.
-  const files = listFiles(o.root);
   const codes = new Map<string, number>();
   let port = 0;
 
@@ -93,10 +75,9 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
   };
   const text = (res: ServerResponse, status: number, msg: string): void => send(res, status, "text/plain; charset=utf-8", msg);
 
-  const page = (body: string): string => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TallySync</title><link rel=stylesheet href="/${css}"><body><main class="main" style="max-width:26rem;margin:4rem auto">${body}</main></body>`;
-  const css = [...files.keys()].find((k) => k.endsWith(".css")) ?? "";
+  const page = (body: string): string => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TallySync</title><style>body{font:15px system-ui,sans-serif;background:#0f1115;color:#e6e8ec}main{max-width:26rem;margin:4rem auto;padding:0 1rem}input,button{font:inherit;padding:.5rem .7rem;border-radius:.4rem;border:1px solid #3a3f4a;background:#171a21;color:inherit}button{background:#4f7df3;border-color:#4f7df3;cursor:pointer}label{display:grid;gap:.3rem;margin:1rem 0}.error{color:#f87171}.hint{color:#9aa1ad;font-size:.85rem}</style><body><main>${body}</main></body>`;
   const loginHtml = (note = ""): string =>
-    page(`<h1>TallySync</h1><p>Enter your PIN to open the dashboard.</p>${note === "" ? "" : `<p role="alert" class="error">${note}</p>`}<form method="post" action="/login"><label class="field">PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" minlength="4" maxlength="12" autofocus required></label><div class="actions"><button class="primary" type="submit">Open</button></div></form><p class="hint">Forgot it? Use Open dashboard from the TallySync tray icon, then set a new PIN under Agent.</p>`);
+    page(`<h1>TallySync</h1><p>Enter your PIN to open the dashboard.</p>${note === "" ? "" : `<p role="alert" class="error">${note}</p>`}<form method="post" action="/login"><label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" minlength="4" maxlength="12" autofocus required></label><div><button type="submit">Open</button></div></form><p class="hint">Forgot it? Use Open dashboard from the TallySync tray icon, then set a new PIN in the Sync Center.</p>`);
   const FORM_CSP = SECURITY_HEADERS["Content-Security-Policy"].replace("form-action 'none'", "form-action 'self'");
   const signedOut = (res: ServerResponse): void => {
     if (o.pin?.has() === true) return send(res, 401, "text/html; charset=utf-8", loginHtml(), { "Content-Security-Policy": FORM_CSP });
@@ -221,14 +202,14 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       const exp = codes.get(code);
       codes.delete(code);
       if (exp === undefined || exp < Date.now()) return signedOut(res);
-      return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/", ...session() });
+      return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/w/", ...session() });
     }
     if (req.method === "POST" && url.pathname === "/login" && o.pin !== undefined) {
       if (req.headers.origin !== `http://${req.headers.host}`) return text(res, 403, "Forbidden");
       const raw = await readBody(req);
       if (raw === null) return text(res, 413, "Too large");
       const pin = new URLSearchParams(raw).get("pin") ?? "";
-      if (o.pin.verify(pin)) return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/", ...session() });
+      if (o.pin.verify(pin)) return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/w/", ...session() });
       const wait = o.pin.lockedFor();
       return send(res, 401, "text/html; charset=utf-8", loginHtml(wait > 0 ? `Too many tries. Wait ${wait} seconds.` : "That PIN is not right."), { "Content-Security-Policy": FORM_CSP });
     }
@@ -240,10 +221,8 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       return proxyToApp(req, res);
     }
     if (req.method !== "GET" && req.method !== "HEAD") return text(res, 405, "Method not allowed");
-    const key = url.pathname === "/" ? "dashboard.html" : url.pathname.slice(1);
-    const file = key === "index.html" ? undefined : files.get(key);
-    if (file === undefined) return text(res, 404, "Not found");
-    send(res, 200, MIME[extname(file)] ?? "application/octet-stream", readFileSync(file));
+    if (url.pathname === "/") return send(res, 302, "text/plain; charset=utf-8", "", { Location: "/w/" });
+    return text(res, 404, "Not found");
   };
 
   const server: Server = createServer((req, res) => {

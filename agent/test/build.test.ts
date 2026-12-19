@@ -15,7 +15,6 @@ const MAIN = join(AGENT, "dist/main");
 beforeAll(() => {
   const { WIN_CSC_LINK: _l, WIN_CSC_KEY_PASSWORD: _p, ...env } = process.env;
   execFileSync(process.execPath, [join(AGENT, "scripts/build-main.mjs")], { cwd: AGENT, env });
-  execFileSync(process.execPath, [join(AGENT, "node_modules/vite/bin/vite.js"), "build", "--logLevel", "error"], { cwd: AGENT, env });
 }, 120_000);
 
 describe("main-process build", () => {
@@ -31,7 +30,7 @@ describe("main-process build", () => {
   });
   it("has build, dist and package scripts, and dist only calls electron-builder after build", () => {
     expect(pkg["scripts"]["build"]).toContain("build:main");
-    expect(pkg["scripts"]["build"]).toContain("build:renderer");
+    expect(pkg["scripts"]["build"]).toContain("build:web");
     expect(pkg["scripts"]["dist"]).toMatch(/npm run build.*electron-builder/);
     expect(pkg["scripts"]["package"]).toMatch(/npm run build.*electron-builder/);
   });
@@ -66,8 +65,8 @@ describe("main-process build", () => {
 describe("electron-builder files cover the real output", () => {
   const globs = (cfg["files"] as string[]).filter((g) => !g.startsWith("!"));
   const covered = (p: string): boolean => globs.some((g) => matchesGlob(p, g));
-  it("main, main's package.json and the website pages", () => {
-    for (const p of ["dist/main/index.js", "dist/main/package.json", "dist/renderer/dashboard.html", "package.json"]) {
+  it("main and main's package.json", () => {
+    for (const p of ["dist/main/index.js", "dist/main/package.json", "package.json"]) {
       expect(covered(p), p).toBe(true);
     }
   });

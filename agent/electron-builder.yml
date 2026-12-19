@@ -4,7 +4,6 @@ directories:
   output: release
 files:
   - dist/main/**
-  - dist/renderer/**
   - package.json
   - "!**/*.map"
   # Encrypted SQLite (D51): only the Windows x64 prebuilt binary ships; the C sources and other platforms stay out.

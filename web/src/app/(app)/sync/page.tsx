@@ -8,6 +8,7 @@ import { SyncRunStatusBadge, SyncHealthIndicator } from "@/components/ui/sync-st
 import { StatCard } from "@/components/ui/stat-card";
 import { ListRowsSkeleton } from "@/components/ui/table-skeleton";
 import { cn } from "@/lib/utils";
+import { AgentPanel } from "@/components/agent-panel";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
@@ -74,6 +75,7 @@ export default function SyncCenterPage() {
 
   return (
     <div className="min-h-full px-4 py-6 md:px-6 lg:px-8">
+      <div className="mb-6"><AgentPanel /></div>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>

@@ -25,11 +25,8 @@ async function setup(appUp = true): Promise<{ web: WebServer; seen: { headers: R
   });
   await new Promise<void>((r) => upstream.listen(0, "127.0.0.1", () => r()));
   closers.push(() => new Promise<void>((r) => upstream.close(() => r())));
-  const root = mkdtempSync(join(tmpdir(), "web-"));
-  mkdirSync(join(root, "assets"));
-  writeFileSync(join(root, "dashboard.html"), "<html>dash</html>");
   const up = (upstream.address() as { port: number }).port;
-  const web = await startWebServer({ queries, agent, root, secret: SECRET, port: 0, bearer: BEARER, app: { port: () => (appUp ? up : null), secret: PROXY } });
+  const web = await startWebServer({ queries, agent, secret: SECRET, port: 0, bearer: BEARER, app: { port: () => (appUp ? up : null), secret: PROXY } });
   closers.push(() => web.close());
   return { web, seen };
 }
@@ -90,11 +87,11 @@ describe("website app proxy", () => {
     expect(seen[0]!.headers["cookie"]).toBeUndefined();
     expect(seen[0]!.headers["host"]).toBe(`127.0.0.1:${web.port}`);
   });
-  it("only GET and HEAD go through; the agent page still comes from the front door", async () => {
+  it("only GET and HEAD go through; / goes to the website app", async () => {
     const { web } = await setup();
     const cookie = await cookieOf(web);
     expect((await call(web.port, "/w", { Cookie: cookie, Origin: `http://127.0.0.1:${web.port}` }, "POST", "x")).status).toBe(405);
-    expect((await call(web.port, "/", { Cookie: cookie })).body).toBe("<html>dash</html>");
+    expect((await call(web.port, "/", { Cookie: cookie })).status).toBe(302);
   });
   it("says so while the app is not up", async () => {
     const { web } = await setup(false);

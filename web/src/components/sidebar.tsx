@@ -359,7 +359,7 @@ export function AppShell({ children }: SidebarProps) {
             {/* "/" is the agent page, served by the agent, not by this app */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
-              href="/"
+              href="/w/sync"
               title="Agent and setup"
               className={cn(
                 "flex items-center gap-2.5 px-2 py-1.5 rounded-md text-sm text-sidebar-foreground hover:bg-sidebar-accent",

@@ -159,7 +159,7 @@ async function start(): Promise<void> {
     // The charts and lists are a separate Next.js app on a private port; it reads through this agent with a one-run token (D66).
     const bearer = randomBytes(24).toString("hex");
     const proxySecret = randomBytes(24).toString("hex");
-    web = await startWebServer({ queries: reader, agent, root: join(import.meta.dirname, "../renderer"), secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => nextApp?.port() ?? null, secret: proxySecret } });
+    web = await startWebServer({ queries: reader, agent, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => nextApp?.port() ?? null, secret: proxySecret } });
     const front = web;
     try {
       nextApp = await startNextApp({ dir: app.isPackaged ? join(process.resourcesPath, "web-app") : join(import.meta.dirname, "../web-app"), execPath: process.execPath, agentUrl: () => `http://127.0.0.1:${front.port}`, token: bearer, secret: proxySecret });

@@ -43,12 +43,7 @@ const agent: AgentApi = {
 };
 
 async function boot(): Promise<WebServer> {
-  const root = mkdtempSync(join(tmpdir(), "web-"));
-  mkdirSync(join(root, "assets"));
-  writeFileSync(join(root, "dashboard.html"), "<html>dash</html>");
-  writeFileSync(join(root, "index.html"), "<html>window</html>");
-  writeFileSync(join(root, "assets", "app.js"), "console.log(1)");
-  const s = await startWebServer({ queries, agent, root, secret: SECRET, port: 0 });
+  const s = await startWebServer({ queries, agent, secret: SECRET, port: 0 });
   servers.push(s);
   return s;
 }
@@ -116,17 +111,13 @@ describe("sign-in", () => {
 });
 
 describe("pages", () => {
-  it("serves the dashboard and its assets after sign-in, never the window's index.html", async () => {
+  it("sends a signed-in visitor from / to the website app, and serves no files of its own", async () => {
     const s = await boot();
     const c = await signIn(s);
-    expect((await call(s.port, { headers: { Cookie: c } })).body).toBe("<html>dash</html>");
-    expect((await call(s.port, { path: "/assets/app.js", headers: { Cookie: c } })).headers["content-type"]).toMatch(/javascript/);
-    expect((await call(s.port, { path: "/index.html", headers: { Cookie: c } })).status).toBe(404);
-  });
-  it("does not let a path leave the folder", async () => {
-    const s = await boot();
-    const c = await signIn(s);
-    for (const p of ["/../package.json", "/%2e%2e/package.json", "/assets/../../x", "/..%5c..%5cwindows"]) {
+    const r = await call(s.port, { headers: { Cookie: c } });
+    expect(r.status).toBe(302);
+    expect(r.headers["location"]).toBe("/w/");
+    for (const p of ["/index.html", "/dashboard.html", "/assets/app.js", "/../package.json", "/%2e%2e/package.json", "/..%5c..%5cwindows"]) {
       expect((await call(s.port, { path: p, headers: { Cookie: c } })).status).toBe(404);
     }
   });
@@ -214,20 +205,15 @@ describe("DNS rebinding", () => {
       expect((await call(s.port, { host, headers: { Cookie: c } })).status).toBe(403);
       expect((await post(s.port, "companies", c, "{}", { Host: host, Origin: `http://${host}` })).status).toBe(403);
     }
-    expect((await call(s.port, { host: `localhost:${s.port}`, headers: { Cookie: c } })).status).toBe(200);
+    expect((await call(s.port, { host: `localhost:${s.port}`, headers: { Cookie: c } })).status).toBe(302);
   });
 });
 
 describe("start-up", () => {
   it("tries the next port when the first is busy", async () => {
     const a = await boot();
-    const root = mkdtempSync(join(tmpdir(), "web-"));
-    writeFileSync(join(root, "dashboard.html"), "x");
-    const b = await startWebServer({ queries, agent, root, secret: SECRET, port: a.port, portTries: 5 });
+    const b = await startWebServer({ queries, agent, secret: SECRET, port: a.port, portTries: 5 });
     servers.push(b);
     expect(b.port).not.toBe(a.port);
-  });
-  it("refuses to start without the built dashboard", async () => {
-    await expect(startWebServer({ queries, agent, root: mkdtempSync(join(tmpdir(), "web-")), secret: SECRET, port: 0 })).rejects.toThrow(/missing/);
   });
 });
