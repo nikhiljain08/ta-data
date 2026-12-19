@@ -2,10 +2,11 @@ import type { AgentConfig } from "../config/defaults";
 import type { Governor, Mode } from "../sched/governor";
 import type { TallyClient } from "../tally/client";
 import type { EntityName } from "../tally/entities";
-import { TallyTimeout } from "../tally/errors";
+import { parseGroupSummary } from "../tally/balances";
+import { TallyQuarantined, TallyTimeout } from "../tally/errors";
 import { parseEntity, type EntityRecord } from "../tally/parse";
-import { buildCollectionRequest } from "../tally/requests";
-import type { Window } from "./planner";
+import { buildCollectionRequest, buildReportRequest } from "../tally/requests";
+import { windowKey, type Window } from "./planner";
 import type { SyncStore } from "./store";
 
 export type Batch = { company_guid: string; entity: EntityName; records: EntityRecord[]; max_alter_id: number };
@@ -17,15 +18,40 @@ export interface RunnerDeps {
   sink: (batch: Batch) => Promise<void>;
   cfg: AgentConfig;
   guidOf: (company: string) => string;
+  /** Milliseconds, for the quarantine. Defaults to Date.now. */
+  now?: () => number;
 }
 
-const MAX_ATTEMPTS = 3;
+/** After this many timeouts inside one window the whole window is quarantined. */
+const MAX_TIMEOUTS = 3;
+/** How long a timed-out request is left alone (unless the agent restarts). */
+export const QUARANTINE_MS = 30 * 60 * 1000;
 
 const toDate = (s: string): Date => new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)));
 const fmt = (d: Date): string => d.toISOString().slice(0, 10).replaceAll("-", "");
 
+const dayBefore = (s: string): string => fmt(new Date(toDate(s).getTime() - 86_400_000));
+
 export class Runner {
+  private readonly quarantine = new Map<string, number>();
+
   constructor(private readonly d: RunnerDeps) {}
+
+  private now(): number {
+    return (this.d.now ?? Date.now)();
+  }
+
+  private checkQuarantine(key: string): void {
+    const until = this.quarantine.get(key);
+    if (until === undefined) return;
+    if (until > this.now()) throw new TallyQuarantined("this request timed out earlier and is paused for a while");
+    this.quarantine.delete(key);
+  }
+
+  private strike(key: string, e: unknown): never {
+    this.quarantine.set(key, this.now() + QUARANTINE_MS);
+    throw e;
+  }
 
   async runWindow(w: Window, mode: Mode): Promise<void> {
     if (this.d.store.isDone(w)) return;
@@ -39,7 +65,7 @@ export class Runner {
       if (held !== null) await this.d.sink({ company_guid: guid, entity: w.entity, records: held, max_alter_id: last && buf.length === 0 ? maxAlter : 0 });
       held = null;
     };
-    for await (const rec of this.records(w, mode)) {
+    for await (const rec of this.withBalances(w, mode)) {
       if (typeof rec["alter_id"] === "number") maxAlter = Math.max(maxAlter, rec["alter_id"]);
       buf.push(rec);
       if (buf.length === size) {
@@ -58,25 +84,60 @@ export class Runner {
     this.d.store.markDone(w, maxAlter);
   }
 
-  private async *records(w: Window, mode: Mode): AsyncGenerator<EntityRecord> {
-    let lastErr: unknown;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      let text: string;
-      try {
-        text = await this.exportText(w, mode);
-      } catch (e) {
-        if (!(e instanceof TallyTimeout)) throw e;
-        lastErr = e;
-        const halves = splitWindow(w);
-        if (halves === null) continue;
-        // A smaller date range is the only way to ask Tally for fewer records.
-        for (const h of halves) yield* this.records(h, mode);
-        return;
-      }
-      yield* parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })());
+  private async *records(w: Window, mode: Mode, top: Window = w, strikes = { n: 0 }): AsyncGenerator<EntityRecord> {
+    const key = windowKey(top);
+    this.checkQuarantine(key);
+    let text: string;
+    try {
+      text = await this.exportText(w, mode);
+    } catch (e) {
+      if (!(e instanceof TallyTimeout)) throw e;
+      // Never send the same request again right away, and never more than a few timeouts per window.
+      strikes.n++;
+      const halves = splitWindow(w);
+      if (halves === null || strikes.n >= MAX_TIMEOUTS) this.strike(key, e);
+      // A smaller date range is the only way to ask Tally for fewer records.
+      for (const h of halves) yield* this.records(h, mode, top, strikes);
       return;
     }
-    throw lastErr;
+    yield* parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })());
+  }
+
+  /** Ledgers get their balances from Tally's Group Summary reports; asking a Ledger collection for them crashes Tally (D64). */
+  private async *withBalances(w: Window, mode: Mode): AsyncGenerator<EntityRecord> {
+    if (w.entity !== "ledgers" || w.booksFrom === undefined || w.asOf === undefined) {
+      yield* this.records(w, mode);
+      return;
+    }
+    const ledgers: EntityRecord[] = [];
+    for await (const r of this.records(w, mode)) ledgers.push(r);
+    const groups = [...new Set(ledgers.map((r) => r["parent"]).filter((p): p is string => typeof p === "string" && p !== ""))];
+    const opening = dayBefore(w.booksFrom);
+    const closing = new Map<string, Map<string, number | string>>();
+    const opens = new Map<string, Map<string, number | string>>();
+    for (const g of groups) {
+      closing.set(g, await this.groupSummary(w, g, w.booksFrom, w.asOf, mode));
+      opens.set(g, await this.groupSummary(w, g, opening, opening, mode));
+    }
+    for (const r of ledgers) {
+      const g = typeof r["parent"] === "string" ? r["parent"] : "";
+      const name = typeof r["name"] === "string" ? r["name"] : "";
+      r["closing_balance"] = closing.get(g)?.get(name) ?? 0;
+      r["opening_balance"] = opens.get(g)?.get(name) ?? 0;
+      yield r;
+    }
+  }
+
+  private async groupSummary(w: Window, group: string, from: string, to: string, mode: Mode): Promise<Map<string, number | string>> {
+    const key = `${w.company}|ledger_balances|${group}|${from}|${to}`;
+    this.checkQuarantine(key);
+    try {
+      const xml = buildReportRequest("Group Summary", w.company, from, to, false, group);
+      return parseGroupSummary(await this.d.governor.run(() => this.d.tally.send(xml), mode));
+    } catch (e) {
+      if (e instanceof TallyTimeout) this.strike(key, e);
+      throw e;
+    }
   }
 
   private exportText(w: Window, mode: Mode): Promise<string> {

@@ -52,7 +52,7 @@ describe("ledger detail", () => {
     const qq = open();
     const id = idOf("SELECT id FROM ledgers WHERE name = 'Cust A'");
     const d = qq.detail({ kind: "ledger", company: fx.ids.acme, id })!;
-    expect(d.row).toMatchObject({ name: "Cust A", parent: "Sundry Debtors", closing_balance: "1000.50", balance: "1000.50", gstin: "27AAAAA0000A1Z5", address: [], company_name: "Acme Ltd" });
+    expect(d.row).toMatchObject({ name: "Cust A", parent: "Sundry Debtors", closing_balance: "-1000.50", balance: "1000.50", gstin: "27AAAAA0000A1Z5", address: [], company_name: "Acme Ltd" });
     expect(d.voucherCount).toBe(7);
     const recent = d.lists.recentVouchers!;
     expect(recent.map((v) => v.voucher_number)).toEqual(["S-FUT", "R-1", "S-4", "S-3", "SR-1", "S-1", "S-OLD"]);

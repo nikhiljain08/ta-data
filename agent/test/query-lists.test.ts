@@ -25,16 +25,16 @@ describe("ledgers list", () => {
     expect(r.pageSize).toBe(50);
     expect(names(r.rows).slice(0, 4)).toEqual(["B Cust", "B Sales", "Cust A", "Cust Adv"]);
     const cust = r.rows.find((x) => x.name === "Cust A")!;
-    expect(cust).toMatchObject({ company_id: fx.ids.acme, company_name: "Acme Ltd", currency: "INR", parent: "Sundry Debtors", closing_balance: "1000.50", opening_balance: "900.00", balance: "1000.50", gstin: "27AAAAA0000A1Z5", state: "Maharashtra" });
+    expect(cust).toMatchObject({ company_id: fx.ids.acme, company_name: "Acme Ltd", currency: "INR", parent: "Sundry Debtors", closing_balance: "-1000.50", opening_balance: "900.00", balance: "1000.50", gstin: "27AAAAA0000A1Z5", state: "Maharashtra" });
     expect(r.rows.find((x) => x.name === "G Cust")).toMatchObject({ currency: "USD", company_name: "Gamma Inc" });
   });
 
   it("balance is on the ledger's own side: positive = normal side, negative = opposite (advance, overdraft)", () => {
     const r = open().list({ kind: "ledgers", company: fx.ids.acme, q: "Supp A" });
-    expect(r.rows[0]).toMatchObject({ closing_balance: "-700.00", balance: "700.00" });
-    expect(q!.list({ kind: "ledgers", company: fx.ids.acme, q: "SBI" }).rows[0]).toMatchObject({ closing_balance: "-200.00", balance: "-200.00" });
+    expect(r.rows[0]).toMatchObject({ closing_balance: "700.00", balance: "700.00" });
+    expect(q!.list({ kind: "ledgers", company: fx.ids.acme, q: "SBI" }).rows[0]).toMatchObject({ closing_balance: "200.00", balance: "-200.00" });
     const adv = q!.list({ kind: "ledgers", company: fx.ids.acme, q: "Cust Adv" }).rows[0]!;
-    expect(adv).toMatchObject({ closing_balance: "50.00", balance: "-50.00" });
+    expect(adv).toMatchObject({ closing_balance: "-50.00", balance: "-50.00" });
   });
 
   it("one company only", () => {

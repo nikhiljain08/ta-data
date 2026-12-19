@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SaxesParser } from "saxes";
 import { assertExportOnly, WriteBlockedError } from "../src/tally/guard";
-import { ENTITY_ORDER, type EntityName } from "../src/tally/entities";
+import { ENTITY_ORDER, ENTITY_SPECS, type EntityName } from "../src/tally/entities";
 import { buildCollectionRequest, buildObjectRequest, buildReportRequest, RequestBuildError } from "../src/tally/requests";
 
 const company = "Acme & Sons (P) Ltd.";
@@ -200,5 +200,19 @@ describe("report request (Plan 0)", () => {
     const x = buildReportRequest("Trial Balance", "Abc Company", "20260401", "20270331");
     expect(() => assertExportOnly(x.replace("<TALLYREQUEST>Export</TALLYREQUEST>", "<TALLYREQUEST>Import</TALLYREQUEST>"))).toThrow(WriteBlockedError);
     expect(() => assertExportOnly(x.replace("</STATICVARIABLES>", "</STATICVARIABLES><IMPORTDATA/>"))).toThrow(WriteBlockedError);
+  });
+});
+
+describe("calculated fields are never requested (D64)", () => {
+  it("no request for ledgers or stock items asks Tally for a balance, rate or value", () => {
+    for (const e of ["ledgers", "stock_items"] as const) {
+      const x = buildCollectionRequest(e, { company: "Abc Company", fromDate: "20260401", toDate: "20270331" });
+      expect(x, e).not.toMatch(/OpeningBalance|ClosingBalance|OpeningRate|ClosingRate|OpeningValue|ClosingValue/);
+    }
+  });
+  it("the fields stay in the contract (null until filled from a report)", () => {
+    const x = ENTITY_SPECS.ledgers.fields.map((f) => f.out);
+    expect(x).toContain("opening_balance");
+    expect(x).toContain("closing_balance");
   });
 });

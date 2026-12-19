@@ -150,8 +150,9 @@ export const ENTITY_SPECS: Readonly<Record<EntityName, EntitySpec>> = Object.fre
       f("gst_type_of_supply", "GSTTypeOfSupply"),
       { out: "hsn_code", fetch: "HSNCode", kind: "text", paths: ["HSNCODE", "GSTDETAILS.LIST/HSNCODE"] },
       f("description", "Description"),
-      f("opening_balance", "OpeningBalance", "amount"), f("opening_rate", "OpeningRate", "rate"), f("opening_value", "OpeningValue", "amount"),
-      f("closing_balance", "ClosingBalance", "amount"), f("closing_rate", "ClosingRate", "rate"), f("closing_value", "ClosingValue", "amount"),
+      // Calculated by Tally like the ledger balances, so not requested until a Stock Summary report is tried on a company with stock (D64).
+      { ...f("opening_balance", "OpeningBalance", "amount"), unsafe: true }, { ...f("opening_rate", "OpeningRate", "rate"), unsafe: true }, { ...f("opening_value", "OpeningValue", "amount"), unsafe: true },
+      { ...f("closing_balance", "ClosingBalance", "amount"), unsafe: true }, { ...f("closing_rate", "ClosingRate", "rate"), unsafe: true }, { ...f("closing_value", "ClosingValue", "amount"), unsafe: true },
     ],
   }),
   vouchers: spec({

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ta-dashboard",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "../ta-dashboard", "run", "dev", "--", "--port", "3000"],
+      "port": 3000
+    }
+  ]
+}

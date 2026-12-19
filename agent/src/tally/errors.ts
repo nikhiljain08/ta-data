@@ -11,6 +11,8 @@ export class TallyUnreachable extends TallyError {
   }
 }
 export class TallyTimeout extends TallyError {}
+/** A request that timed out is not sent again for a while: on a real Tally a request that hangs may be a crash dialog. */
+export class TallyQuarantined extends TallyError {}
 export class TallyEmptyResponse extends TallyError {}
 export class TallyResponseTooLarge extends TallyError {}
 export class TallyParseError extends TallyError {}

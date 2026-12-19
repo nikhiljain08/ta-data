@@ -25,7 +25,7 @@ export function financialYear(now: Date): { label: string; start: string; end: s
 /**
  * Ported from the cloud function org_kpis (v2 migration 0010), SQLite flavour:
  *  - receivable/payable: ledgers under the Sundry Debtors / Sundry Creditors group trees. A ledger counts on its own side:
- *    is_deemed_positive keeps a positive closing balance, otherwise only a negative one counts (value = -closing).
+ *    Tally exports a debit balance as negative, so a debit-side (deemed positive) ledger counts -closing, otherwise closing; only a positive result counts.
  *    Opposite balances (an advance) count 0, they are not netted.
  *  - sales/purchases: voucher ledger entries on ledgers under Sales Accounts / Purchase Accounts, only in vouchers whose type
  *    starts with Sales / Purchase, in the financial year, never cancelled or optional. abs(amount) and is_deemed_positive decide.
@@ -45,9 +45,9 @@ tree(company_id, name, root) AS (
 ),
 bal AS (
   SELECT l.company_id AS company_id,
-         SUM(CASE WHEN t.root = 'Sundry Debtors' THEN CASE WHEN l.is_deemed_positive THEN max(l.closing_balance, 0) ELSE max(-l.closing_balance, 0) END END) AS receivable,
-         SUM(CASE WHEN t.root = 'Sundry Creditors' THEN CASE WHEN l.is_deemed_positive THEN max(l.closing_balance, 0) ELSE max(-l.closing_balance, 0) END END) AS payable,
-         SUM(CASE WHEN t.root IN ('Cash-in-Hand', 'Bank Accounts') THEN CASE WHEN l.is_deemed_positive THEN l.closing_balance ELSE -l.closing_balance END END) AS cash_bank
+         SUM(CASE WHEN t.root = 'Sundry Debtors' THEN CASE WHEN l.is_deemed_positive THEN max(-l.closing_balance, 0) ELSE max(l.closing_balance, 0) END END) AS receivable,
+         SUM(CASE WHEN t.root = 'Sundry Creditors' THEN CASE WHEN l.is_deemed_positive THEN max(-l.closing_balance, 0) ELSE max(l.closing_balance, 0) END END) AS payable,
+         SUM(CASE WHEN t.root IN ('Cash-in-Hand', 'Bank Accounts') THEN CASE WHEN l.is_deemed_positive THEN -l.closing_balance ELSE l.closing_balance END END) AS cash_bank
     FROM ledgers l JOIN tree t ON t.company_id = l.company_id AND t.name = l.parent
    WHERE t.root IN ('Sundry Debtors', 'Sundry Creditors', 'Cash-in-Hand', 'Bank Accounts')
    GROUP BY l.company_id

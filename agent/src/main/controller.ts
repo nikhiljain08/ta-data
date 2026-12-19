@@ -3,7 +3,7 @@ import { log } from "../log";
 import type { Clock } from "../sched/clock";
 import { GovernorDisposedError, type Governor, type Mode } from "../sched/governor";
 import { ENTITY_ORDER, type EntityName } from "../tally/entities";
-import { TallyUnreachable } from "../tally/errors";
+import { TallyQuarantined, TallyTimeout, TallyUnreachable } from "../tally/errors";
 import type { TallyClient } from "../tally/client";
 import { parseEntity } from "../tally/parse";
 import { buildCollectionRequest } from "../tally/requests";
@@ -258,7 +258,7 @@ export class Controller {
   private steadyPlan(c: Found, today: string): Window[] {
     const monthStart = `${today.slice(0, 6)}01`;
     const from = monthStart < c.booksFrom ? c.booksFrom : monthStart;
-    return ENTITY_ORDER.map((entity) => (entity === "vouchers" || entity === "purchase_orders" ? { company: c.name, entity, from, to: today } : { company: c.name, entity }));
+    return ENTITY_ORDER.map((entity) => (entity === "vouchers" || entity === "purchase_orders" ? { company: c.name, entity, from, to: today } : entity === "ledgers" ? { company: c.name, entity, booksFrom: c.booksFrom, asOf: today } : { company: c.name, entity }));
   }
 
   private initialAllowed(): boolean {
@@ -271,6 +271,8 @@ export class Controller {
   private classify(e: unknown, fallback: AgentState): void {
     if (e instanceof GovernorDisposedError) return;
     if (e instanceof TallyUnreachable) return this.setState("tally-not-found");
+    // A request that timed out, or was left alone after timing out, means Tally is not answering.
+    if (e instanceof TallyTimeout || e instanceof TallyQuarantined) return this.setState("tally-busy");
     if (this.d.governor.state === "busy") return this.setState("tally-busy");
     log.warn("sync problem", { error: e instanceof Error ? e.name : "unknown" });
     this.setState(fallback);

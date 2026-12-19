@@ -30,7 +30,8 @@ const PO_AMOUNT = "(SELECT coalesce(SUM(i.amount), 0) FROM purchase_order_items 
 const PO_ORDERED = "(SELECT coalesce(SUM(i.quantity), 0) FROM purchase_order_items i WHERE i.purchase_order_id = x.id)";
 const PO_BILLED = "(SELECT coalesce(SUM(i.billed_qty), 0) FROM purchase_order_items i WHERE i.purchase_order_id = x.id)";
 // A ledger's balance on its own side: positive = normal side, negative = the opposite side (an advance, an overdraft).
-export const LEDGER_BALANCE = "CASE WHEN x.is_deemed_positive THEN x.closing_balance ELSE -x.closing_balance END";
+// Tally exports a debit balance as negative (checked on live TallyPrime 7, Plan 0), so a debit-side ledger is -closing.
+export const LEDGER_BALANCE = "CASE WHEN x.is_deemed_positive THEN -x.closing_balance ELSE x.closing_balance END";
 
 const SPECS: Readonly<Record<ListKind, ListSpec>> = {
   ledgers: {

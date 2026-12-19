@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { DEFAULTS, type AgentConfig } from "../src/config/defaults";
 import { FakeClock } from "../src/sched/clock";
 import { Governor } from "../src/sched/governor";
-import { Runner, type Batch } from "../src/sync/runner";
+import { QUARANTINE_MS, Runner, type Batch } from "../src/sync/runner";
 import type { Window } from "../src/sync/planner";
 import { SyncStore } from "../src/sync/store";
-import { TallyTimeout } from "../src/tally/errors";
+import { TallyQuarantined, TallyTimeout } from "../src/tally/errors";
 
 // No pauses, so the real Governor runs without advancing the fake clock.
 const cfg = (o: Partial<AgentConfig> = {}): AgentConfig => ({ ...DEFAULTS, minGapMs: 0, backoffMs: [0, 0, 0, 0], ...o });
@@ -17,8 +17,9 @@ const unitsXml = (ids: number[]): string =>
 
 const range = (a: number, b: number): number[] => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-function setup(o: Partial<AgentConfig> = {}, respond: (xml: string, call: number) => string | Error = () => unitsXml(range(1, 450))) {
-  const c = cfg(o);
+function setup(o: Partial<AgentConfig> & { now?: () => number } = {}, respond: (xml: string, call: number) => string | Error = () => unitsXml(range(1, 450))) {
+  const { now, ...cfgOverrides } = o;
+  const c = cfg(cfgOverrides);
   const sent: string[] = [];
   const tally = {
     send: async (xml: string) => {
@@ -40,7 +41,7 @@ function setup(o: Partial<AgentConfig> = {}, respond: (xml: string, call: number
     }
     batches.push(b);
   };
-  const runner = new Runner({ tally, governor: new Governor(c, new FakeClock()), store, sink, cfg: c, guidOf: (n) => `guid-of-${n}` });
+  const runner = new Runner({ tally, governor: new Governor(c, new FakeClock()), store, sink, cfg: c, guidOf: (n) => `guid-of-${n}`, now });
   return { runner, store, batches, sent, state, w };
 }
 
@@ -104,16 +105,86 @@ describe("Runner.runWindow", () => {
     expect(t.store.isDone(w)).toBe(true);
   });
 
-  it("gives up after repeated timeouts on an undated window and leaves it not done", async () => {
+  it("a timeout on an undated window is not retried (it may be a Tally crash) and leaves it not done", async () => {
     const t = setup({}, () => new TallyTimeout("slow"));
     await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyTimeout);
-    expect(t.sent).toHaveLength(3);
+    expect(t.sent).toHaveLength(1);
     expect(t.store.isDone(t.w)).toBe(false);
+  });
+
+  it("the timed-out window is then left alone for 30 minutes without sending anything, and tried again after", async () => {
+    let now = 1_000;
+    const t = setup({ now: () => now }, () => new TallyTimeout("slow"));
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyTimeout);
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyQuarantined);
+    expect(t.sent).toHaveLength(1);
+    now += QUARANTINE_MS - 1;
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyQuarantined);
+    expect(t.sent).toHaveLength(1);
+    now += 2;
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyTimeout);
+    expect(t.sent).toHaveLength(2);
   });
 
   it("does not catch other Tally errors", async () => {
     const t = setup({}, () => new Error("boom"));
     await expect(t.runner.runWindow(t.w, "initial")).rejects.toThrow("boom");
     expect(t.sent).toHaveLength(1);
+  });
+});
+
+describe("ledger balances come from Tally's Group Summary reports", () => {
+  const ledgersXml = `<ENVELOPE><BODY><DATA><COLLECTION>
+    <LEDGER NAME="Test Customer A"><GUID>a</GUID><ALTERID>1</ALTERID><PARENT>Sundry Debtors</PARENT></LEDGER>
+    <LEDGER NAME="Test Customer B"><GUID>b</GUID><ALTERID>2</ALTERID><PARENT>Sundry Debtors</PARENT></LEDGER>
+    <LEDGER NAME="Test Bank"><GUID>c</GUID><ALTERID>3</ALTERID><PARENT>Bank Accounts</PARENT></LEDGER>
+  </COLLECTION></DATA></BODY></ENVELOPE>`;
+  const row = (n: string, dr: string, cr: string) => `<DSPACCNAME><DSPDISPNAME>${n}</DSPDISPNAME></DSPACCNAME><DSPACCINFO><DSPCLDRAMT><DSPCLDRAMTA>${dr}</DSPCLDRAMTA></DSPCLDRAMT><DSPCLCRAMT><DSPCLCRAMTA>${cr}</DSPCLCRAMTA></DSPCLCRAMT></DSPACCINFO>`;
+  const respond = (xml: string): string | Error => {
+    if (xml.includes("<TYPE>Ledger</TYPE>")) return ledgersXml;
+    const d = /<SVTODATE>(\d+)</.exec(xml)?.[1];
+    const g = /<GROUPNAME>(.*?)</.exec(xml)?.[1];
+    if (g === "Sundry Debtors") return `<ENVELOPE>${d === "20260331" ? row("Test Customer A", "-100.00", "") : row("Test Customer B", "-5000.00", "")}</ENVELOPE>`;
+    if (g === "Bank Accounts") return `<ENVELOPE>${row("Test Bank", "", "7000.50")}</ENVELOPE>`;
+    return new Error("unexpected request");
+  };
+  const win: Window = { company: "Acme", entity: "ledgers", booksFrom: "20260401", asOf: "20261219" };
+
+  it("fills opening and closing from the reports; a ledger Tally leaves out has 0", async () => {
+    const t = setup({}, respond);
+    await t.runner.runWindow(win, "initial");
+    const recs = t.batches.flatMap((b) => b.records);
+    const by = Object.fromEntries(recs.map((r) => [r["name"], r]));
+    expect(by["Test Customer A"]?.["closing_balance"]).toBe(0);
+    expect(by["Test Customer A"]?.["opening_balance"]).toBe(-100);
+    expect(by["Test Customer B"]?.["closing_balance"]).toBe(-5000);
+    expect(by["Test Customer B"]?.["opening_balance"]).toBe(0);
+    expect(by["Test Bank"]?.["closing_balance"]).toBe(7000.5);
+  });
+  it("sends one closing and one opening request per ledger group, all export-only, and never asks the Ledger collection for a balance", async () => {
+    const t = setup({}, respond);
+    await t.runner.runWindow(win, "initial");
+    expect(t.sent).toHaveLength(1 + 2 * 2);
+    expect(t.sent[0]).not.toMatch(/OpeningBalance|ClosingBalance/);
+    const reports = t.sent.slice(1);
+    expect(reports.every((x) => x.includes("<ID>Group Summary</ID>") && x.includes("<TALLYREQUEST>Export</TALLYREQUEST>"))).toBe(true);
+    expect(reports.some((x) => x.includes("<SVFROMDATE>20260331</SVFROMDATE><SVTODATE>20260331</SVTODATE>"))).toBe(true);
+    expect(reports.some((x) => x.includes("<SVFROMDATE>20260401</SVFROMDATE><SVTODATE>20261219</SVTODATE>"))).toBe(true);
+  });
+  it("a report that times out is not retried and not resent for 30 minutes", async () => {
+    let now = 5;
+    const t = setup({ now: () => now }, (xml) => (xml.includes("Group Summary") ? new TallyTimeout("slow") : ledgersXml));
+    await expect(t.runner.runWindow(win, "initial")).rejects.toBeInstanceOf(TallyTimeout);
+    const afterFirst = t.sent.length;
+    await expect(t.runner.runWindow(win, "initial")).rejects.toBeInstanceOf(TallyQuarantined);
+    expect(t.sent.length).toBe(afterFirst + 1);
+    expect(t.store.isDone(win)).toBe(false);
+    now += QUARANTINE_MS + 1;
+  });
+  it("a dated window gives up after three timeouts in one window", async () => {
+    const t = setup({}, () => new TallyTimeout("slow"));
+    const dw: Window = { company: "Acme", entity: "vouchers", from: "20260401", to: "20260430" };
+    await expect(t.runner.runWindow(dw, "initial")).rejects.toBeInstanceOf(TallyTimeout);
+    expect(t.sent).toHaveLength(3);
   });
 });

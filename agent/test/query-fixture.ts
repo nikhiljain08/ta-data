@@ -13,6 +13,7 @@ export const NOW = new Date("2026-12-19T10:00:00Z");
 type R = Batch["records"][number];
 const b = (guid: string, entity: Batch["entity"], records: R[], max = 10): Batch => ({ company_guid: guid, entity, records, max_alter_id: max });
 const group = (name: string, parent = ""): R => ({ name, parent, guid: `grp-${name}`, alter_id: 1 }) as R;
+// closing is in Tally's sign convention: a debit balance is negative (seen on live TallyPrime 7, Plan 0).
 const ledger = (name: string, parent: string, deemed: boolean, closing: string, extra: Record<string, unknown> = {}): R =>
   ({ name, parent, guid: `l-${name}`, alter_id: 2, is_deemed_positive: deemed, closing_balance: closing, opening_balance: "0", ...extra }) as R;
 type Leg = [string, boolean, string];
@@ -55,17 +56,17 @@ export function seed(): Fixture {
     group("Sales Accounts"), group("Purchase Accounts"), group("Bank Accounts", "Current Assets"),
   ]));
   store.writeBatch(b("g-acme", "ledgers", [
-    ledger("Cust A", "Sundry Debtors", true, "1000.50", { gstin: "27AAAAA0000A1Z5", state: "Maharashtra", opening_balance: "900" }),
-    ledger("Cust B", "Retail Debtors", true, "200"),
-    ledger("Cust Adv", "Sundry Debtors", false, "50"),
-    ledger("Cust C", "Sundry Debtors", false, "-300"),
-    ledger("Supp A", "Sundry Creditors", false, "-700"),
-    ledger("Supp B", "Sundry Creditors", false, "-0.25"),
+    ledger("Cust A", "Sundry Debtors", true, "-1000.50", { gstin: "27AAAAA0000A1Z5", state: "Maharashtra", opening_balance: "900" }),
+    ledger("Cust B", "Retail Debtors", true, "-200"),
+    ledger("Cust Adv", "Sundry Debtors", false, "-50"),
+    ledger("Cust C", "Sundry Debtors", false, "300"),
+    ledger("Supp A", "Sundry Creditors", false, "700"),
+    ledger("Supp B", "Sundry Creditors", false, "0.25"),
     ledger("Sales Local", "Sales Accounts", false, "0"),
     ledger("Purchase Local", "Purchase Accounts", true, "0"),
     ledger("Output GST", "Duties & Taxes", false, "0"),
-    ledger("HDFC", "Bank Accounts", true, "5000"),
-    ledger("SBI", "Bank Accounts", true, "-200"),
+    ledger("HDFC", "Bank Accounts", true, "-5000"),
+    ledger("SBI", "Bank Accounts", true, "200"),
   ]));
   store.writeBatch(b("g-acme", "stock_items", [
     { name: "Widget", guid: "s1", alter_id: 1, parent: "Hardware", base_units: "Nos", hsn_code: "8471", closing_balance: "50", closing_rate: "24.691356", closing_value: "1234.5678" },
@@ -96,9 +97,9 @@ export function seed(): Fixture {
     { voucher_number: "PO-2", guid: "po2", alter_id: 1, date: "20260802", party_ledger: "Supp B", is_cancelled: true, items: [{ stock_item_name: "Widget", quantity: "1", billed_qty: "0", rate: "1", amount: "1" }] },
   ] as R[]));
 
-  store.writeBatch(b("g-beta", "ledgers", [ledger("B Cust", "Sundry Debtors", true, "300"), ledger("B Sales", "Sales Accounts", false, "0")]));
+  store.writeBatch(b("g-beta", "ledgers", [ledger("B Cust", "Sundry Debtors", true, "-300"), ledger("B Sales", "Sales Accounts", false, "0")]));
   store.writeBatch(b("g-beta", "vouchers", [voucher("B-1", "Sales", "20260511", "B Cust", [["B Cust", true, "-200"], ["B Sales", false, "200"]])]));
-  store.writeBatch(b("g-gamma", "ledgers", [ledger("G Cust", "Sundry Debtors", true, "50"), ledger("G Sales", "Sales Accounts", false, "0")]));
+  store.writeBatch(b("g-gamma", "ledgers", [ledger("G Cust", "Sundry Debtors", true, "-50"), ledger("G Sales", "Sales Accounts", false, "0")]));
   store.writeBatch(b("g-gamma", "vouchers", [voucher("G-1", "Sales", "20260512", "G Cust", [["G Cust", true, "-70"], ["G Sales", false, "70"]])]));
 
   const raw = (sql: string, ...p: (string | number)[]): void => {

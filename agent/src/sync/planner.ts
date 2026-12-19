@@ -1,6 +1,14 @@
 import { ENTITY_ORDER, type EntityName } from "../tally/entities";
 
-export type Window = { company: string; entity: EntityName; from?: string; to?: string };
+export type Window = {
+  company: string;
+  entity: EntityName;
+  from?: string;
+  to?: string;
+  /** Ledgers only: the books start date and today. With both, Tally's own balances are fetched (Group Summary reports). */
+  booksFrom?: string;
+  asOf?: string;
+};
 
 const DATED: readonly EntityName[] = ["vouchers", "purchase_orders"];
 
@@ -13,7 +21,7 @@ const lastDay = (y: number, m: number): number => new Date(Date.UTC(y, m, 0)).ge
 
 /** Masters first (no dates), then one window per calendar month, oldest first. */
 export function planInitial(company: string, booksFrom: string, today: string): Window[] {
-  const plan: Window[] = ENTITY_ORDER.filter((e) => !DATED.includes(e)).map((entity) => ({ company, entity }));
+  const plan: Window[] = ENTITY_ORDER.filter((e) => !DATED.includes(e)).map((entity) => (entity === "ledgers" ? { company, entity, booksFrom, asOf: today } : { company, entity }));
   let y = Number(booksFrom.slice(0, 4));
   let m = Number(booksFrom.slice(4, 6));
   const endY = Number(today.slice(0, 4));

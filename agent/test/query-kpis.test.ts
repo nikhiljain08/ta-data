@@ -81,10 +81,10 @@ describe("kpis for one company (ported from org_kpis)", () => {
   it("amounts are exact: a total past 2^53 stays digit-exact", () => {
     open();
     // Stored 9007199254740993 (= 2^53 + 1) is not a representable double; the SUM must still be digit-exact.
-    fx.raw("UPDATE ledgers SET closing_balance = 9007199254740993 WHERE name = 'HDFC'");
+    fx.raw("UPDATE ledgers SET closing_balance = -9007199254740993 WHERE name = 'HDFC'");
     fx.raw("UPDATE ledgers SET closing_balance = 0 WHERE name = 'SBI'");
     expect(q!.kpis({ company: fx.ids.acme }).companies[0]!.cashBank).toBe("900719925474.0993");
-    fx.raw("UPDATE ledgers SET closing_balance = 10000 WHERE name = 'SBI'");
+    fx.raw("UPDATE ledgers SET closing_balance = -10000 WHERE name = 'SBI'");
     expect(q!.kpis({ company: fx.ids.acme }).companies[0]!.cashBank).toBe("900719925475.0993");
   });
 });
