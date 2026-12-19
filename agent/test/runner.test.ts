@@ -197,14 +197,14 @@ describe("cool-off after a very slow answer", () => {
       if (slow) clock += 20_000;
       return "<ENVELOPE></ENVELOPE>";
     });
-    await expect(t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], "steady")).rejects.toBeInstanceOf(TallyQuarantined);
+    await expect(t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], true, "steady")).rejects.toBeInstanceOf(TallyQuarantined);
     const sent = t.sent.length;
-    await expect(t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], "steady")).rejects.toBeInstanceOf(TallyQuarantined);
+    await expect(t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], true, "steady")).rejects.toBeInstanceOf(TallyQuarantined);
     expect(t.sent.length).toBe(sent);
     slow = false;
     clock += 600_001;
-    const r = await t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], "steady");
-    expect(r.stock.size).toBe(0);
+    const r = await t.runner.refreshBalances("Acme", "20240401", "20260101", ["Sundry Debtors"], true, "steady");
+    expect(r.stock?.size).toBe(0);
     expect(t.sent.length).toBeGreaterThan(sent);
   });
 

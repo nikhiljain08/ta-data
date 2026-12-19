@@ -14,7 +14,10 @@ export type Batch = { company_guid: string; entity: EntityName; records: EntityR
 export interface BalanceRefresh {
   /** Keyed by "<group>\u0000<ledger name>". A ledger Tally does not list has no balance. */
   ledgers: Map<string, { opening: number | string; closing: number | string }>;
-  stock: Map<string, StockClosing>;
+  /** The ledger groups that were read. A ledger in one of them that Tally does not list has a zero balance. */
+  groups: string[];
+  /** null: stock was not part of this refresh. */
+  stock: Map<string, StockClosing> | null;
 }
 
 export interface RunnerDeps {
@@ -203,7 +206,7 @@ export class Runner {
    * Re-reads Tally's own balances without re-reading any master: a voucher moves balances and stock without touching the
    * ledger or item record, so the record-by-record sync alone would leave them stale. Reads only, one request at a time.
    */
-  async refreshBalances(company: string, booksFrom: string, asOf: string, groups: string[], mode: Mode): Promise<BalanceRefresh> {
+  async refreshBalances(company: string, booksFrom: string, asOf: string, groups: string[], includeStock: boolean, mode: Mode): Promise<BalanceRefresh> {
     const w: Window = { company, entity: "ledgers", booksFrom, asOf };
     const opening = dayBefore(booksFrom);
     const ledgers = new Map<string, { opening: number | string; closing: number | string }>();
@@ -217,6 +220,7 @@ export class Runner {
       for (const [name, c] of closing) ledgers.set(`${g}\u0000${name}`, { opening: opens.get(name) ?? 0, closing: c });
       for (const [name, o] of opens) if (!closing.has(name)) ledgers.set(`${g}\u0000${name}`, { opening: o, closing: 0 });
     }
+    if (!includeStock) return { ledgers, groups, stock: null };
     const key = `${company}|stock_summary|${booksFrom}|${asOf}`;
     this.checkQuarantine(key);
     let stock: Map<string, StockClosing>;
@@ -229,13 +233,14 @@ export class Runner {
       if (e instanceof TallyTimeout) this.strike(key, e);
       throw e;
     }
-    return { ledgers, stock };
+    return { ledgers, groups, stock };
   }
 
   /** Stock items get quantity, value and rate from Tally's Stock Summary report; a stock-item collection that asks for them crashes Tally (D64). */
   private async *withStock(w: Window, mode: Mode): AsyncGenerator<EntityRecord> {
     const items: EntityRecord[] = [];
     for await (const r of this.records(w, mode)) items.push(r);
+    if (items.length === 0) return;
     const key = `${w.company}|stock_summary|${w.booksFrom}|${w.asOf}`;
     this.checkQuarantine(key);
     let summary: Map<string, StockClosing>;

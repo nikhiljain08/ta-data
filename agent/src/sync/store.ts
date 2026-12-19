@@ -19,6 +19,8 @@ export class SyncStore {
       "CREATE TABLE IF NOT EXISTS windows (key TEXT PRIMARY KEY, company TEXT NOT NULL, entity TEXT NOT NULL, max_alter_id INTEGER NOT NULL)",
     );
     this.db.exec("CREATE TABLE IF NOT EXISTS initial_done (company TEXT PRIMARY KEY)");
+    this.db.exec("CREATE TABLE IF NOT EXISTS balances_done (company TEXT PRIMARY KEY)");
+    this.db.exec("CREATE TABLE IF NOT EXISTS dirty (company TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (company, kind, name))");
   }
 
   isDone(w: Window): boolean {
@@ -42,6 +44,34 @@ export class SyncStore {
 
   setInitialDone(company: string): void {
     this.db.prepare("INSERT OR REPLACE INTO initial_done (company) VALUES (?)").run(company);
+  }
+
+  /** Has this company had its first full balance refresh? */
+  isRefreshed(company: string): boolean {
+    return this.db.prepare("SELECT 1 FROM balances_done WHERE company = ?").get(company) !== undefined;
+  }
+
+  markRefreshed(company: string): void {
+    this.db.prepare("INSERT OR REPLACE INTO balances_done (company) VALUES (?)").run(company);
+  }
+
+  /** Ledgers named in synced vouchers, and whether any voucher touched stock. Their balances need a fresh read from Tally. */
+  markDirty(company: string, ledgers: string[], stock: boolean): void {
+    const ins = this.db.prepare("INSERT OR IGNORE INTO dirty (company, kind, name) VALUES (?, ?, ?)");
+    for (const n of ledgers) ins.run(company, "ledger", n);
+    if (stock) ins.run(company, "stock", "*");
+  }
+
+  dirty(company: string): { ledgers: string[]; stock: boolean } {
+    const rows = this.db.prepare("SELECT kind, name FROM dirty WHERE company = ?").all(company) as { kind: string; name: string }[];
+    return { ledgers: rows.filter((r) => r.kind === "ledger").map((r) => r.name), stock: rows.some((r) => r.kind === "stock") };
+  }
+
+  /** Removes only what was read, so vouchers that arrived meanwhile stay marked. */
+  clearDirty(company: string, taken: { ledgers: string[]; stock: boolean }): void {
+    const del = this.db.prepare("DELETE FROM dirty WHERE company = ? AND kind = ? AND name = ?");
+    for (const n of taken.ledgers) del.run(company, "ledger", n);
+    if (taken.stock) del.run(company, "stock", "*");
   }
 
   checkpoint(company: string, entity: EntityName): number {

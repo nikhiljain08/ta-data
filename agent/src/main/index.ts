@@ -53,7 +53,7 @@ async function start(): Promise<void> {
     clock: realClock,
     // Batches go to the encrypted local store.
     sink: async (b) => void local.writeBatch(b),
-    balances: { groups: (g) => local.ledgerGroups(g), apply: (g, d) => local.applyBalances(g, d) },
+    balances: { groups: (g) => local.ledgerGroups(g), groupsOf: (g, n) => local.groupsOf(g, n), apply: (g, d) => local.applyBalances(g, d) },
     onCompanies: (cs) => cs.forEach((c) => local.upsertCompany(c)),
     onFailure: (guid, entity, message) => local.recordFailure(guid, entity, message),
     selection: {

@@ -99,7 +99,7 @@ describe("Controller states", () => {
     expect(t.states).toEqual(["choose-companies", "syncing", "idle"]);
     expect(t.ctl.state).toBe("idle");
     // one window per entity (9), plus a Company check before and after choosing
-    expect(t.sent.length).toBe(2 + 10);
+    expect(t.sent.length).toBe(2 + 9);
     expect(t.store.isInitialDone("Acme")).toBe(true);
     expect(t.uploaded.some((b) => b.entity === "units" && b.company_guid === "g-acme" && b.max_alter_id === 7)).toBe(true);
     t.ctl.stop();
@@ -296,7 +296,7 @@ describe("failed windows", () => {
 describe("balance refresh", () => {
   it("runs after the masters of a first sync and again only when vouchers changed", async () => {
     const applied: string[] = [];
-    const t = setup({ balances: { groups: () => ["Sundry Debtors"], apply: (g, d) => void applied.push(`${g}:${d.stock.size}`) } });
+    const t = setup({ balances: { groups: () => ["Sundry Debtors"], groupsOf: () => ["Sundry Debtors"], apply: (g, d) => void applied.push(`${g}:${d.stock?.size ?? -1}`) } });
     t.ctl.start();
     await t.clock.advance(1000);
     await t.ctl.chooseCompanies(["g-acme"]);

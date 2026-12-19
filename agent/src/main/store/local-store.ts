@@ -117,6 +117,17 @@ export class LocalStore {
     return (this.stmt("SELECT DISTINCT parent FROM ledgers WHERE parent <> '' AND company_id = (SELECT id FROM companies WHERE guid = ?)").all(companyGuid) as { parent: string }[]).map((r) => r.parent);
   }
 
+  /** The groups of the named ledgers, for refreshing only what vouchers touched. */
+  groupsOf(companyGuid: string, names: string[]): string[] {
+    const out = new Set<string>();
+    const q = this.stmt("SELECT parent FROM ledgers WHERE name = ? AND parent <> '' AND company_id = (SELECT id FROM companies WHERE guid = ?)");
+    for (const n of names) {
+      const r = q.get(n, companyGuid) as { parent: string } | undefined;
+      if (r !== undefined) out.add(r.parent);
+    }
+    return [...out];
+  }
+
   /**
    * Updates only the balance columns of rows that already exist, in one transaction. Stock Tally does not list is zero.
    * Nothing else about a ledger or item changes, and no checkpoint moves.
@@ -129,13 +140,15 @@ export class LocalStore {
     const zeroStock = this.stmt("UPDATE stock_items SET closing_balance = 0, closing_value = 0, closing_rate = 0 WHERE company_id = ? AND name = ?");
     this.db.exec("BEGIN");
     try {
+      const zero = this.stmt("UPDATE ledgers SET opening_balance = 0, closing_balance = 0 WHERE company_id = ? AND parent = ?");
+      for (const g of data.groups) zero.run(company.id, g);
       for (const [key, v] of data.ledgers) {
         const [group, name] = key.split("\u0000") as [string, string];
         upLedger.run(toScaled(v.opening), toScaled(v.closing), company.id, name, group);
       }
-      const names = this.stmt("SELECT name FROM stock_items WHERE company_id = ?").all(company.id) as { name: string }[];
+      const names = data.stock === null ? [] : (this.stmt("SELECT name FROM stock_items WHERE company_id = ?").all(company.id) as { name: string }[]);
       for (const { name } of names) {
-        const s = data.stock.get(name);
+        const s = data.stock?.get(name);
         if (s === undefined) zeroStock.run(company.id, name);
         else upStock.run(toScaled(s.quantity), toScaled(s.value), toScaled(s.rate), company.id, name);
       }

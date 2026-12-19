@@ -28,7 +28,7 @@ export interface ControllerDeps {
   /** Which companies the user chose. Default: kept in memory only. */
   selection?: { load(): string[] | null; save(guids: string[]): void };
   /** Reads the ledger groups the store knows and writes refreshed balances back (closing columns only). */
-  balances?: { groups(companyGuid: string): string[]; apply(companyGuid: string, data: BalanceRefresh): void };
+  balances?: { groups(companyGuid: string): string[]; groupsOf(companyGuid: string, ledgerNames: string[]): string[]; apply(companyGuid: string, data: BalanceRefresh): void };
   /** Initial windows run only inside these local hours (wraps past midnight). Default: any time. */
   initialHours?: { fromHour: number; toHour: number } | null;
   /** Local hour of a timestamp. Default: the machine's local time. */
@@ -162,10 +162,27 @@ export class Controller {
     }
   }
 
+  /** Remembers which ledgers and whether stock these vouchers touched. Names stay on this computer in sync.db. */
+  private noteVouchers(b: Batch): void {
+    const company = this.companies.find((x) => x.guid === b.company_guid)?.name;
+    if (company === undefined) return;
+    const names = new Set<string>();
+    let stock = false;
+    for (const r of b.records) {
+      if (typeof r["party_ledger"] === "string" && r["party_ledger"] !== "") names.add(r["party_ledger"]);
+      const le = r["ledger_entries"];
+      if (Array.isArray(le)) for (const e of le) if (typeof e === "object" && e !== null && typeof (e as Record<string, unknown>)["ledger_name"] === "string") names.add((e as Record<string, string>)["ledger_name"] as string);
+      const ie = r["inventory_entries"];
+      if (Array.isArray(ie) && ie.length > 0) stock = true;
+    }
+    this.d.store.markDirty(company, [...names], stock);
+  }
+
   private async write(b: Batch): Promise<void> {
     this.writing++;
     try {
       await this.d.sink(b);
+      if (b.entity === "vouchers") this.noteVouchers(b);
     } catch (e) {
       if (typeof e === "object" && e !== null) this.sinkErrors.add(e);
       throw e;
@@ -231,20 +248,23 @@ export class Controller {
     }
   }
 
-  private readonly refreshedAt = new Map<string, number>();
-
-  /** Once per process and then only when new vouchers arrived: balances move only with vouchers. */
+  /**
+   * The first time: every group and the stock. After that only what vouchers touched, found from the ledgers and
+   * stock named in the vouchers we stored. Nothing touched means no request at all.
+   */
   private async refreshBalances(c: Found, today: string): Promise<void> {
     const b = this.d.balances;
     if (b === undefined || this.stopped) return;
-    const marker = this.d.store.checkpoint(c.name, "vouchers");
-    if (this.refreshedAt.get(c.name) === marker) return;
+    const first = !this.d.store.isRefreshed(c.name);
+    const dirty = this.d.store.dirty(c.name);
+    if (!first && dirty.ledgers.length === 0 && !dirty.stock) return;
     try {
-      const groups = b.groups(c.guid);
-      log.warn("balance refresh", { company: c.name, groups: groups.length });
-      const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, groups, "steady");
+      const groups = first ? b.groups(c.guid) : b.groupsOf(c.guid, dirty.ledgers);
+      log.warn("balance refresh", { company: c.name, groups: groups.length, stock: first || dirty.stock });
+      const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, groups, first || dirty.stock, "steady");
       b.apply(c.guid, data);
-      this.refreshedAt.set(c.name, marker);
+      this.d.store.markRefreshed(c.name);
+      this.d.store.clearDirty(c.name, dirty);
     } catch (e) {
       log.warn("balance refresh failed", { error: e instanceof Error ? e.name : "unknown" });
       this.recordFailure(c, "ledgers", e);

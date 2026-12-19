@@ -1,3 +1,4 @@
+import { SyncStore } from "../src/sync/store";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,6 +21,7 @@ describe("applyBalances", () => {
     expect(s.ledgerGroups(G).sort()).toEqual(["Sundry Creditors", "Sundry Debtors"]);
     s.applyBalances(G, {
       ledgers: new Map([["Sundry Debtors\u0000Ravi", { opening: "-10.5", closing: "-250" }]]),
+      groups: ["Sundry Debtors", "Sundry Creditors"],
       stock: new Map([["Pipe", { quantity: "4", value: "1000", rate: "250.0000" }]]),
     });
     const l = s.selectAll("SELECT parent, CAST(opening_balance AS TEXT) o, CAST(closing_balance AS TEXT) c, alter_id FROM ledgers ORDER BY parent") as { parent: string; o: string; c: string; alter_id: number }[];
@@ -35,7 +37,23 @@ describe("applyBalances", () => {
     const s = open();
     s.upsertCompany({ guid: G, name: "Acme", booksFrom: "20240401" });
     s.writeBatch(b("stock_items", [{ name: "Pipe", guid: "s1", alter_id: 2, parent: "Steel" }] as never));
-    expect(() => s.applyBalances(G, { ledgers: new Map(), stock: new Map([["Pipe", { quantity: "x", value: "1", rate: "1" }]]) })).toThrow();
+    expect(() => s.applyBalances(G, { ledgers: new Map(), groups: [], stock: new Map([["Pipe", { quantity: "x", value: "1", rate: "1" }]]) })).toThrow();
     expect((s.selectAll("SELECT CAST(closing_value AS TEXT) v FROM stock_items")[0] as { v: string }).v).toBe("0");
+  });
+});
+
+describe("dirty tracking", () => {
+  it("keeps what vouchers touched until a refresh clears exactly what it read", () => {
+    const s = new SyncStore(":memory:");
+    expect(s.isRefreshed("Acme")).toBe(false);
+    s.markRefreshed("Acme");
+    expect(s.isRefreshed("Acme")).toBe(true);
+    s.markDirty("Acme", ["Ravi", "Mohan"], false);
+    const taken = s.dirty("Acme");
+    expect(taken.ledgers.sort()).toEqual(["Mohan", "Ravi"]);
+    expect(taken.stock).toBe(false);
+    s.markDirty("Acme", ["Sita"], true);
+    s.clearDirty("Acme", taken);
+    expect(s.dirty("Acme")).toEqual({ ledgers: ["Sita"], stock: true });
   });
 });
