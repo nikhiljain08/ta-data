@@ -255,7 +255,7 @@ export class Controller {
 
   /** Placeholder until trial item 6 picks the incremental method: all masters again, vouchers from the start of this month. */
   private steadyPlan(c: Found, today: string): Window[] {
-    return ENTITY_ORDER.map((entity) => (entity === "ledgers" ? { company: c.name, entity, booksFrom: c.booksFrom, asOf: today } : { company: c.name, entity }));
+    return ENTITY_ORDER.map((entity) => (entity === "ledgers" || entity === "stock_items" ? { company: c.name, entity, booksFrom: c.booksFrom, asOf: today } : { company: c.name, entity }));
   }
 
   private initialAllowed(): boolean {

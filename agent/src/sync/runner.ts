@@ -2,7 +2,7 @@ import type { AgentConfig } from "../config/defaults";
 import type { Governor, Mode } from "../sched/governor";
 import type { TallyClient } from "../tally/client";
 import type { EntityName } from "../tally/entities";
-import { parseGroupSummary } from "../tally/balances";
+import { parseGroupSummary, parseStockSummary, type StockClosing } from "../tally/balances";
 import { TallyQuarantined, TallyTimeout } from "../tally/errors";
 import { parseEntity, type EntityRecord } from "../tally/parse";
 import { buildCollectionRequest, buildReportRequest } from "../tally/requests";
@@ -142,6 +142,10 @@ export class Runner {
 
   /** Ledgers get their balances from Tally's Group Summary reports; asking a Ledger collection for them crashes Tally (D64). */
   private async *withBalances(w: Window, mode: Mode): AsyncGenerator<EntityRecord> {
+    if (w.entity === "stock_items" && w.booksFrom !== undefined && w.asOf !== undefined) {
+      yield* this.withStock(w, mode);
+      return;
+    }
     if (w.entity !== "ledgers" || w.booksFrom === undefined || w.asOf === undefined) {
       yield* this.records(w, mode);
       return;
@@ -161,6 +165,29 @@ export class Runner {
       const name = typeof r["name"] === "string" ? r["name"] : "";
       r["closing_balance"] = closing.get(g)?.get(name) ?? 0;
       r["opening_balance"] = opens.get(g)?.get(name) ?? 0;
+      yield r;
+    }
+  }
+
+  /** Stock items get quantity, value and rate from Tally's Stock Summary report; a stock-item collection that asks for them crashes Tally (D64). */
+  private async *withStock(w: Window, mode: Mode): AsyncGenerator<EntityRecord> {
+    const items: EntityRecord[] = [];
+    for await (const r of this.records(w, mode)) items.push(r);
+    const key = `${w.company}|stock_summary|${w.booksFrom}|${w.asOf}`;
+    this.checkQuarantine(key);
+    let summary: Map<string, StockClosing>;
+    try {
+      const xml = buildReportRequest("Stock Summary", w.company, w.booksFrom as string, w.asOf as string);
+      summary = parseStockSummary(await this.d.governor.run(() => this.d.tally.send(xml), mode));
+    } catch (e) {
+      if (e instanceof TallyTimeout) this.strike(key, e);
+      throw e;
+    }
+    for (const r of items) {
+      const c = summary.get(typeof r["name"] === "string" ? r["name"] : "");
+      r["closing_balance"] = c?.quantity ?? "0";
+      r["closing_value"] = c?.value ?? "0";
+      r["closing_rate"] = c?.rate ?? "0";
       yield r;
     }
   }

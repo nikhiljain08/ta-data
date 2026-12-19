@@ -18,5 +18,5 @@ export const windowKey = (w: Window): string => [w.company, w.entity, w.from ?? 
  * period loaded in the company, so months would only repeat the same data; slicing is by AlterID instead (runner.ts).
  */
 export function planInitial(company: string, booksFrom: string, today: string): Window[] {
-  return ENTITY_ORDER.map((entity) => (entity === "ledgers" ? { company, entity, booksFrom, asOf: today } : { company, entity }));
+  return ENTITY_ORDER.map((entity) => (entity === "ledgers" || entity === "stock_items" ? { company, entity, booksFrom, asOf: today } : { company, entity }));
 }

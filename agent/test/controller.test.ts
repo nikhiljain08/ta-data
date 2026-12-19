@@ -97,7 +97,7 @@ describe("Controller states", () => {
     expect(t.states).toEqual(["choose-companies", "syncing", "idle"]);
     expect(t.ctl.state).toBe("idle");
     // one window per entity (9), plus a Company check before and after choosing
-    expect(t.sent.length).toBe(2 + 9);
+    expect(t.sent.length).toBe(2 + 10);
     expect(t.store.isInitialDone("Acme")).toBe(true);
     expect(t.uploaded.some((b) => b.entity === "units" && b.company_guid === "g-acme" && b.max_alter_id === 7)).toBe(true);
     t.ctl.stop();
@@ -241,7 +241,7 @@ describe("initial-sync hours and steady poll", () => {
     await t.clock.advance(300_000);
     expect(polls()).toBe(3);
     // every steady round asks for the same undated windows again (the runner narrows them by AlterID)
-    expect(t.sent.some((x) => x.includes("<SVFROMDATE>"))).toBe(false);
+    expect(t.sent.some((x) => x.includes("<SVFROMDATE>") && !x.includes("<TYPE>Data</TYPE>"))).toBe(false);
     t.ctl.stop();
   });
 
