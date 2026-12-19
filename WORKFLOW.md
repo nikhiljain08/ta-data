@@ -78,6 +78,6 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - 2026-12-19: window and IPC removed; local website served by the agent (D61, D62); single project (D63).
 - 2026-12-19: new installer installed on DJ-PC; sync done and the 5 test vouchers show in the browser dashboard (owner confirmed).
 - 2026-12-19: Plan 0 live findings (Tally crash on balance fields, Group Summary route, sign fix, safety stop) in D64, D65. Never send a balance field to a Ledger or StockItem collection; Tally must be health-checked and one request sent at a time.
-- 2026-12-19: `web/` Next app wired to the agent (D66). `agent` `npm run build` now also builds `web/` (`scripts/build-web.mjs`; first run does `npm ci` in `web/`). Run web tests with `npx vitest run` in `web/`. Agent tests: `npx vitest run --exclude test/build.test.ts` while a dev agent runs. After `npm run dev` the website is at 127.0.0.1:47650/o/local/c/all.
+- 2026-12-19: `web/` Next app wired to the agent (D66). `agent` `npm run build` now also builds `web/` (`scripts/build-web.mjs`; first run does `npm ci` in `web/`). Run web tests with `npx vitest run` in `web/`. Agent tests: `npx vitest run --exclude test/build.test.ts` while a dev agent runs. After `npm run dev` the website is at 127.0.0.1:47650/w (sign in at / first). The v1 UI replaced the v2 pages the same day.
 
 - To try the update check from source: `TALLYSYNC_UPDATE_DEV=1 npm run dev`; the Home footer shows "Upgrade available" when the release registry has newer layers. Publish script is still to be written.

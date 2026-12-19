@@ -22,6 +22,8 @@ const queries: QueryApi = {
   },
   detail: () => null,
   syncHealth: () => ({ status: "never", companies: [] }) as never,
+  groupSums: () => [],
+  monthly: () => [],
 };
 
 const calls: string[] = [];

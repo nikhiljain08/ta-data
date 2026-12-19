@@ -124,3 +124,24 @@ describe("All companies roll-up: only the same currency is summed", () => {
     expect(r.groups[0]).toMatchObject({ currency: "USD", totals: { sales: "70.00" } });
   });
 });
+
+describe("groupSums and monthly", () => {
+  it("groups ledger balances by their parent group, on their own side", () => {
+    const g = open().groupSums({ company: "all" });
+    const acmeDebtors = g.find((x) => x.companyId === fx.ids.acme && x.group === "Sundry Debtors")!;
+    expect(acmeDebtors.count).toBeGreaterThan(0);
+    expect(Number(acmeDebtors.positive)).toBeGreaterThan(0);
+    expect(g.every((x) => Number(x.positive) >= 0 && Number(x.opposite) >= 0)).toBe(true);
+  });
+  it("the months of the financial year add up to the overview's sales and purchases", () => {
+    const q = open();
+    const k = q.kpis({ company: fx.ids.acme }).companies[0]!;
+    const m = q.monthly({ company: fx.ids.acme });
+    expect(m.every((r) => /^\d{6}$/.test(r.month))).toBe(true);
+    expect(m.reduce((t, r) => t + Number(r.sales), 0)).toBeCloseTo(Number(k.sales), 2);
+    expect(m.reduce((t, r) => t + Number(r.purchases), 0)).toBeCloseTo(Number(k.purchases), 2);
+  });
+  it("refuses a bad company", () => {
+    expect(() => open().monthly({ company: 0 as never })).toThrow();
+  });
+});

@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect, useState } from "react";
+import { CompanyProvider } from "@/contexts/company-context";
 import { useMonospaceNumbers } from "@/hooks/use-display-prefs";
 
 function NumeralsClassSync() {
@@ -36,8 +37,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
         disableTransitionOnChange={false}
       >
         <TooltipProvider>
-          <NumeralsClassSync />
-          {children}
+          <CompanyProvider>
+            <NumeralsClassSync />
+            {children}
+          </CompanyProvider>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

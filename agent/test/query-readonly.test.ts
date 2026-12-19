@@ -64,7 +64,7 @@ describe("the query API has no way to write", () => {
     fx = seed();
     const q = reader();
     const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(q)).filter((n) => n !== "constructor").sort();
-    expect(methods).toEqual(["close", "companies", "detail", "kpis", "list", "syncHealth"]);
+    expect(methods).toEqual(["close", "companies", "detail", "groupSums", "kpis", "list", "monthly", "syncHealth"]);
     expect(Object.keys(q)).toEqual([]);
   });
 

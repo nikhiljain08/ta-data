@@ -147,6 +147,26 @@ export interface SyncHealth {
   recentErrors: { companyId: number; entity: string; at: string; message: string }[];
 }
 
+export interface GroupSum {
+  companyId: number;
+  group: string;
+  count: number;
+  /** Sum of balances on the ledger's own side, positive ones only. */
+  positive: string;
+  /** Sum of the opposite-side balances (advances, overdrafts), as positive numbers. */
+  opposite: string;
+  /** Signed sum of all balances on own side. */
+  net: string;
+}
+
+export interface MonthlyRow {
+  companyId: number;
+  /** YYYYMM */
+  month: string;
+  sales: string;
+  purchases: string;
+}
+
 /** Everything the window may ask. Each method validates its input again (the IPC layer is not trusted to have). */
 export interface QueryApi {
   companies(): CompanyInfo[];
@@ -154,4 +174,6 @@ export interface QueryApi {
   list(req: ListRequest): ListResult;
   detail(req: DetailRequest): Detail | null;
   syncHealth(req?: { staleAfterMs?: number }): SyncHealth;
+  groupSums(req: { company: Scope }): GroupSum[];
+  monthly(req: { company: Scope }): MonthlyRow[];
 }

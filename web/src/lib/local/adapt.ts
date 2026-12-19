@@ -1,38 +1,27 @@
-import type { CompanyOption, KpiRow } from "./types";
-
-// Agent shapes (decimal strings, numeric ids) -> what the dashboard components expect.
-export type AgentCompany = { id: number; name: string; currency: string };
-export type AgentKpiCompany = {
-  companyId: number; name: string; currency: string; hasData: boolean; lastSyncAt: string | null;
-  sales: string; purchases: string; receivable: string; payable: string; cashBank: string; stockValue: string;
-};
+// Agent shapes (decimal strings, numeric ids, YYYYMMDD dates) -> the shapes the dashboard pages use.
 export type AgentRow = Record<string, string | number | boolean | null | string[]>;
 export type AgentList = { rows: AgentRow[]; total: number; totals: { currency: string; amount: string }[] };
+export type AgentCompany = { id: number; name: string; currency: string; booksFrom: string; lastSyncAt: string | null; hasData: boolean };
 
-export const toCompanyOptions = (c: AgentCompany[]): CompanyOption[] =>
-  c.map((x) => ({ id: String(x.id), name: x.name, currency: x.currency }));
+export const num = (v: unknown): number => {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+export const str = (v: unknown): string => (v === null || v === undefined ? "" : String(v));
 
-export const toKpiRows = (cs: AgentKpiCompany[]): KpiRow[] =>
-  cs.map((k) => ({
-    company_id: String(k.companyId),
-    name: k.name,
-    currency: k.currency,
-    sales: Number(k.sales),
-    purchases: Number(k.purchases),
-    receivable: Number(k.receivable),
-    payable: Number(k.payable),
-    cash_bank: Number(k.cashBank),
-    stock_value: Number(k.stockValue),
-    last_sync_at: k.hasData ? k.lastSyncAt : null,
-  }));
+const TYPE_MAP: Record<string, "sales" | "purchase" | "receipt" | "payment" | "journal"> = {
+  sales: "sales", "sales invoice": "sales", "sales order": "sales", "sales return": "sales", "credit note": "sales",
+  purchase: "purchase", "purchase invoice": "purchase", "purchase order": "purchase", "purchase return": "purchase", "debit note": "purchase",
+  receipt: "receipt", payment: "payment", journal: "journal", contra: "journal",
+};
+export const normalizeVoucherType = (raw: unknown) => TYPE_MAP[str(raw).toLowerCase().trim()] ?? "journal";
 
-// Ids become strings (route params are strings); everything else keeps the agent's names.
-export function toRow<T extends { id: string; company_id: string }>(r: AgentRow): T {
-  return { ...r, id: String(r.id), company_id: String(r.company_id) } as unknown as T;
-}
+// Tally dates are YYYYMMDD; the pages expect an ISO date.
+export const isoDate = (d: unknown): string => {
+  const s = str(d);
+  return /^\d{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}` : s;
+};
 
-// Route param -> agent scope. Anything but "all" or a plain number is "not found".
-export function parseScope(companyId: string): number | "all" | null {
-  if (companyId === "all") return "all";
-  return /^\d{1,9}$/.test(companyId) ? Number(companyId) : null;
-}
+export const initials = (name: string): string => name.split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
+const COLORS = ["#5B5BD6", "#0D9373", "#E07B39", "#C53030", "#2B6CB0", "#6B21A8"];
+export const colorOf = (name: string): string => COLORS[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORS.length] as string;

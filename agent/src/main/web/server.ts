@@ -26,7 +26,7 @@ export interface WebServerOptions {
   pin?: PinStore;
   /** Token the website app (a child process on a private port) sends to read the data API from this computer. */
   bearer?: string;
-  /** The built website app. `/o/*` and `/_next/*` are passed to it after the cookie check (D66). */
+  /** The built website app. `/w/*` (pages, API routes, assets) is passed to it after the cookie check (D66). */
   app?: { port: () => number | null; secret: string };
 }
 
@@ -54,7 +54,7 @@ const SECURITY_HEADERS = {
 };
 
 const APP_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
-const DATA_ROUTES = new Set(["companies", "kpis", "list", "detail", "sync-health"]);
+const DATA_ROUTES = new Set(["companies", "kpis", "list", "detail", "sync-health", "group-sums", "monthly"]);
 
 const same = (a: string, b: string): boolean => {
   const x = Buffer.from(a);
@@ -196,6 +196,8 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       list: () => q.list(body as ListRequest),
       detail: () => q.detail(body as DetailRequest),
       "sync-health": () => q.syncHealth(body as { staleAfterMs?: number } | undefined),
+      "group-sums": () => q.groupSums(body as { company: Scope }),
+      monthly: () => q.monthly(body as { company: Scope }),
     };
     const fn = Object.hasOwn(run, name) ? run[name] : undefined;
     if (fn !== undefined) return send(res, 200, "application/json; charset=utf-8", JSON.stringify(reply(fn)));
@@ -233,7 +235,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
     if (url.pathname.startsWith("/api/") && !cookieOk(req) && bearerOk(req)) return api(url.pathname.slice(5), req, res, true);
     if (!cookieOk(req)) return signedOut(res);
     if (url.pathname.startsWith("/api/")) return api(url.pathname.slice(5), req, res);
-    if (o.app !== undefined && (url.pathname.startsWith("/o/") || url.pathname.startsWith("/_next/"))) {
+    if (o.app !== undefined && (url.pathname === "/w" || url.pathname.startsWith("/w/"))) {
       if (req.method !== "GET" && req.method !== "HEAD") return text(res, 405, "Method not allowed");
       return proxyToApp(req, res);
     }

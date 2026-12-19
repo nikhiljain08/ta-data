@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: dirname(fileURLToPath(import.meta.url)),
   poweredByHeader: false,
+  // The agent's own page lives at "/", so the whole dashboard sits under /w.
+  basePath: "/w",
 };
 
 export default nextConfig;

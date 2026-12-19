@@ -4,7 +4,8 @@ import { detail } from "./details";
 import { STALE_AFTER_MS_DEFAULT, syncHealth } from "./health";
 import { kpis, listCompanies } from "./kpis";
 import { list } from "./lists";
-import type { CompanyInfo, Detail, DetailRequest, KpiResult, ListRequest, ListResult, QueryApi, Scope, SyncHealth } from "./types";
+import { groupSums, monthly } from "./summary";
+import type { CompanyInfo, Detail, DetailRequest, GroupSum, KpiResult, MonthlyRow, ListRequest, ListResult, QueryApi, Scope, SyncHealth } from "./types";
 import { parseDetailRequest, parseKpiRequest, parseListRequest, parseStaleAfter } from "./validate";
 
 export { QueryInputError } from "./validate";
@@ -50,6 +51,14 @@ class Queries implements QueryApi {
 
   syncHealth(req?: { staleAfterMs?: number }): SyncHealth {
     return syncHealth(this.#sql, this.#now(), parseStaleAfter(req, STALE_AFTER_MS_DEFAULT));
+  }
+
+  groupSums(req: { company: Scope }): GroupSum[] {
+    return groupSums(this.#sql, parseKpiRequest(req).company);
+  }
+
+  monthly(req: { company: Scope }): MonthlyRow[] {
+    return monthly(this.#sql, this.#now(), parseKpiRequest(req).company);
   }
 
   close(): void {

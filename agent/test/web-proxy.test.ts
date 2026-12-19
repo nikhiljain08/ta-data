@@ -66,7 +66,7 @@ describe("bearer token for the website app", () => {
   });
   it("does not open the app pages", async () => {
     const { web, seen } = await setup();
-    expect((await call(web.port, "/o/local/c/all", { Authorization: `Bearer ${BEARER}` })).status).toBe(401);
+    expect((await call(web.port, "/w/ledgers", { Authorization: `Bearer ${BEARER}` })).status).toBe(401);
     expect(seen).toHaveLength(0);
   });
 });
@@ -74,18 +74,18 @@ describe("bearer token for the website app", () => {
 describe("website app proxy", () => {
   it("refuses without the session cookie and never reaches the app", async () => {
     const { web, seen } = await setup();
-    expect((await call(web.port, "/o/local/c/all")).status).toBe(401);
-    expect((await call(web.port, "/_next/static/x.js")).status).toBe(401);
+    expect((await call(web.port, "/w/")).status).toBe(401);
+    expect((await call(web.port, "/w/_next/static/x.js")).status).toBe(401);
     expect(seen).toHaveLength(0);
   });
-  it("passes /o/ and /_next/ to the app with the proxy secret, without the cookie, and sets its own CSP", async () => {
+  it("passes /w/ to the app with the proxy secret, without the cookie, and sets its own CSP", async () => {
     const { web, seen } = await setup();
     const cookie = await cookieOf(web);
-    const r = await call(web.port, "/o/local/c/all?x=1", { Cookie: cookie });
+    const r = await call(web.port, "/w/ledgers?x=1", { Cookie: cookie });
     expect(r.status).toBe(200);
     expect(r.body).toBe("<html>next</html>");
     expect(String(r.headers["content-security-policy"])).toContain("script-src 'self' 'unsafe-inline'");
-    expect(seen[0]!.url).toBe("/o/local/c/all?x=1");
+    expect(seen[0]!.url).toBe("/w/ledgers?x=1");
     expect(seen[0]!.headers["x-tallysync-proxy"]).toBe(PROXY);
     expect(seen[0]!.headers["cookie"]).toBeUndefined();
     expect(seen[0]!.headers["host"]).toBe(`127.0.0.1:${web.port}`);
@@ -93,11 +93,11 @@ describe("website app proxy", () => {
   it("only GET and HEAD go through; the agent page still comes from the front door", async () => {
     const { web } = await setup();
     const cookie = await cookieOf(web);
-    expect((await call(web.port, "/o/local", { Cookie: cookie, Origin: `http://127.0.0.1:${web.port}` }, "POST", "x")).status).toBe(405);
+    expect((await call(web.port, "/w", { Cookie: cookie, Origin: `http://127.0.0.1:${web.port}` }, "POST", "x")).status).toBe(405);
     expect((await call(web.port, "/", { Cookie: cookie })).body).toBe("<html>dash</html>");
   });
   it("says so while the app is not up", async () => {
     const { web } = await setup(false);
-    expect((await call(web.port, "/o/local", { Cookie: await cookieOf(web) })).status).toBe(503);
+    expect((await call(web.port, "/w", { Cookie: await cookieOf(web) })).status).toBe(503);
   });
 });
