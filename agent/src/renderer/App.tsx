@@ -3,6 +3,7 @@ import type { AgentState } from "../main/controller";
 import type { PreloadApi, StatePayload, UpdatePayload } from "../main/ipc";
 import { ChooseCompanies } from "./ChooseCompanies";
 import { Connect } from "./Connect";
+import { Dashboard } from "./dashboard/Dashboard";
 import { Home } from "./Home";
 import { TallyOff } from "./TallyOff";
 import type { ViewModel } from "./types";
@@ -72,6 +73,9 @@ export function App({ api }: { api: PreloadApi }) {
       return <ChooseCompanies vm={vm} onChoose={(g) => void api.chooseCompanies(g)} />;
     default:
       return (
+        <Dashboard
+          api={api}
+          agent={
         <Home
           vm={vm}
           onPause={() => void api.pause()}
@@ -82,6 +86,8 @@ export function App({ api }: { api: PreloadApi }) {
           onDownloadUpdate={() => void api.downloadUpdate()}
           onInstallUpdate={() => void api.installUpdate().then((r) => setInstallBusy(r === "busy"))}
           installBusy={installBusy}
+        />
+          }
         />
       );
   }
