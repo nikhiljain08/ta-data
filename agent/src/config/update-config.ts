@@ -96,3 +96,43 @@ export function loadUpdateConfig(fileText: string | null, env: Record<string, st
   }
   return { config: config as unknown as UpdateConfig, sources };
 }
+
+export interface TrustedKey {
+  id: string;
+  /** Raw 32-byte ed25519 public key, base64. A public key is not a secret, but it still comes from config. */
+  key: string;
+}
+
+/** `trust.publicKeys` in config.json, or TALLYSYNC_TRUST_KEYS as JSON. Empty = no upgrade can be applied. */
+export function loadTrustedKeys(fileText: string | null, env: Record<string, string | undefined>): TrustedKey[] {
+  const read = (v: unknown, from: string): TrustedKey[] => {
+    if (v === undefined) return [];
+    if (!Array.isArray(v) || v.length > 16) throw new ConfigError(`Setting trust.publicKeys (${from}) must be a list of at most 16 keys.`);
+    return v.map((k) => {
+      const o = k as { id?: unknown; key?: unknown };
+      if (typeof o?.id !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(o.id) || typeof o.key !== "string" || Buffer.from(o.key, "base64").length !== 32) {
+        throw new ConfigError(`Setting trust.publicKeys (${from}) needs {"id", "key"} with a 32-byte base64 key.`);
+      }
+      return { id: o.id, key: o.key };
+    });
+  };
+  let keys: TrustedKey[] = [];
+  if (fileText !== null) {
+    try {
+      keys = read((JSON.parse(fileText) as { trust?: { publicKeys?: unknown } }).trust?.publicKeys, "config file");
+    } catch (e) {
+      if (e instanceof ConfigError) throw e;
+      throw new ConfigError("The config file is not valid JSON.");
+    }
+  }
+  const e = env["TALLYSYNC_TRUST_KEYS"];
+  if (e !== undefined && e !== "") {
+    try {
+      keys = read(JSON.parse(e), "environment");
+    } catch (err) {
+      if (err instanceof ConfigError) throw err;
+      throw new ConfigError("Setting trust.publicKeys (environment) is not valid JSON.");
+    }
+  }
+  return keys;
+}
