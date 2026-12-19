@@ -128,10 +128,10 @@ describe("freshness banner", () => {
 });
 
 describe("navigation", () => {
-  it("has the seven pages and marks the current one", async () => {
+  it("has the eight pages and marks the current one", async () => {
     show(fakeApi(), "#/c/all/ledgers");
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Ledgers", "Vouchers", "Stock items", "Purchase orders", "Sync health", "Agent"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Ledgers", "Vouchers", "Stock items", "Purchase orders", "Reports", "Sync health", "Agent"]);
     expect(within(nav).getByRole("link", { name: "Ledgers" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).getByRole("link", { name: "Vouchers" }).getAttribute("href")).toBe("#/c/all/vouchers");
   });
