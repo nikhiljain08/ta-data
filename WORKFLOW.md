@@ -58,7 +58,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
-- [ ] `DECISIONS.md`: new decision row (next D47) if any
+- [ ] `DECISIONS.md`: new decision row (next D48) if any
 - [ ] `WORKFLOW.md`: fixes log, pull notes
 - [ ] Tests and lint run and reported honestly
 - [ ] `CLAUDE.md` map still identical in all 3 repos

@@ -137,6 +137,35 @@ describe("UpdateBar", () => {
     render(<UpdateBar {...props({ kind: "ready", version: "1.5.0" })} busy />);
     expect(screen.getByText("Busy uploading. Try again in a moment.")).toBeTruthy();
   });
+  it("manual mode: available shows the version, a Download update button, the unsigned note, and no restart button", () => {
+    const p = { ...props({ kind: "available", version: "0.1.9", url: "https://x" }), onDownload: vi.fn() };
+    p.update = { state: { kind: "available", version: "0.1.9", url: "https://x" }, version: "0.1.3", mode: "manual" } as never;
+    render(<UpdateBar {...p} />);
+    expect(screen.getByText("Version 0.1.9 is available")).toBeTruthy();
+    expect(screen.getByText("Unsigned installer: Windows may warn. Click More info, then Run anyway. Your data and pairing are kept.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restart and update" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Download update" }));
+    expect(p.onDownload).toHaveBeenCalledTimes(1);
+    expect(p.onDownload.mock.calls[0]).toEqual([]);
+  });
+  it("manual mode: other states show no Download button and no unsigned note", () => {
+    for (const state of [{ kind: "upToDate" }, { kind: "checking" }, { kind: "error", message: "x" }, { kind: "idle" }]) {
+      const { unmount } = render(<UpdateBar update={{ state, version: "0.1.3", mode: "manual" } as never} onCheck={vi.fn()} onInstall={vi.fn()} onDownload={vi.fn()} />);
+      expect(screen.queryByRole("button", { name: "Download update" })).toBeNull();
+      expect(screen.queryByText(/Unsigned installer/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Restart and update" })).toBeNull();
+      unmount();
+    }
+  });
+  it("manual mode never shows Restart and update, even if a ready state arrived", () => {
+    render(<UpdateBar update={{ state: { kind: "ready", version: "0.1.9" }, version: "0.1.3", mode: "manual" } as never} onCheck={vi.fn()} onInstall={vi.fn()} onDownload={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Restart and update" })).toBeNull();
+  });
+  it("auto mode keeps the restart button and has no Download button", () => {
+    render(<UpdateBar update={{ state: { kind: "ready", version: "1.5.0" }, version: "1.4.2", mode: "auto" } as never} onCheck={vi.fn()} onInstall={vi.fn()} onDownload={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Restart and update" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Download update" })).toBeNull();
+  });
   it("shows only the version before the first update push", () => {
     render(<UpdateBar update={null} onCheck={vi.fn()} onInstall={vi.fn()} />);
     expect(screen.queryByRole("button")).toBeNull();
@@ -145,7 +174,7 @@ describe("UpdateBar", () => {
 
 describe("Rule 0", () => {
   it("offers no button that writes to Tally", () => {
-    const allowed = /^(Connect|Back|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard|Check for updates|Restart and update)$/;
+    const allowed = /^(Connect|Back|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard|Check for updates|Restart and update|Download update)$/;
     const h = { onPause: vi.fn(), onResume: vi.fn(), onSyncNow: vi.fn() };
     const screens = [
       <Connect key="c" vm={vm({ state: "unpaired" })} onConnect={vi.fn()} />,

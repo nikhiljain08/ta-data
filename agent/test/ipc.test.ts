@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { UpdateState } from "../src/main/updater";
 import { CHANNELS, createPreloadApi, exposePreload, registerIpc, secureWebPreferences } from "../src/main/ipc";
 
-const ALLOWED_IN = ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install"];
+const ALLOWED_IN = ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install", "agent:update-download"];
 const ALLOWED_OUT = ["agent:state", "agent:progress", "agent:update-state"];
 
 function fakeUpdates() {
@@ -13,6 +13,8 @@ function fakeUpdates() {
     onState: (f: (s: UpdateState) => void) => void (fn = f),
     checkNow: vi.fn(),
     installNow: vi.fn((): "busy" => "busy"),
+    openDownload: vi.fn(),
+    mode: "manual" as const,
     version: "1.0.0",
     emit: (s: UpdateState) => {
       cur = s;
@@ -60,12 +62,13 @@ describe("IPC allow-list", () => {
     void api.retry();
     void api.checkForUpdates();
     void api.installUpdate();
+    void api.downloadUpdate();
     api.onState(() => {});
     api.onProgress(() => {});
     api.onUpdateState(() => {});
     expect(invoke.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_IN].sort());
     expect(on.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_OUT].sort());
-    expect(Object.keys(api).sort()).toEqual(["checkForUpdates", "chooseCompanies", "connect", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "resume", "retry", "syncNow"]);
+    expect(Object.keys(api).sort()).toEqual(["checkForUpdates", "chooseCompanies", "connect", "downloadUpdate", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "resume", "retry", "syncNow"]);
   });
 
   it("exposes only that API through contextBridge, never ipcRenderer", () => {
@@ -119,12 +122,25 @@ describe("update IPC", () => {
     expect(up.checkNow).toHaveBeenCalled();
     expect(handlers.get("agent:update-install")!({})).toBe("busy");
   });
+  it("update-download takes no argument from the window and opens only the fixed link via the updater", async () => {
+    const handlers = new Map<string, (e: unknown, ...a: unknown[]) => unknown>();
+    const up = fakeUpdates();
+    registerIpc({ handle: (ch, fn) => void handlers.set(ch, fn) }, fakeController(), vi.fn(), up);
+    handlers.get("agent:update-download")!({}, "https://evil.example/x.exe");
+    expect(up.openDownload).toHaveBeenCalledTimes(1);
+    expect(up.openDownload.mock.calls[0]).toEqual([]);
+  });
+  it("the preload sends no url on update-download", () => {
+    const invoke = vi.fn(async (..._a: unknown[]) => {});
+    createPreloadApi({ invoke, on: vi.fn() }).downloadUpdate();
+    expect(invoke.mock.calls[0]).toEqual(["agent:update-download"]);
+  });
   it("pushes update state with the app version", () => {
     const send = vi.fn();
     const up = fakeUpdates();
     registerIpc({ handle: vi.fn() }, fakeController(), send, up);
     up.emit({ kind: "checking" });
-    expect(send).toHaveBeenCalledWith("agent:update-state", { state: { kind: "checking" }, version: "1.0.0" });
+    expect(send).toHaveBeenCalledWith("agent:update-state", { state: { kind: "checking" }, version: "1.0.0", mode: "manual" });
   });
   it("the state payload is also available on request through the state push", () => {
     const send = vi.fn();
