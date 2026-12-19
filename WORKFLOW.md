@@ -23,9 +23,17 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Release (local)
 - `scripts/release.sh [--tag] [--yes]`: v1 + agent checks; on Windows also builds the PyInstaller zip + sha256. Dry run by default (D28). Never touches Tally.
 
+## Publish the Windows agent installer (local, D45)
+- Why local: GitHub Actions is billing-blocked (D34). The `release` job in `.github/workflows/agent.yml` does the same once Actions works (secret `DOWNLOADS_TOKEN`).
+- Setup once: public repo `nikhiljain08/tallysync-downloads`; `gh` CLI installed; copy `agent/scripts/release.env.example` to `agent/scripts/.env.release` (git ignored) and fill `DOWNLOADS_TOKEN`, `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`.
+- Run on Windows, from `agent/`, on a clean up-to-date `main`: `npm run publish:local` (`-- --version 0.1.N`, `-- --no-publish`, `-- --unsigned`, `-- --any-branch`).
+- It builds, then `gh release create vX` with the `.exe`, `latest.yml`, `.blockmap` (on re-run: `gh release upload --clobber`). Prints the stable download URL.
+- Never touches Tally.
+
 ## Fixes log (from `git log`)
 | Date | Fix |
 |---|---|
+| 2026-12-19 | `agent/`: `scripts/publish.mjs` + `publish-lib.mjs` (`npm run publish:local`), publish target `tallysync-downloads`, stable installer name, `agent.yml` release uses `DOWNLOADS_TOKEN`, `publish-lib.test.ts` (D45) |
 | 2026-12-18 | `agent/`: paced Uploader + bounded BatchQueue, `fetch` allow-listed only in `cloud/uploader.ts` (Plan 2 Task 6, D30) |
 | 2026-12-18 | `agent/`: pairing, token store, heartbeat, redacting log; `fetch` allow-list now also `cloud/pairing.ts`, `cloud/heartbeat.ts` (Plan 2 Task 7, D31) |
 | 2026-12-18 | `agent/`: window screens, IPC allow-list, sandboxed preload, Vite renderer build; react/jsdom/testing-library/vite devDependencies (Plan 2 Task 9, D33) |
@@ -39,6 +47,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 | 2026-12-17 | `settings.py`: `settings_customise_sources` signature matched to BaseSettings (mypy, `file_secret_settings`) |
 | 2026-12-17 | `settings.py`: fall back to config DB URL when no keyring backend (5 tests) |
 | 2026-07-02 | Amount parsing fix; voucher sub-parts and negative amounts; TDL field access (voucher party/narration, ledger GSTIN/email/address); upsert fix |
+| 2026-12-19 | Agent update state + UI (D46) |
 | 2026-06-30 | Track `tallysync.spec` for CI; pywin32 Windows-only dependency |
 | 2026-06-29 | GitHub Actions Windows exe build; sync fixes |
 
@@ -49,7 +58,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
-- [ ] `DECISIONS.md`: new decision row (next D35) if any
+- [ ] `DECISIONS.md`: new decision row (next D47) if any
 - [ ] `WORKFLOW.md`: fixes log, pull notes
 - [ ] Tests and lint run and reported honestly
 - [ ] `CLAUDE.md` map still identical in all 3 repos

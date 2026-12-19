@@ -1,3 +1,5 @@
+import type { UpdatePayload } from "../main/ipc";
+import { UpdateBar } from "./UpdateBar";
 import type { ViewModel } from "./types";
 
 interface Props {
@@ -5,9 +7,13 @@ interface Props {
   onPause: () => void;
   onResume: () => void;
   onSyncNow: () => void;
+  update?: UpdatePayload | null;
+  onCheckUpdate?: () => void;
+  onInstallUpdate?: () => void;
+  installBusy?: boolean;
 }
 
-export function Home({ vm, onPause, onResume, onSyncNow }: Props) {
+export function Home({ vm, onPause, onResume, onSyncNow, update = null, onCheckUpdate = () => {}, onInstallUpdate = () => {}, installBusy = false }: Props) {
   const paused = vm.state === "paused";
   const busy = vm.state === "tally-busy";
   return (
@@ -55,6 +61,7 @@ export function Home({ vm, onPause, onResume, onSyncNow }: Props) {
           ))}
         </tbody>
       </table>
+      <UpdateBar update={update} onCheck={onCheckUpdate} onInstall={onInstallUpdate} busy={installBusy} />
     </div>
   );
 }

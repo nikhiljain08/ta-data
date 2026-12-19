@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChooseCompanies } from "../src/renderer/ChooseCompanies";
 import { Connect } from "../src/renderer/Connect";
 import { Home } from "../src/renderer/Home";
+import { UpdateBar } from "../src/renderer/UpdateBar";
 import { TallyOff } from "../src/renderer/TallyOff";
 import type { ViewModel } from "../src/renderer/types";
 
@@ -96,9 +97,55 @@ describe("Home", () => {
   });
 });
 
+describe("UpdateBar", () => {
+  const props = (state: object, o: object = {}) => ({ update: { state, version: "1.4.2" } as never, onCheck: vi.fn(), onInstall: vi.fn(), ...o });
+  it("shows the version and Up to date", () => {
+    render(<UpdateBar {...props({ kind: "upToDate" })} />);
+    expect(screen.getByText("Version 1.4.2")).toBeTruthy();
+    expect(screen.getByText("Up to date")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restart and update" })).toBeNull();
+  });
+  it("shows Checking and disables the check button", () => {
+    render(<UpdateBar {...props({ kind: "checking" })} />);
+    expect(screen.getByText("Checking for updates")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Check for updates" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("shows Downloading with percent", () => {
+    render(<UpdateBar {...props({ kind: "downloading", percent: 40 })} />);
+    expect(screen.getByText("Downloading 40%")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Check for updates" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("shows the ready text and a working restart button", () => {
+    const p = props({ kind: "ready", version: "1.5.0" });
+    render(<UpdateBar {...p} />);
+    expect(screen.getByText("Update ready: restart to install")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Restart and update" }));
+    expect(p.onInstall).toHaveBeenCalled();
+  });
+  it("shows the error text and lets the user check again", () => {
+    const p = props({ kind: "error", message: "Could not check for updates." });
+    render(<UpdateBar {...p} />);
+    expect(screen.getByText("Could not check for updates")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+    expect(p.onCheck).toHaveBeenCalled();
+  });
+  it("shows the dev note for idle", () => {
+    render(<UpdateBar {...props({ kind: "idle", note: "Updates are off in dev builds." })} />);
+    expect(screen.getByText("Updates are off in dev builds.")).toBeTruthy();
+  });
+  it("tells the user to try again when the restart was busy", () => {
+    render(<UpdateBar {...props({ kind: "ready", version: "1.5.0" })} busy />);
+    expect(screen.getByText("Busy uploading. Try again in a moment.")).toBeTruthy();
+  });
+  it("shows only the version before the first update push", () => {
+    render(<UpdateBar update={null} onCheck={vi.fn()} onInstall={vi.fn()} />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
 describe("Rule 0", () => {
   it("offers no button that writes to Tally", () => {
-    const allowed = /^(Connect|Back|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard)$/;
+    const allowed = /^(Connect|Back|Start sync.*|Check again|Pause|Resume|Sync now|Open dashboard|Check for updates|Restart and update)$/;
     const h = { onPause: vi.fn(), onResume: vi.fn(), onSyncNow: vi.fn() };
     const screens = [
       <Connect key="c" vm={vm({ state: "unpaired" })} onConnect={vi.fn()} />,

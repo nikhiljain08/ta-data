@@ -47,6 +47,9 @@ describe("updates need a valid signature", () => {
   });
   it("publishes through GitHub releases and has no unsigned or downgrade switch", () => {
     expect(cfg["publish"].provider).toBe("github");
+    expect(cfg["publish"].owner).toBe("nikhiljain08");
+    expect(cfg["publish"].repo).toBe("tallysync-downloads");
+    expect(cfg["nsis"].artifactName).toBe("TallySyncAgentSetup.${ext}");
     const text = readFileSync(join(AGENT, "electron-builder.yml"), "utf8");
     expect(text).not.toMatch(/allowUnsigned|allowDowngrade|verifyUpdateCodeSignature:\s*false/i);
   });
@@ -68,6 +71,10 @@ describe("CI workflow", () => {
     expect(i(/npx tsc --noEmit/)).toBeGreaterThan(i(/npm ci/));
     expect(steps.some((s) => /electron-builder/.test(s))).toBe(false);
     expect([wf["jobs"].release.needs].flat()).toContain("test");
+  });
+  it("publishes with the downloads-repo token, not GITHUB_TOKEN", () => {
+    expect(text).toMatch(/GH_TOKEN:\s*\$\{\{\s*secrets\.DOWNLOADS_TOKEN\s*\}\}/);
+    expect(text).not.toMatch(/secrets\.GITHUB_TOKEN/);
   });
   it("signing values come from secrets only", () => {
     expect(text).toMatch(/secrets\.[A-Z_]+/);

@@ -1,8 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
+import type { UpdateState } from "../src/main/updater";
 import { CHANNELS, createPreloadApi, exposePreload, registerIpc, secureWebPreferences } from "../src/main/ipc";
 
-const ALLOWED_IN = ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry"];
-const ALLOWED_OUT = ["agent:state", "agent:progress"];
+const ALLOWED_IN = ["agent:connect", "agent:choose-companies", "agent:pause", "agent:resume", "agent:sync-now", "agent:retry", "agent:update-check", "agent:update-install"];
+const ALLOWED_OUT = ["agent:state", "agent:progress", "agent:update-state"];
+
+function fakeUpdates() {
+  let cur: UpdateState = { kind: "idle" };
+  let fn: (s: UpdateState) => void = () => {};
+  return {
+    getState: () => cur,
+    onState: (f: (s: UpdateState) => void) => void (fn = f),
+    checkNow: vi.fn(),
+    installNow: vi.fn((): "busy" => "busy"),
+    version: "1.0.0",
+    emit: (s: UpdateState) => {
+      cur = s;
+      fn(s);
+    },
+  };
+}
 
 function fakeController() {
   const listeners: Record<string, (e: unknown) => void> = {};
@@ -27,7 +44,7 @@ describe("IPC allow-list", () => {
 
   it("main registers handlers for those channels and no others", () => {
     const handle = vi.fn();
-    registerIpc({ handle }, fakeController(), vi.fn());
+    registerIpc({ handle }, fakeController(), vi.fn(), fakeUpdates());
     expect(handle.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_IN].sort());
   });
 
@@ -41,11 +58,14 @@ describe("IPC allow-list", () => {
     void api.resume();
     void api.syncNow();
     void api.retry();
+    void api.checkForUpdates();
+    void api.installUpdate();
     api.onState(() => {});
     api.onProgress(() => {});
+    api.onUpdateState(() => {});
     expect(invoke.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_IN].sort());
     expect(on.mock.calls.map((c) => c[0]).sort()).toEqual([...ALLOWED_OUT].sort());
-    expect(Object.keys(api).sort()).toEqual(["chooseCompanies", "connect", "onProgress", "onState", "pause", "resume", "retry", "syncNow"]);
+    expect(Object.keys(api).sort()).toEqual(["checkForUpdates", "chooseCompanies", "connect", "installUpdate", "onProgress", "onState", "onUpdateState", "pause", "resume", "retry", "syncNow"]);
   });
 
   it("exposes only that API through contextBridge, never ipcRenderer", () => {
@@ -87,6 +107,31 @@ describe("IPC handlers", () => {
     c.listeners["state"]!("syncing");
     c.listeners["progress"]!({ company: "A", guid: "g", mode: "initial", done: 1, total: 4, entity: "vouchers" });
     expect(send.mock.calls.map((x) => x[0])).toEqual(["agent:state", "agent:progress"]);
+  });
+});
+
+describe("update IPC", () => {
+  it("check and install go to the updater; install returns its result", async () => {
+    const handlers = new Map<string, (e: unknown, ...a: unknown[]) => unknown>();
+    const up = fakeUpdates();
+    registerIpc({ handle: (ch, fn) => void handlers.set(ch, fn) }, fakeController(), vi.fn(), up);
+    handlers.get("agent:update-check")!({});
+    expect(up.checkNow).toHaveBeenCalled();
+    expect(handlers.get("agent:update-install")!({})).toBe("busy");
+  });
+  it("pushes update state with the app version", () => {
+    const send = vi.fn();
+    const up = fakeUpdates();
+    registerIpc({ handle: vi.fn() }, fakeController(), send, up);
+    up.emit({ kind: "checking" });
+    expect(send).toHaveBeenCalledWith("agent:update-state", { state: { kind: "checking" }, version: "1.0.0" });
+  });
+  it("the state payload is also available on request through the state push", () => {
+    const send = vi.fn();
+    const c = fakeController();
+    registerIpc({ handle: vi.fn() }, c, send, fakeUpdates());
+    c.listeners["state"]!("idle");
+    expect(send.mock.calls[0]![1]).toMatchObject({ update: { state: { kind: "idle" }, version: "1.0.0" } });
   });
 });
 

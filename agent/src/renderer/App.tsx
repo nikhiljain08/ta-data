@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { AgentState } from "../main/controller";
-import type { PreloadApi, StatePayload } from "../main/ipc";
+import type { PreloadApi, StatePayload, UpdatePayload } from "../main/ipc";
 import { ChooseCompanies } from "./ChooseCompanies";
 import { Connect } from "./Connect";
 import { Home } from "./Home";
@@ -43,11 +43,18 @@ export function App({ api }: { api: PreloadApi }) {
   const [payload, setPayload] = useState<StatePayload>({ state: "unpaired", companies: [], selected: null });
   const [progress, setProgress] = useState<Progress>({});
   const [error, setError] = useState<string>();
+  const [update, setUpdate] = useState<UpdatePayload | null>(null);
+  const [installBusy, setInstallBusy] = useState(false);
 
   useEffect(() => {
     api.onState((p) => {
       setPayload(p);
+      if (p.update !== undefined) setUpdate(p.update);
       if (p.state !== "unpaired") setError(undefined);
+    });
+    api.onUpdateState((u) => {
+      setUpdate(u);
+      if (u.state.kind !== "ready") setInstallBusy(false);
     });
     api.onProgress((e) => {
       const p = e as { guid: string; done: number; total: number };
@@ -64,6 +71,17 @@ export function App({ api }: { api: PreloadApi }) {
     case "choose":
       return <ChooseCompanies vm={vm} onChoose={(g) => void api.chooseCompanies(g)} />;
     default:
-      return <Home vm={vm} onPause={() => void api.pause()} onResume={() => void api.resume()} onSyncNow={() => void api.syncNow()} />;
+      return (
+        <Home
+          vm={vm}
+          onPause={() => void api.pause()}
+          onResume={() => void api.resume()}
+          onSyncNow={() => void api.syncNow()}
+          update={update}
+          onCheckUpdate={() => void api.checkForUpdates()}
+          onInstallUpdate={() => void api.installUpdate().then((r) => setInstallBusy(r === "busy"))}
+          installBusy={installBusy}
+        />
+      );
   }
 }
