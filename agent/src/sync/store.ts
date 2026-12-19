@@ -20,6 +20,7 @@ export class SyncStore {
     );
     this.db.exec("CREATE TABLE IF NOT EXISTS initial_done (company TEXT PRIMARY KEY)");
     this.db.exec("CREATE TABLE IF NOT EXISTS balances_done (company TEXT PRIMARY KEY)");
+    this.db.exec("CREATE TABLE IF NOT EXISTS refresh_parts (company TEXT NOT NULL, part TEXT NOT NULL, PRIMARY KEY (company, part))");
     this.db.exec("CREATE TABLE IF NOT EXISTS dirty (company TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (company, kind, name))");
   }
 
@@ -53,6 +54,21 @@ export class SyncStore {
 
   markRefreshed(company: string): void {
     this.db.prepare("INSERT OR REPLACE INTO balances_done (company) VALUES (?)").run(company);
+  }
+
+  /** Parts (ledger groups, or the stock) of the first refresh that are already stored, so a stop resumes instead of starting over. */
+  refreshParts(company: string): Set<string> {
+    const rows = this.db.prepare("SELECT part FROM refresh_parts WHERE company = ?").all(company) as { part: string }[];
+    return new Set(rows.map((r) => r.part));
+  }
+
+  markRefreshParts(company: string, parts: string[]): void {
+    const ins = this.db.prepare("INSERT OR IGNORE INTO refresh_parts (company, part) VALUES (?, ?)");
+    for (const p of parts) ins.run(company, p);
+  }
+
+  clearRefreshParts(company: string): void {
+    this.db.prepare("DELETE FROM refresh_parts WHERE company = ?").run(company);
   }
 
   /** Ledgers named in synced vouchers, and whether any voucher touched stock. Their balances need a fresh read from Tally. */

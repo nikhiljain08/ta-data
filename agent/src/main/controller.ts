@@ -51,6 +51,9 @@ const ymd = (ms: number): string => {
   return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
 };
 
+/** Groups read between saves in the first refresh. A stop loses at most this many. */
+const REFRESH_CHUNK = 10;
+
 export class Controller {
   private _state: AgentState = "idle";
   private readonly listeners = new Map<string, Listener[]>();
@@ -259,11 +262,32 @@ export class Controller {
     const dirty = this.d.store.dirty(c.name);
     if (!first && dirty.ledgers.length === 0 && !dirty.stock) return;
     try {
-      const groups = first ? b.groups(c.guid) : b.groupsOf(c.guid, dirty.ledgers);
-      log.warn("balance refresh", { company: c.name, groups: groups.length, stock: first || dirty.stock });
-      const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, groups, first || dirty.stock, "steady");
+      if (first) {
+        const STOCK = "\u0000stock";
+        const done = this.d.store.refreshParts(c.name);
+        const todo = b.groups(c.guid).filter((g) => !done.has(g));
+        log.warn("balance refresh", { company: c.name, groups: todo.length, resumed: done.size, stock: !done.has(STOCK) });
+        if (!done.has(STOCK)) {
+          const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, [], true, "steady");
+          b.apply(c.guid, data);
+          this.d.store.markRefreshParts(c.name, [STOCK]);
+        }
+        for (let i = 0; i < todo.length && !this.stopped; i += REFRESH_CHUNK) {
+          const part = todo.slice(i, i + REFRESH_CHUNK);
+          const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, part, false, "steady");
+          b.apply(c.guid, data);
+          this.d.store.markRefreshParts(c.name, part);
+        }
+        if (this.stopped) return;
+        this.d.store.markRefreshed(c.name);
+        this.d.store.clearRefreshParts(c.name);
+        this.d.store.clearDirty(c.name, dirty);
+        return;
+      }
+      const groups = b.groupsOf(c.guid, dirty.ledgers);
+      log.warn("balance refresh", { company: c.name, groups: groups.length, stock: dirty.stock });
+      const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, groups, dirty.stock, "steady");
       b.apply(c.guid, data);
-      this.d.store.markRefreshed(c.name);
       this.d.store.clearDirty(c.name, dirty);
     } catch (e) {
       log.warn("balance refresh failed", { error: e instanceof Error ? e.name : "unknown" });

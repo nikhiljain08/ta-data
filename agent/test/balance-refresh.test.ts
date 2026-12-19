@@ -57,3 +57,15 @@ describe("dirty tracking", () => {
     expect(s.dirty("Acme")).toEqual({ ledgers: ["Sita"], stock: true });
   });
 });
+
+describe("first refresh resume", () => {
+  it("remembers stored parts and forgets them when the refresh is complete", () => {
+    const s = new SyncStore(":memory:");
+    s.markRefreshParts("Acme", ["A", "B"]);
+    s.markRefreshParts("Acme", ["B", "C"]);
+    expect([...s.refreshParts("Acme")].sort()).toEqual(["A", "B", "C"]);
+    expect(s.refreshParts("Other").size).toBe(0);
+    s.clearRefreshParts("Acme");
+    expect(s.refreshParts("Acme").size).toBe(0);
+  });
+});
