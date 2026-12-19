@@ -220,4 +220,28 @@ describe("cool-off after a very slow answer", () => {
     await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyQuarantined);
     expect(t.sent.length).toBe(sent);
   });
+
+  it("a stop partway keeps what was stored and the next try starts after it, not from the start", async () => {
+    let clock = 0;
+    let slow = true;
+    const t = setup({ now: () => clock, sliceStart: 5, uploadBatch: 5, coolOffMs: 15_000, coolOffWaitMs: 600_000 }, (xml) => {
+      const m = /\$AlterID >= (\d+) And \$AlterID &lt;= (\d+)/.exec(xml);
+      if (xml.includes("<FETCH>AlterID</FETCH>")) return unitsXml(range(Number(/>= (\d+)/.exec(xml)?.[1] ?? 1), 20));
+      const from = Number(m?.[1]);
+      const to = Number(m?.[2]);
+      if (from > 5 && slow) clock += 20_000;
+      return unitsXml(range(from, to));
+    });
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toBeInstanceOf(TallyQuarantined);
+    expect(t.store.checkpoint("Acme", "units")).toBeGreaterThanOrEqual(5);
+    const stored = t.batches.flatMap((b) => b.records.length).reduce((a, b) => a + b, 0);
+    expect(stored).toBeGreaterThanOrEqual(5);
+    slow = false;
+    clock += 600_001;
+    const resumedAt = t.store.checkpoint("Acme", "units");
+    t.sent.length = 0;
+    await t.runner.runWindow(t.w, "initial");
+    expect(t.sent[0]).toContain(`>= ${resumedAt + 1}`);
+    expect(t.store.checkpoint("Acme", "units")).toBe(20);
+  });
 });

@@ -18,6 +18,7 @@ export class SyncStore {
     this.db.exec(
       "CREATE TABLE IF NOT EXISTS windows (key TEXT PRIMARY KEY, company TEXT NOT NULL, entity TEXT NOT NULL, max_alter_id INTEGER NOT NULL)",
     );
+    this.db.exec("CREATE TABLE IF NOT EXISTS progress (company TEXT NOT NULL, entity TEXT NOT NULL, cursor INTEGER NOT NULL, PRIMARY KEY (company, entity))");
     this.db.exec("CREATE TABLE IF NOT EXISTS initial_done (company TEXT PRIMARY KEY)");
     this.db.exec("CREATE TABLE IF NOT EXISTS balances_done (company TEXT PRIMARY KEY)");
     this.db.exec("CREATE TABLE IF NOT EXISTS refresh_parts (company TEXT NOT NULL, part TEXT NOT NULL, PRIMARY KEY (company, part))");
@@ -32,6 +33,13 @@ export class SyncStore {
     this.db
       .prepare("INSERT INTO windows (key, company, entity, max_alter_id) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET max_alter_id = MAX(max_alter_id, excluded.max_alter_id)")
       .run(windowKey(w), w.company, w.entity, maxAlterId);
+  }
+
+  /** Everything up to this AlterID is stored. Only for sliced windows, whose records arrive in ascending AlterID order. */
+  setCursor(w: Window, cursor: number): void {
+    this.db
+      .prepare("INSERT INTO progress (company, entity, cursor) VALUES (?, ?, ?) ON CONFLICT(company, entity) DO UPDATE SET cursor = MAX(cursor, excluded.cursor)")
+      .run(w.company, w.entity, cursor);
   }
 
   /** Steady polls re-run a window that is already recorded, so its record is dropped first. */
@@ -94,7 +102,8 @@ export class SyncStore {
     const row = this.db
       .prepare("SELECT MAX(max_alter_id) AS m FROM windows WHERE company = ? AND entity = ?")
       .get(company, entity) as { m: number | null } | undefined;
-    return row?.m ?? 0;
+    const cur = this.db.prepare("SELECT cursor AS c FROM progress WHERE company = ? AND entity = ?").get(company, entity) as { c: number } | undefined;
+    return Math.max(row?.m ?? 0, cur?.c ?? 0);
   }
 
   close(): void {

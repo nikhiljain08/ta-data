@@ -94,8 +94,15 @@ export class Runner {
     let held: EntityRecord[] | null = null;
     let buf: EntityRecord[] = [];
     // Hold one batch back: only the last one of the window carries max_alter_id.
+    const ascending = this.d.cfg.sliceStart > 0 && w.entity !== "companies";
     const flush = async (last: boolean): Promise<void> => {
-      if (held !== null) await this.d.sink({ company_guid: guid, entity: w.entity, records: held, max_alter_id: last && buf.length === 0 ? maxAlter : 0 });
+      if (held !== null) {
+        const batch: EntityRecord[] = held;
+        await this.d.sink({ company_guid: guid, entity: w.entity, records: batch, max_alter_id: last && buf.length === 0 ? maxAlter : 0 });
+        // Sliced records come in ascending AlterID order, so a stored batch means everything up to its top is stored:
+        // a stop or a slow answer later resumes here instead of from the start.
+        if (ascending) this.d.store.setCursor(w, batch.reduce((m, r) => (typeof r["alter_id"] === "number" ? Math.max(m, r["alter_id"]) : m), 0));
+      }
       held = null;
     };
     for await (const rec of this.withBalances(w, mode)) {
@@ -159,14 +166,18 @@ export class Runner {
     const idsXml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, idsOnly: true, alter: since > 0 ? { from: since + 1, to: Number.MAX_SAFE_INTEGER } : undefined });
     const [idsText, idsMs] = await timed(idsXml);
     const ids = [...new Set([...idsText.matchAll(/<ALTERID\b[^>]*>\s*(\d+)\s*<\/ALTERID\s*>/gi)].map((m) => Number(m[1])))].sort((x, y) => x - y);
-    this.coolOff(key, idsMs);
+    // The ids answer is already in hand and a restart would ask for it again (the slowest request of all), so rest after it, not instead of it.
+    if (idsMs >= this.d.cfg.coolOffMs) this.quarantine.set(key, this.now() + this.d.cfg.coolOffWaitMs);
     let size = sliceStart;
     for (let i = 0; i < ids.length; ) {
       const from = ids[i] as number;
       const to = ids[Math.min(i + size, ids.length) - 1] as number;
       const xml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, alter: { from, to } });
       const [text, ms] = await timed(xml);
-      yield* parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })());
+      const got: EntityRecord[] = [];
+      for await (const r of parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })())) got.push(r);
+      got.sort((a, b) => Number(a["alter_id"] ?? 0) - Number(b["alter_id"] ?? 0));
+      yield* got;
       this.coolOff(key, ms);
       i += size;
       size = ms <= fastMs ? Math.min(size * 2, maxRecords) : ms >= slowMs ? Math.max(Math.floor(size / 2), 1) : size;
