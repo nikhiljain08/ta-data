@@ -76,3 +76,4 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - [ ] `CLAUDE.md` map still identical in all 3 repos
 - 2026-12-19: AI agent and ta-mcp removed (D49).
 - 2026-12-19: window and IPC removed; local website served by the agent (D61, D62); single project (D63).
+- 2026-12-19: new installer installed on DJ-PC; sync done and the 5 test vouchers show in the browser dashboard (owner confirmed).
