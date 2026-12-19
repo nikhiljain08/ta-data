@@ -34,6 +34,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Fixes log (from `git log`)
 | Date | Fix |
 |---|---|
+| 2026-12-19 | `agent/`: A0 spike encrypted SQLite: `docs/spike-a0-encrypted-sqlite.md`, `spikes/a0/spike.mjs`, `src/main/dbkey.ts` + `test/dbkey.test.ts`; D50, D51 |
 | 2026-12-19 | `agent/`: manual update mode for unsigned builds: `update-info.ts`, `release-check.ts`, updater manual branch, `agent:update-download`, UpdateBar Download button, `__UPDATE_MODE__` baked by `build-main.mjs`, `publish --unsigned` = manual (D48) |
 | 2026-12-19 | `agent/`: `scripts/publish.mjs` + `publish-lib.mjs` (`npm run publish:local`), publish target `tallysync-downloads`, stable installer name, `agent.yml` release uses `DOWNLOADS_TOKEN`, `publish-lib.test.ts` (D45) |
 | 2026-12-18 | `agent/`: paced Uploader + bounded BatchQueue, `fetch` allow-listed only in `cloud/uploader.ts` (Plan 2 Task 6, D30) |
@@ -60,7 +61,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
-- [ ] `DECISIONS.md`: new decision row (next D49) if any
+- [ ] `DECISIONS.md`: new decision row (next D52) if any
 - [ ] `WORKFLOW.md`: fixes log, pull notes
 - [ ] Tests and lint run and reported honestly
 - [ ] `CLAUDE.md` map still identical in all 3 repos
