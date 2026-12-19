@@ -1,5 +1,6 @@
 import { Menu, Tray, nativeImage } from "electron";
 import type { AgentState } from "./controller";
+import { TRAY_ICON_DATA_URL } from "./tray-icon";
 
 /** What the tray needs from the Controller. */
 export interface TrayControl {
@@ -20,8 +21,7 @@ const LABEL: Record<AgentState, string> = {
 };
 
 export function createTray(ctl: TrayControl, openDashboard: () => void, quit: () => void): Tray {
-  // The real icon is added with the installer (Task 10); an empty image keeps the tray working until then.
-  const tray = new Tray(nativeImage.createEmpty());
+  const tray = new Tray(nativeImage.createFromDataURL(TRAY_ICON_DATA_URL));
   const refresh = (): void => {
     const paused = ctl.state === "paused";
     tray.setToolTip(`TallySync: ${LABEL[ctl.state]}`);
