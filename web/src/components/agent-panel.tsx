@@ -233,14 +233,23 @@ function useAct() {
 
 // Top of the Sync Center: connection state, setup steps while unfinished, pause / sync now, progress per company.
 export function AgentStatus() {
-  const { data: s, error } = useAgentState();
+  const { data: s, error, refetch } = useAgentState();
   const { act, msg } = useAct();
+  const [skipPin, setSkipPin] = useState(false);
   if (!s) return error ? <p role="alert" className="text-sm text-red-600">{error.message}</p> : null;
   if (s.state === "tally-not-found") return <TallyOff onRetry={() => void act("retry")} />;
   if (s.state === "choose-companies") return <Companies first all={s.companies} selected={[]} onSave={(g) => void act("choose-companies", { guids: g })} />;
   const paused = s.state === "paused";
+  const needPin = s.pinSet === false && !skipPin;
   const running = Object.entries(s.progress).filter(([, p]) => p.total > 0 && p.done < p.total);
   return (
+    <>
+    {needPin && (
+      <div className="space-y-2">
+        <Pin pinSet={false} onSave={async (pin, current) => { const r = await agentCall<unknown>("set-pin", { pin, current }); void refetch(); return r.ok ? null : r.error; }} />
+        <button className="text-xs text-muted-foreground underline" onClick={() => setSkipPin(true)}>Skip for now</button>
+      </div>
+    )}
     <section className={card} aria-label="Agent">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -270,6 +279,7 @@ export function AgentStatus() {
       })}
       {msg && <p role="alert" className="text-xs text-red-600">{msg}</p>}
     </section>
+    </>
   );
 }
 

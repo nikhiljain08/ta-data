@@ -81,7 +81,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
   const FORM_CSP = SECURITY_HEADERS["Content-Security-Policy"].replace("form-action 'none'", "form-action 'self'");
   const signedOut = (res: ServerResponse): void => {
     if (o.pin?.has() === true) return send(res, 401, "text/html; charset=utf-8", loginHtml(), { "Content-Security-Policy": FORM_CSP });
-    send(res, 401, "text/html; charset=utf-8", page("<h1>Open the dashboard from TallySync</h1><p>Use <b>Open dashboard</b> from the TallySync tray icon. This page only opens from there.</p>"));
+    send(res, 401, "text/html; charset=utf-8", page("<h1>This link has expired</h1><p>Links from TallySync work once and only for one minute. Right-click the <b>TallySync</b> tray icon (near the clock, check the ^ arrow) and choose <b>Open dashboard</b> to get a fresh one.</p><p class=\"hint\">Start TallySync again if the icon is not there.</p>"));
   };
   const session = (): Record<string, string> => ({ "Set-Cookie": `${COOKIE}=${o.secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` });
 
