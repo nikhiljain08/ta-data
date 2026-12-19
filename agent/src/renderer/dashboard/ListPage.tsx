@@ -1,4 +1,6 @@
+import { Search } from "lucide-react";
 import { useState } from "react";
+import { Button } from "../ui/button";
 import type { ListKind, ListRequest, Scope, SortDir } from "../../main/query/types";
 import type { QueryBridge } from "./bridge";
 import { COLUMNS, TITLES, TOTAL_LABEL } from "./columns";
@@ -46,6 +48,7 @@ export function ListPage({ api, kind, scope, state, onState, version }: Props) {
   return (
     <section>
       <h1>{TITLES[kind]}</h1>
+      {data !== null && <p className="muted -mt-2 mb-2">{`${data.total.toLocaleString("en-IN")} ${TITLES[kind].toLowerCase()}`}</p>}
       <form
         role="search"
         className="search"
@@ -55,7 +58,7 @@ export function ListPage({ api, kind, scope, state, onState, version }: Props) {
         }}
       >
         <input type="search" aria-label="Search" placeholder="Search" maxLength={100} value={draft} onChange={(e) => setDraft(e.target.value)} />
-        <button type="submit">Search</button>
+        <Button type="submit" variant="outline"><Search />Search</Button>
       </form>
       {error !== null && (
         <p role="alert" className="error">
@@ -102,12 +105,12 @@ export function ListPage({ api, kind, scope, state, onState, version }: Props) {
           </table>
           <div className="pager">
             <span>{`${data.page * data.pageSize + 1}\u2013${Math.min(data.total, data.page * data.pageSize + data.rows.length)} of ${data.total}`}</span>
-            <button type="button" disabled={state.page === 0} onClick={() => set({ page: state.page - 1 })}>
+            <Button variant="outline" size="sm" disabled={state.page === 0} onClick={() => set({ page: state.page - 1 })}>
               Previous
-            </button>
-            <button type="button" disabled={(state.page + 1) * data.pageSize >= data.total} onClick={() => set({ page: state.page + 1 })}>
+            </Button>
+            <Button variant="outline" size="sm" disabled={(state.page + 1) * data.pageSize >= data.total} onClick={() => set({ page: state.page + 1 })}>
               Next
-            </button>
+            </Button>
           </div>
           {data.totals.length > 0 && (
             <p data-testid="list-totals" className="totals">

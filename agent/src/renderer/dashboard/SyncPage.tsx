@@ -1,8 +1,9 @@
 import type { SyncHealth, SyncStatus, Scope } from "../../main/query/types";
+import { Badge } from "../ui/badge";
 import { formatAgo } from "./format";
 
 export const STATUS_TEXT: Record<SyncStatus, string> = { ok: "Up to date", stale: "Stale", failing: "Failing", never: "Not synced yet" };
-const CHIP: Record<SyncStatus, string> = { ok: "ok", stale: "warn", failing: "bad", never: "" };
+const TONE: Record<SyncStatus, "ok" | "warn" | "bad" | "neutral"> = { ok: "ok", stale: "warn", failing: "bad", never: "neutral" };
 
 export function SyncPage({ health, scope, now }: { health: SyncHealth | null; scope: Scope; now: () => Date }) {
   if (health === null) return <section><h1>Sync health</h1><p className="muted">Loading</p></section>;
@@ -16,7 +17,7 @@ export function SyncPage({ health, scope, now }: { health: SyncHealth | null; sc
         <section key={c.companyId} aria-label={c.name} className="group">
           <h2>{c.name}</h2>
           <p>
-            <span data-testid="sync-status" className={`chip ${CHIP[c.status]}`}>{STATUS_TEXT[c.status]}</span>{" "}
+            <Badge data-testid="sync-status" tone={TONE[c.status]}>{STATUS_TEXT[c.status]}</Badge>{" "}
             {c.lastSyncAt !== null && <span data-testid="last-sync" className="muted">Last data sync {formatAgo(c.lastSyncAt, now())}</span>}
           </p>
           {c.lastError !== null && <p className="error">{c.lastError.entity}: {c.lastError.message}</p>}
