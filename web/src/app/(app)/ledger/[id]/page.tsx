@@ -130,7 +130,7 @@ export default function LedgerDetailPage() {
                     <span className="text-foreground">{f.value}</span>
                   </div>
                 ))}
-                {ledger.address?.length > 0 && (
+                {Array.isArray(ledger.address) && ledger.address.length > 0 && (
                   <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border">{ledger.address.join(", ")}</p>
                 )}
               </div>
