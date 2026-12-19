@@ -87,6 +87,10 @@ export class Runner {
   private async *records(w: Window, mode: Mode, top: Window = w, strikes = { n: 0 }): AsyncGenerator<EntityRecord> {
     const key = windowKey(top);
     this.checkQuarantine(key);
+    if (this.d.cfg.sliceStart > 0 && w.entity !== "companies") {
+      yield* this.sliced(w, mode, key);
+      return;
+    }
     let text: string;
     try {
       text = await this.exportText(w, mode);
@@ -101,6 +105,37 @@ export class Runner {
       return;
     }
     yield* parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })());
+  }
+
+  /**
+   * Never ask Tally for a whole entity at once: it handles one request at a time and a big one freezes its window.
+   * First a light request for only the AlterIDs, then small slices by AlterID range. A slice grows while Tally
+   * answers fast and shrinks when it is slow. A timeout is never retried: the window is paused (strike).
+   */
+  private async *sliced(w: Window, mode: Mode, key: string): AsyncGenerator<EntityRecord> {
+    const { fastMs, slowMs, maxRecords, sliceStart } = this.d.cfg;
+    const timed = async <T>(f: () => Promise<T>): Promise<[T, number]> => {
+      const t0 = this.now();
+      try {
+        return [await f(), this.now() - t0];
+      } catch (e) {
+        if (e instanceof TallyTimeout) this.strike(key, e);
+        throw e;
+      }
+    };
+    const idsXml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, idsOnly: true });
+    const [idsText] = await timed(() => this.d.governor.run(() => this.d.tally.send(idsXml), mode));
+    const ids = [...new Set([...idsText.matchAll(/<ALTERID\b[^>]*>\s*(\d+)\s*<\/ALTERID\s*>/gi)].map((m) => Number(m[1])))].sort((x, y) => x - y);
+    let size = sliceStart;
+    for (let i = 0; i < ids.length; ) {
+      const from = ids[i] as number;
+      const to = ids[Math.min(i + size, ids.length) - 1] as number;
+      const xml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, alter: { from, to } });
+      const [text, ms] = await timed(() => this.d.governor.run(() => this.d.tally.send(xml), mode));
+      yield* parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })());
+      i += size;
+      size = ms <= fastMs ? Math.min(size * 2, maxRecords) : ms >= slowMs ? Math.max(Math.floor(size / 2), 1) : size;
+    }
   }
 
   /** Ledgers get their balances from Tally's Group Summary reports; asking a Ledger collection for them crashes Tally (D64). */

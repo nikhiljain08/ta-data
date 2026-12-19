@@ -70,7 +70,7 @@ export interface RequestInfo {
 function describeRequest(xml: string): { id: string; detail: string } {
   const id = /<ID(?: [^>]*)?>([^<]{0,100})<\/ID>/.exec(xml)?.[1] ?? "?";
   const parts: string[] = [];
-  const alter = /\$AlterID >= (\d+) And \$AlterID <= (\d+)/.exec(xml);
+  const alter = /\$AlterID >= (\d+) And \$AlterID (?:<|&lt;)= (\d+)/.exec(xml);
   if (alter) parts.push(`alter ${alter[1]}-${alter[2]}`);
   else if (/<FETCH>AlterID<\/FETCH>/.test(xml)) parts.push("ids only");
   const from = /<SVFROMDATE>(\d{8})</.exec(xml)?.[1];

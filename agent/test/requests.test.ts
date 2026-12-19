@@ -216,3 +216,20 @@ describe("calculated fields are never requested (D64)", () => {
     expect(x).toContain("closing_balance");
   });
 });
+
+describe("slice requests", () => {
+  it("an AlterID slice passes the guard and escapes the comparison", () => {
+    const x = buildCollectionRequest("stock_items", { company: "H. S. CONTRACTS", alter: { from: 2, to: 26 } });
+    expect(x).toContain("$AlterID >= 2 And $AlterID &lt;= 26");
+    expect(() => assertExportOnly(x)).not.toThrow();
+  });
+  it("an ids-only request fetches only AlterID and passes the guard", () => {
+    const x = buildCollectionRequest("vouchers", { company: "X", fromDate: "20260401", toDate: "20260430", idsOnly: true });
+    expect(x).toContain("<FETCH>AlterID</FETCH>");
+    expect(x).not.toContain("<FETCH>Narration");
+    expect(() => assertExportOnly(x)).not.toThrow();
+  });
+  it("a bad range is refused", () => {
+    expect(() => buildCollectionRequest("units", { company: "X", alter: { from: 5, to: 1 } })).toThrow();
+  });
+});

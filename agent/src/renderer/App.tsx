@@ -3,6 +3,7 @@ import type { BackupReply, QueryReply, StatePayload } from "../main/agent-api";
 import type { ActivityEntry } from "../main/activity";
 import type { AgentState } from "../main/controller";
 import { ActivityPanel } from "./ActivityPanel";
+import { CompanyPicker } from "./CompanyPicker";
 import { ChooseCompanies } from "./ChooseCompanies";
 import { Dashboard } from "./dashboard/Dashboard";
 import type { QueryBridge } from "./dashboard/bridge";
@@ -112,6 +113,14 @@ export function App({ api, pollMs = POLL_MS }: { api: AgentBridge; pollMs?: numb
               installBusy={installBusy}
               onBackup={backupReply("backup")}
               onRestore={backupReply("restore")}
+              picker={
+                <CompanyPicker
+                  key={(payload.selected ?? []).join(",") + "|" + payload.companies.map((c) => c.guid).join(",")}
+                  all={payload.companies}
+                  selected={payload.selected ?? payload.companies.map((c) => c.guid)}
+                  onSave={(guids) => void act("choose-companies", { guids })}
+                />
+              }
               activity={<ActivityPanel load={() => api.getActivity()} />}
             />
           }

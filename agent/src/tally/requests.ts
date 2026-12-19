@@ -73,7 +73,7 @@ export function buildCollectionRequest(
     (o.alter ? "<FILTER>TSAlter</FILTER>" : "") +
     "</COLLECTION>" +
     (spec.filter ? `<SYSTEM TYPE="Formulae" NAME="${spec.filter.name}">${spec.filter.formula}</SYSTEM>` : "") +
-    (o.alter ? `<SYSTEM TYPE="Formulae" NAME="TSAlter">$AlterID >= ${o.alter.from} And $AlterID <= ${o.alter.to}</SYSTEM>` : "");
+    (o.alter ? `<SYSTEM TYPE="Formulae" NAME="TSAlter">$AlterID >= ${o.alter.from} And $AlterID &lt;= ${o.alter.to}</SYSTEM>` : "");
   return (
     `<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>${EXPORT_REQUEST_VALUE}</TALLYREQUEST><TYPE>Collection</TYPE><ID>${spec.tsName}</ID></HEADER>` +
     `<BODY><DESC><STATICVARIABLES>${sv}</STATICVARIABLES><TDL><TDLMESSAGE>${collection}</TDLMESSAGE></TDL></DESC></BODY></ENVELOPE>`
