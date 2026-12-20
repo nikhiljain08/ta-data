@@ -82,3 +82,4 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 - To try the update check from source: `TALLYSYNC_UPDATE_DEV=1 npm run dev`; the Home footer shows "Upgrade available" when the release registry has newer layers. Publish script is still to be written.
 - 2026-12-19: website redesign mockups live in the Claude Design canvas "TallySync Website Redesign" (Dashboard, Vouchers list, Voucher detail, remote PIN page); responsive; invented data only. D72 (remote access) proposed, nothing built.
+- 2026-12-20: web redesign Phase 0 built (shared formatters + components + dev preview page). Run `cd web && npx vitest run`; preview with `npm run dev` then open `/w/dev/components`.

@@ -103,3 +103,6 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## Remote access idea (Dec 2026)
 - D72 (Proposed): optional remote access to the website via a tunnel on the PC (Tailscale preferred; Cloudflare Tunnel and ngrok allowed but weaker). Agent stays on 127.0.0.1. PIN required while on; host allow-list; lockout. Design: remote PIN page in the Claude Design canvas "TallySync Website Redesign" (Dashboard, Vouchers, Voucher detail, PIN page done as mockups, responsive). Not built.
+
+## Web redesign Phase 0 done (Dec 2026)
+- `web/src/lib/format/{money,date}.ts` (decimal-string money, Indian grouping, Dr/Cr, compact Cr/L, Tally `YYYYMMDD` dates, freshness) and `web/src/components/ui/{money,date-text,freshness,read-only-badge,state-block,page-header,kpi-card}.tsx`. Dev preview at `/w/dev/components` (404 in production). 37 vitest tests pass; `tsc` and `next build` clean. tsconfig target raised to ES2020 (BigInt). Old `formatCurrency` and `StatCard` untouched until their pages migrate (Phase 1+). Plan: `docs/superpowers/plans/2026-12-20-web-phase0-shared-components.md`. Next: Phase 1 (app shell).
