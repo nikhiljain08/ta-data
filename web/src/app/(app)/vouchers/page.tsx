@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { Suspense, useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -14,7 +14,6 @@ import {
 } from "@tanstack/react-table";
 import {
   Download,
-  Plus,
   Search,
   X,
   Calendar,
@@ -29,6 +28,9 @@ import { VoucherTypeBadge } from "@/components/ui/status-badge";
 import { formatCurrency } from "@/lib/data";
 import { useVouchers, type Voucher } from "@/hooks/use-tally-data";
 import { cn } from "@/lib/utils";
+import { useUrlState } from "@/hooks/use-url-state";
+import { pickOne } from "@/lib/url-state";
+import { csvFileName, downloadCsv, toCsv } from "@/lib/csv";
 
 // Types
 type TabKey = "all" | "sales" | "purchase" | "receipt" | "payment" | "journal";
@@ -193,11 +195,29 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+const TAB_KEYS = ["all", "sales", "purchase", "receipt", "payment", "journal"] as const;
+
 export default function VouchersPage() {
+  return (
+    <Suspense fallback={null}>
+      <VouchersView />
+    </Suspense>
+  );
+}
+
+function VouchersView() {
   const { data: allVouchers = [], isLoading: loading } = useVouchers();
   const [selectedVoucher, setSelectedVoucher] = useState<Voucher | null>(null);
-  const [activeTab, setActiveTab] = useState<TabKey>("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [tabParam, setTabParam] = useUrlState("type");
+  const activeTab: TabKey = pickOne(tabParam, TAB_KEYS, "all");
+  const setActiveTab = (t: TabKey) => setTabParam(t === "all" ? null : t);
+  const [urlQ, setUrlQ] = useUrlState("q");
+  const [searchQuery, setSearchQuery] = useState(urlQ);
+  useEffect(() => {
+    if (searchQuery === urlQ) return;
+    const t = setTimeout(() => setUrlQ(searchQuery || null), 250);
+    return () => clearTimeout(t);
+  }, [searchQuery, urlQ, setUrlQ]);
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [dateChip, setDateChip] = useState(false);
   const [partyChip, setPartyChip] = useState(false);
@@ -348,13 +368,24 @@ export default function VouchersPage() {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            disabled={filteredData.length === 0}
+            title="Downloads the rows shown (up to 1000)"
+            onClick={() =>
+              downloadCsv(
+                csvFileName("vouchers"),
+                toCsv(
+                  ["Voucher No", "Date", "Type", "Party", "Narration", "Amount"],
+                  filteredData.map((v) => [v.number, v.date, v.type, v.party, v.narration, v.amount.toFixed(2)]),
+                ),
+              )
+            }
+          >
             <Download className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Export</span>
-          </Button>
-          <Button size="sm" className="gap-1.5">
-            <Plus className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">New voucher</span>
           </Button>
         </div>
       </div>

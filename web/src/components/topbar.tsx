@@ -2,10 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   Bell,
-  RefreshCw,
   ChevronRight,
   Sun,
   Moon,
@@ -24,12 +22,11 @@ import {
   Home,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import { cn } from "@/lib/utils";
-import { formatRelativeTime } from "@/lib/data";
 import { useSyncHealth } from "@/hooks/use-tally-data";
+import { Freshness } from "@/components/ui/freshness";
+import { useShellState } from "@/components/shell-status";
 import { CommandPalette } from "@/components/command-palette";
 import { useMobileNav } from "@/components/sidebar";
-import { useState, useEffect } from "react";
 
 const routeConfig: Record<string, { label: string; icon: React.ElementType }> = {
   "/": { label: "Dashboard", icon: LayoutDashboard },
@@ -56,38 +53,12 @@ function ThemeToggle() {
   );
 }
 
-const SYNC_DOT_COLOR: Record<string, string> = {
-  healthy: "bg-success",
-  degraded: "bg-warning",
-  failing: "bg-danger",
-  unknown: "bg-muted-foreground",
-};
-
 function SyncButton() {
-  const { data: health, isFetching } = useSyncHealth();
-  // Tick every 30s so the relative-time label ("2m ago" -> "3m ago")
-  // stays fresh between actual data refetches.
-  const [, forceTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => forceTick((t) => t + 1), 30_000);
-    return () => clearInterval(id);
-  }, []);
-
-  const lastSyncedIso = health?.latestRun?.finished_at ?? health?.latestRun?.started_at ?? null;
-  const label = isFetching ? "Checking…" : lastSyncedIso ? `Synced ${formatRelativeTime(lastSyncedIso)}` : "No sync yet";
-  const dotColor = SYNC_DOT_COLOR[health?.status ?? "unknown"];
-
+  const { isFetching } = useSyncHealth();
+  const { state, lastSyncAt } = useShellState();
   return (
-    <Link
-      href="/sync"
-      title="Open Sync Center"
-      className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent rounded-md border border-border transition-colors duration-100 cursor-pointer"
-    >
-      <motion.div animate={{ rotate: isFetching ? 360 : 0 }} transition={{ duration: 0.6, repeat: isFetching ? Infinity : 0, ease: "linear" }}>
-        <RefreshCw className="h-3 w-3" />
-      </motion.div>
-      <span className="hidden sm:inline">{label}</span>
-      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", dotColor)} />
+    <Link href="/sync" title="Open Sync Center" aria-busy={isFetching} className="cursor-pointer">
+      <Freshness lastSyncAt={lastSyncAt} syncing={state === "syncing"} className="hover:bg-accent" />
     </Link>
   );
 }

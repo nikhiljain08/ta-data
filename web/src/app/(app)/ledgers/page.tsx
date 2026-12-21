@@ -1,6 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useUrlState } from "@/hooks/use-url-state";
+import { pickOne } from "@/lib/url-state";
+import { csvFileName, downloadCsv, toCsv } from "@/lib/csv";
+import { Suspense, useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -247,10 +250,26 @@ function LedgerPanel({
 }
 
 export default function LedgersPage() {
+  return (
+    <Suspense fallback={null}>
+      <LedgersView />
+    </Suspense>
+  );
+}
+
+function LedgersView() {
   const { data: allLedgers = [], isLoading } = useLedgers();
   const { data: vouchers = [] } = useVouchers();
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [typeParam, setTypeParam] = useUrlState("type");
+  const typeFilter: TypeFilter = pickOne(typeParam, TYPE_FILTERS.map((f) => f.key), "all");
+  const setTypeFilter = (t: TypeFilter) => setTypeParam(t === "all" ? null : t);
+  const [urlQ, setUrlQ] = useUrlState("q");
+  const [search, setSearch] = useState(urlQ);
+  useEffect(() => {
+    if (search === urlQ) return;
+    const t = setTimeout(() => setUrlQ(search || null), 250);
+    return () => clearTimeout(t);
+  }, [search, urlQ, setUrlQ]);
   const [selectedLedger, setSelectedLedger] = useState<Ledger | null>(null);
   const [datePeriod] = useState("FY 2025-26");
 
@@ -340,7 +359,22 @@ export default function LedgersPage() {
           {datePeriod}
         </button>
 
-        <Button variant="outline" size="sm" className="gap-1.5">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          disabled={filtered.length === 0}
+          title="Downloads the rows shown"
+          onClick={() =>
+            downloadCsv(
+              csvFileName("ledgers"),
+              toCsv(
+                ["Name", "Group", "GSTIN", "City", "Debit", "Credit", "Balance", "Dr/Cr"],
+                filtered.map((l) => [l.name, l.group, l.gstin, l.city, l.debit.toFixed(2), l.credit.toFixed(2), l.balance.toFixed(2), l.balType]),
+              ),
+            )
+          }
+        >
           <Download className="h-3.5 w-3.5" />
           Export
         </Button>
