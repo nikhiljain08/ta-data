@@ -84,3 +84,4 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - 2026-12-19: website redesign mockups live in the Claude Design canvas "TallySync Website Redesign" (Dashboard, Vouchers list, Voucher detail, remote PIN page); responsive; invented data only. D72 (remote access) proposed, nothing built.
 - 2026-12-20: web redesign Phase 0 built (shared formatters + components + dev preview page). Run `cd web && npx vitest run`; preview with `npm run dev` then open `/w/dev/components`.
 - 2026-12-21: web Phase 1 shell states built. Try with the mock agent: `/scenario/tally-off` or `/scenario/syncing` on :47651 (see web/MOCK.md).
+- 2026-12-21: web Phase 2 (URL filters + CSV for Ledgers/Vouchers) built. Test: `/w/vouchers?type=sales&q=x` on the mock agent, click Export.

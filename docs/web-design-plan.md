@@ -151,7 +151,7 @@ Each phase ends with passing tests, a clean `tsc`, and a real run against the li
 | 0a | DONE (D71): mock agent so the site runs without Windows (`web/MOCK.md`) |
 | 0 | DONE (Dec 2026): design tokens and shared components (`Money`, `DateText`, `Freshness`, `StateBlock`, `PageHeader`, `KpiCard`, `ReadOnlyBadge`) with dev preview page `/w/dev/components` | Components render in both themes; unit tests for money and date formatting |
 | 1 | PARTLY DONE (Dec 2026): web shell states (freshness chip, state banner, read-only cue; Lock already existed). DEFERRED: agent-served locked/expired pages, palette scope | A signed-out, never-synced, syncing, stale and Tally-off agent each show the right shell state |
-| 2 | Shared `DataList` + URL-held filters + CSV; migrate Ledgers and Vouchers | Back/refresh keeps filters; CSV matches the screen total |
+| 2 | PARTLY DONE (Dec 2026): URL-held filters and CSV export on Ledgers and Vouchers. DEFERRED to 2b: shared `DataList`, server-side paging/CSV, totals row per currency | Back/refresh keeps filters; CSV matches the screen total |
 | 3 | Details (voucher, ledger) incl. balance check and print | Voucher detail debit equals credit for a balanced voucher; unbalanced is flagged |
 | 4 | Dashboard and Analytics on the new components, "needs attention" | KPIs equal the query layer's numbers; empty/never/syncing states exist |
 | 5 | Customers, Suppliers, Stock, Purchase orders | Each opens from search and the palette |
