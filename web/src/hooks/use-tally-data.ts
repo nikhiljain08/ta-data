@@ -219,6 +219,15 @@ export function useKpis() {
   });
 }
 
+export function useParties(kind: "customers" | "suppliers") {
+  const { companyName } = useCompanyContext();
+  return useQuery({
+    queryKey: ["parties", kind, companyName],
+    queryFn: () => fetcher<import("@/lib/local/party-adapt").PartyRow[]>(`/api/data/parties?kind=${kind}${companyName ? `&company=${encodeURIComponent(companyName)}` : ""}`),
+    staleTime: 60_000,
+  });
+}
+
 export function useKpiGroups() {
   const { companyName } = useCompanyContext();
   return useQuery({
