@@ -33,6 +33,8 @@ const routeConfig: Record<string, { label: string; icon: React.ElementType }> = 
   "/analytics": { label: "Analytics", icon: BarChart3 },
   "/ledgers": { label: "Ledgers", icon: BookOpen },
   "/vouchers": { label: "Vouchers", icon: Receipt },
+  "/voucher": { label: "Voucher", icon: Receipt },
+  "/ledger": { label: "Ledger", icon: BookOpen },
   "/customers": { label: "Customers", icon: Users },
   "/suppliers": { label: "Suppliers", icon: Truck },
   "/stock": { label: "Stock", icon: Package },
