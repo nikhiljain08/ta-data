@@ -264,3 +264,7 @@
     transform: translateY(0);
   }
 }
+
+@media print {
+  html, body { background: #fff !important; color: #000 !important; height: auto !important; overflow: visible !important; }
+}
