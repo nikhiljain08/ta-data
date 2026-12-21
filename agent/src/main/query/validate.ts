@@ -11,7 +11,7 @@ export class QueryInputError extends Error {
   }
 }
 
-const LIST_KINDS: readonly ListKind[] = ["ledgers", "vouchers", "stock-items", "purchase-orders"];
+const LIST_KINDS: readonly ListKind[] = ["ledgers", "vouchers", "stock-items", "purchase-orders", "customers", "suppliers"];
 const DETAIL_KINDS: readonly DetailKind[] = ["voucher", "ledger", "stock-item", "purchase-order"];
 const DATE = /^\d{8}$/;
 const MAX_STALE_MS = 7 * 86_400_000;

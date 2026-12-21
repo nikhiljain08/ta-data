@@ -210,3 +210,41 @@ describe("list input is validated", () => {
     expect(open().list({ kind: "ledgers", company: "all", q: "   " }).total).toBe(15);
   });
 });
+
+describe("customers and suppliers lists (by usage on vouchers)", () => {
+  it("customers are the parties on live Sales vouchers, one row per company and party", () => {
+    const r = open().list({ kind: "customers", company: "all", sort: "name", dir: "asc" });
+    expect(r.rows.map((x) => x.name)).toEqual(["B Cust", "Cust A", "Cust B", "G Cust"]);
+    expect(r.total).toBe(4);
+  });
+
+  it("counts only live sales vouchers: cancelled, optional, returns and receipts are left out", () => {
+    const a = open().list({ kind: "customers", company: fx.ids.acme, q: "Cust A" }).rows[0]!;
+    expect(a).toMatchObject({ name: "Cust A", voucher_count: 3, last_date: "20270101", billed: "2512.00", balance: "1000.50", gstin: "27AAAAA0000A1Z5", currency: "INR" });
+    expect(typeof a["ledger_id"]).toBe("number");
+  });
+
+  it("suppliers come from Purchase vouchers", () => {
+    const r = open().list({ kind: "suppliers", company: "all" });
+    expect(r.rows.map((x) => x.name)).toEqual(["Supp A"]);
+    expect(r.rows[0]).toMatchObject({ voucher_count: 1, last_date: "20260815", billed: "400.00" });
+  });
+
+  it("a party with no ledger row still lists, with an empty balance", () => {
+    const qq = open();
+    fx.store.writeBatch({ company_guid: "g-acme", entity: "vouchers", max_alter_id: 12, records: [{ voucher_number: "S-X", voucher_type: "Sales", guid: "vx", alter_id: 12, date: "20260801", party_ledger: "Ghost Cust", narration: "", ledger_entries: [], inventory_entries: [], gst_details: [] }] as never });
+    const g = qq.list({ kind: "customers", company: fx.ids.acme, q: "Ghost" }).rows[0]!;
+    expect(g).toMatchObject({ name: "Ghost Cust", voucher_count: 1, ledger_id: null });
+  });
+
+  it("per-currency totals of billed amounts, never mixed", () => {
+    const r = open().list({ kind: "customers", company: "all" });
+    expect(r.totals.map((t) => t.currency)).toEqual(["INR", "USD"]);
+  });
+
+  it("search and paging work", () => {
+    const qq = open();
+    expect(qq.list({ kind: "customers", company: "all", q: "b cust" }).rows.map((x) => x.name)).toEqual(["B Cust"]);
+    expect(qq.list({ kind: "customers", company: "all", pageSize: 2, page: 1, sort: "name", dir: "asc" }).rows).toHaveLength(2);
+  });
+});

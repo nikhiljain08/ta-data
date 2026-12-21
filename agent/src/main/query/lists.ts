@@ -33,7 +33,41 @@ const PO_BILLED = "(SELECT coalesce(SUM(i.billed_qty), 0) FROM purchase_order_it
 // Tally exports a debit balance as negative (checked on live TallyPrime 7, Plan 0), so a debit-side ledger is -closing.
 export const LEDGER_BALANCE = "CASE WHEN x.is_deemed_positive THEN -x.closing_balance ELSE x.closing_balance END";
 
+
+/**
+ * A party "by usage": the party ledger on live (not cancelled, not optional) vouchers of one family.
+ * The family is the built-in name and its invoice form, plus any custom voucher type whose parent is that family.
+ * Orders, returns, receipts and payments do not make a customer or a supplier. One row per company and party name;
+ * a party with no ledger row still lists (ledger_id and balance empty).
+ */
+function partySpec(family: "Sales" | "Purchase"): ListSpec {
+  const names = `'${family.toLowerCase()}', '${family.toLowerCase()} invoice'`;
+  const billed = "(SELECT coalesce(SUM(abs(e.amount)), 0) FROM voucher_ledger_entries e WHERE e.voucher_id = v.id AND e.is_deemed_positive = 1)";
+  const balance = "CASE WHEN l.is_deemed_positive THEN -l.closing_balance ELSE l.closing_balance END";
+  return {
+    from: `(SELECT MIN(v.id) AS id, v.company_id AS company_id, v.party_ledger AS name, count(*) AS voucher_count, max(v.date) AS last_date, SUM(${billed}) AS billed
+              FROM vouchers v
+             WHERE v.is_cancelled = 0 AND v.is_optional = 0 AND v.party_ledger <> ''
+               AND (lower(v.voucher_type) IN (${names})
+                    OR v.voucher_type IN (SELECT t.name FROM voucher_types t WHERE t.company_id = v.company_id AND t.parent = '${family}'))
+             GROUP BY v.company_id, v.party_ledger) x
+            ${JOIN_CO}
+            LEFT JOIN ledgers l ON l.company_id = x.company_id AND l.name = x.name`,
+    columns: `x.name AS name, x.voucher_count AS voucher_count, x.last_date AS last_date, CAST(x.billed AS TEXT) AS billed,
+      l.id AS ledger_id, l.parent AS parent, CAST(${balance} AS TEXT) AS balance, l.gstin AS gstin, l.state AS state`,
+    moneyCols: ["billed", "balance"],
+    boolCols: [],
+    searchCols: ["x.name", "l.gstin", "l.state"],
+    sorts: { name: txt("x.name"), voucher_count: num("x.voucher_count"), last_date: txt("x.last_date"), billed: num("x.billed"), balance: num(balance) },
+    defaultSort: "name",
+    defaultDir: "asc",
+    total: { expr: "x.billed", live: "1 = 1" },
+  };
+}
+
 const SPECS: Readonly<Record<ListKind, ListSpec>> = {
+  customers: partySpec("Sales"),
+  suppliers: partySpec("Purchase"),
   ledgers: {
     from: `ledgers x ${JOIN_CO}`,
     columns: `x.name AS name, x.parent AS parent, CAST(x.opening_balance AS TEXT) AS opening_balance, CAST(x.closing_balance AS TEXT) AS closing_balance,

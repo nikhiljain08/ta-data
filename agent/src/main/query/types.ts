@@ -61,7 +61,7 @@ export interface KpiResult {
   groups: CurrencyGroup[];
 }
 
-export type ListKind = "ledgers" | "vouchers" | "stock-items" | "purchase-orders";
+export type ListKind = "ledgers" | "vouchers" | "stock-items" | "purchase-orders" | "customers" | "suppliers";
 export type SortDir = "asc" | "desc";
 
 export interface ListRequest {
