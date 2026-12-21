@@ -135,7 +135,7 @@ PIN page, "too many tries, wait N seconds", "link expired, use the tray icon", "
 ## 9. Open questions (answer before building the screens that depend on them)
 
 1. **Reports:** which exact reports does the owner need first? (Suggested: Trial balance, Day book, Sales register, Purchase register, Outstanding receivables and payables.)
-2. **Customers and Suppliers:** define by ledger group (Sundry Debtors / Sundry Creditors) only, or also by usage?
+2. **Customers and Suppliers:** define by ledger group (Sundry Debtors / Sundry Creditors) only, or also by usage? **ANSWERED (D73): by usage on vouchers.**
 3. **Stock:** is stock value needed in the first release? It needs a Stock Summary report path (D64).
 4. **Exports:** CSV only, or also Excel and PDF? Where do files go (downloads folder)?
 5. **Several companies:** is "All companies" a first-class view, or just a switcher entry?
@@ -154,7 +154,7 @@ Each phase ends with passing tests, a clean `tsc`, and a real run against the li
 | 2 | PARTLY DONE (Dec 2026): URL-held filters and CSV export on Ledgers and Vouchers. DEFERRED to 2b: shared `DataList`, server-side paging/CSV, totals row per currency | Back/refresh keeps filters; CSV matches the screen total |
 | 3 | DONE (Dec 2026): voucher and ledger details (Dr/Cr entries, GST, inventory, balance check, ledger balances with Dr/Cr, recent vouchers, print). Not built: running-balance statement, "show all vouchers" link | Voucher detail debit equals credit for a balanced voucher; unbalanced is flagged |
 | 4 | PARTLY DONE (Dec 2026): Dashboard rebuilt (per-currency KPI blocks from the agent roll-ups, needs-attention, monthly chart, top parties, never-synced/no-stock states). Analytics only got the shared compact wording; its P&L/balance-sheet maths still runs on numbers in the browser and moves to the query layer with Phase 6 | KPIs equal the query layer's numbers; empty/never/syncing states exist |
-| 5 | Customers, Suppliers, Stock, Purchase orders | Each opens from search and the palette |
+| 5 | PARTLY DONE (Dec 2026): Customers and Suppliers by usage (D73). Stock and Purchase orders pages not yet reworked (5b) | Each opens from search and the palette |
 | 6 | Reports (list from open question 1) | Totals match Tally on a known company |
 | 7 | Sync Center and Settings split; Welcome refinements | A new user finishes setup with no instructions |
 | 8 | Accessibility, narrow window, empty-and-error pass, performance with a 100k-voucher store | Keyboard-only run-through; list pages stay responsive |

@@ -87,3 +87,4 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - 2026-12-21: web Phase 2 (URL filters + CSV for Ledgers/Vouchers) built. Test: `/w/vouchers?type=sales&q=x` on the mock agent, click Export.
 - 2026-12-21: web Phase 3 (details + print) built; check with mock agent: open /w/voucher/<id> and /w/ledger/<id>, emulate print.
 - 2026-12-21: web Phase 4 (Dashboard) built; check on the mock agent at /w/ with /scenario/ok.
+- 2026-12-21: web Phase 5a (Customers/Suppliers by usage, D73) built; mock agent: /w/customers, /w/suppliers.
