@@ -13,11 +13,11 @@ describe("KpiGroupBlock", () => {
   it("shows the seven KPIs", () => {
     const out = html(<KpiGroupBlock group={group(totals())} companies={cos} />);
     for (const l of ["Sales", "Purchases", "Margin", "Receivable", "Payable", "Cash and bank", "Stock value"]) expect(out).toContain(l);
-    expect(out).toContain("₹1.23 Cr");
+    expect(out).toContain("₹1.23 crore");
     expect(out).toContain("INR");
   });
   it("zero stock is not available yet", () => expect(html(<KpiGroupBlock group={group(totals())} companies={cos} />)).toContain("Not available yet"));
-  it("filled stock shows money", () => expect(html(<KpiGroupBlock group={group(totals({ stockValue: "250000.00" }))} companies={cos} />)).toContain("₹2.5 L"));
+  it("filled stock shows money", () => expect(html(<KpiGroupBlock group={group(totals({ stockValue: "250000.00" }))} companies={cos} />)).toContain("₹2.5 lakh"));
   it("never synced shows state", () => expect(html(<KpiGroupBlock group={group(null)} companies={cos} />)).toContain("Not synced yet"));
   it("negative margin keeps a minus", () => expect(html(<KpiGroupBlock group={group(totals({ margin: "-5000.00" }))} companies={cos} />)).toContain("-₹5,000.00"));
 });

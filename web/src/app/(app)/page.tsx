@@ -56,7 +56,7 @@ export default function DashboardPage() {
     <div className="min-h-full px-4 py-6 md:px-6 lg:px-8">
       <PageHeader
         title="Dashboard"
-        subtitle={kpi ? `Financial year ${kpi.fy.label}` : undefined}
+        subtitle={kpi ? kpi.fy.label : undefined}
         freshness={<Freshness lastSyncAt={lastSyncAt} syncing={state === "syncing"} />}
       />
 
@@ -96,7 +96,7 @@ export default function DashboardPage() {
                   <BarChart data={months} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barGap={2}>
                     <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-                    <YAxis width={64} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => formatCompact(String(Math.round(v))).replace("₹", "")} />
+                    <YAxis width={64} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => formatCompact(String(Math.round(v))).replace("₹", "").replace(" crore", " Cr").replace(" lakh", " L")} />
                     <Tooltip formatter={(v) => formatCompact(String(Math.round(Number(v))))} cursor={{ fill: "var(--muted)", opacity: 0.5 }} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                     <Bar dataKey="revenue" name="Sales" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
                     <Bar dataKey="expenses" name="Purchases" fill="var(--chart-3)" radius={[3, 3, 0, 0]} />

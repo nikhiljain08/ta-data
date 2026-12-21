@@ -6,7 +6,7 @@ import { DateText } from "@/components/ui/date-text";
 describe("Money", () => {
   it("renders modes", () => {
     expect(html(<Money value="120000" />)).toContain("₹1,20,000.00");
-    expect(html(<Money value="12345678" mode="compact" />)).toContain("₹1.23 Cr");
+    expect(html(<Money value="12345678" mode="compact" />)).toContain("₹1.23 crore");
     expect(html(<Money value="-120000" mode="drcr" />)).toContain("1,20,000.00 Dr");
   });
   it("hasData false is not zero", () => {

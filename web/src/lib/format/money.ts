@@ -67,7 +67,7 @@ export function formatCompact(value: MoneyInput): string {
     const frac = s.slice(-places).replace(/0+$/, "");
     return `${sign}₹${whole}${frac ? "." + frac : ""} ${label}`;
   };
-  if (int >= 10_000_000n) return unit(10_000_000n, 2, "Cr");
-  if (int >= 100_000n) return unit(100_000n, 1, "L");
+  if (int >= 10_000_000n) return unit(10_000_000n, 2, "crore");
+  if (int >= 100_000n) return unit(100_000n, 1, "lakh");
   return formatMoney(value);
 }

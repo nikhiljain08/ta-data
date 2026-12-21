@@ -45,9 +45,9 @@ describe("formatDrCr", () => {
 
 describe("formatCompact", () => {
   it("uses Cr and L", () => {
-    expect(formatCompact("12345678")).toBe("₹1.23 Cr");
-    expect(formatCompact("450000")).toBe("₹4.5 L");
+    expect(formatCompact("12345678")).toBe("₹1.23 crore");
+    expect(formatCompact("450000")).toBe("₹4.5 lakh");
     expect(formatCompact("99999")).toBe("₹99,999.00");
-    expect(formatCompact("-12345678")).toBe("-₹1.23 Cr");
+    expect(formatCompact("-12345678")).toBe("-₹1.23 crore");
   });
 });
