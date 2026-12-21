@@ -153,7 +153,7 @@ Each phase ends with passing tests, a clean `tsc`, and a real run against the li
 | 1 | PARTLY DONE (Dec 2026): web shell states (freshness chip, state banner, read-only cue; Lock already existed). DEFERRED: agent-served locked/expired pages, palette scope | A signed-out, never-synced, syncing, stale and Tally-off agent each show the right shell state |
 | 2 | PARTLY DONE (Dec 2026): URL-held filters and CSV export on Ledgers and Vouchers. DEFERRED to 2b: shared `DataList`, server-side paging/CSV, totals row per currency | Back/refresh keeps filters; CSV matches the screen total |
 | 3 | DONE (Dec 2026): voucher and ledger details (Dr/Cr entries, GST, inventory, balance check, ledger balances with Dr/Cr, recent vouchers, print). Not built: running-balance statement, "show all vouchers" link | Voucher detail debit equals credit for a balanced voucher; unbalanced is flagged |
-| 4 | Dashboard and Analytics on the new components, "needs attention" | KPIs equal the query layer's numbers; empty/never/syncing states exist |
+| 4 | PARTLY DONE (Dec 2026): Dashboard rebuilt (per-currency KPI blocks from the agent roll-ups, needs-attention, monthly chart, top parties, never-synced/no-stock states). Analytics only got the shared compact wording; its P&L/balance-sheet maths still runs on numbers in the browser and moves to the query layer with Phase 6 | KPIs equal the query layer's numbers; empty/never/syncing states exist |
 | 5 | Customers, Suppliers, Stock, Purchase orders | Each opens from search and the palette |
 | 6 | Reports (list from open question 1) | Totals match Tally on a known company |
 | 7 | Sync Center and Settings split; Welcome refinements | A new user finishes setup with no instructions |
