@@ -48,6 +48,7 @@ function agentBadge(s: AgentSnapshot | undefined): { dot: string; text: string }
 }
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LogOut } from "lucide-react";
+import { ReadOnlyBadge } from "@/components/ui/read-only-badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -307,6 +308,7 @@ export function AppShell({ children }: SidebarProps) {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+          {!effectiveCollapsed && <ReadOnlyBadge className="flex w-full px-4 py-2 border-b border-sidebar-border" />}
 
           {/* Nav */}
           <nav className="flex-1 overflow-y-auto py-2 px-2">
