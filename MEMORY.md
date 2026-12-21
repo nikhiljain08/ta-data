@@ -106,3 +106,6 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## Web redesign Phase 0 done (Dec 2026)
 - `web/src/lib/format/{money,date}.ts` (decimal-string money, Indian grouping, Dr/Cr, compact Cr/L, Tally `YYYYMMDD` dates, freshness) and `web/src/components/ui/{money,date-text,freshness,read-only-badge,state-block,page-header,kpi-card}.tsx`. Dev preview at `/w/dev/components` (404 in production). 37 vitest tests pass; `tsc` and `next build` clean. tsconfig target raised to ES2020 (BigInt). Old `formatCurrency` and `StatCard` untouched until their pages migrate (Phase 1+). Plan: `docs/superpowers/plans/2026-12-20-web-phase0-shared-components.md`. Next: Phase 1 (app shell).
+
+## Web redesign Phase 1 done on the web side (Dec 2026)
+- `web/src/lib/shell-state.ts` (`deriveShellState`) feeds the topbar `Freshness` chip and a one-line `ShellBanner` (syncing, stale, tally-off, never-synced) in `web/src/components/shell-status.tsx`; read-only cue under the company switcher. Checked on the mock agent (`/scenario/ok|tally-off|syncing`). 53 tests pass. Deferred: locked/expired pages (served by `agent/src/main/web/server.ts`) and command palette scope. Plan: `docs/superpowers/plans/2026-12-21-web-phase1-app-shell.md`. Next: Phase 2 (shared DataList, URL filters, CSV).
