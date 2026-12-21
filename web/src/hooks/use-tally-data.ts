@@ -219,6 +219,15 @@ export function useKpis() {
   });
 }
 
+export function useKpiGroups() {
+  const { companyName } = useCompanyContext();
+  return useQuery({
+    queryKey: ["kpi-groups", companyName],
+    queryFn: () => fetcher<import("@/lib/kpi-types").KpiResult | null>(withCompany("/api/data/kpi-groups", companyName)),
+    staleTime: 60_000,
+  });
+}
+
 export function useMonthlyRevenue() {
   const { companyName } = useCompanyContext();
   return useQuery({
