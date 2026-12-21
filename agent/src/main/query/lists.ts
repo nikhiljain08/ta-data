@@ -54,8 +54,8 @@ function partySpec(family: "Sales" | "Purchase"): ListSpec {
             ${JOIN_CO}
             LEFT JOIN ledgers l ON l.company_id = x.company_id AND l.name = x.name`,
     columns: `x.name AS name, x.voucher_count AS voucher_count, x.last_date AS last_date, CAST(x.billed AS TEXT) AS billed,
-      l.id AS ledger_id, l.parent AS parent, CAST(${balance} AS TEXT) AS balance, l.gstin AS gstin, l.state AS state`,
-    moneyCols: ["billed", "balance"],
+      l.id AS ledger_id, l.parent AS parent, CAST(${balance} AS TEXT) AS balance, CAST(l.closing_balance AS TEXT) AS closing_balance, l.gstin AS gstin, l.state AS state`,
+    moneyCols: ["billed", "balance", "closing_balance"],
     boolCols: [],
     searchCols: ["x.name", "l.gstin", "l.state"],
     sorts: { name: txt("x.name"), voucher_count: num("x.voucher_count"), last_date: txt("x.last_date"), billed: num("x.billed"), balance: num(balance) },

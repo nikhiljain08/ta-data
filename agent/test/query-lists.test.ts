@@ -220,7 +220,7 @@ describe("customers and suppliers lists (by usage on vouchers)", () => {
 
   it("counts only live sales vouchers: cancelled, optional, returns and receipts are left out", () => {
     const a = open().list({ kind: "customers", company: fx.ids.acme, q: "Cust A" }).rows[0]!;
-    expect(a).toMatchObject({ name: "Cust A", voucher_count: 3, last_date: "20270101", billed: "2512.00", balance: "1000.50", gstin: "27AAAAA0000A1Z5", currency: "INR" });
+    expect(a).toMatchObject({ name: "Cust A", voucher_count: 3, last_date: "20270101", billed: "2512.00", balance: "1000.50", closing_balance: "-1000.50", gstin: "27AAAAA0000A1Z5", currency: "INR" });
     expect(typeof a["ledger_id"]).toBe("number");
   });
 
