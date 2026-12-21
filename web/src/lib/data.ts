@@ -1,11 +1,13 @@
+import { formatCompact } from "@/lib/format/money";
+
 // Utility functions only — all data comes from Supabase
 
 export const formatCurrency = (value: number, compact = false): string => {
   if (compact) {
-    if (value >= 10000000) return `₹${(value / 10000000).toFixed(2)}Cr`;
-    if (value >= 100000) return `₹${(value / 100000).toFixed(1)}L`;
-    if (value >= 1000) return `₹${(value / 1000).toFixed(0)}K`;
-    return `₹${value.toLocaleString("en-IN")}`;
+    if (!Number.isFinite(value)) return "—";
+    // Numbers this large cannot be written as plain digits; the exact helper needs a decimal string.
+    if (Math.abs(value) < 1e15) return formatCompact(String(value));
+    return `₹${value.toExponential(2)}`;
   }
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
