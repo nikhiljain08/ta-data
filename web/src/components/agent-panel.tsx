@@ -328,7 +328,6 @@ export function SetupBanner() {
   }, [goWelcome, pathname, router]);
   if (!s || goWelcome) return null;
   const cls = "block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400";
-  if (s.state === "tally-not-found") return <Link href="/sync" className={cls}>TallySync cannot reach Tally. Open TallyPrime with your company; it checks again by itself. Data shown is from the last sync.</Link>;
   if (s.pinSet === false) return <Link href="/sync" className={cls}>Set a sign-in PIN so only you can open this website. Set it in the Sync Center →</Link>;
   return null;
 }

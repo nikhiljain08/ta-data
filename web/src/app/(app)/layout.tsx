@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/sidebar";
 import { Topbar } from "@/components/topbar";
+import { ShellBanner } from "@/components/shell-status";
 import { SetupBanner } from "@/components/agent-panel";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -7,6 +8,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <AppShell>
       <Topbar />
       <SetupBanner />
+      <ShellBanner />
       <main className="flex-1 overflow-auto">
         {children}
       </main>
