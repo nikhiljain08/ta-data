@@ -82,3 +82,4 @@ Same 17 decisions, same numbering, in all 3 repos. Source: v2 design in `/home/u
 - Add the same row to `DECISIONS.md` in all 3 repos.
 - To change a decision, add a new row and mark the old one "Superseded by Dn".
 - v1 architecture decisions in `CLAUDE.md` ("approved, do not revisit") still apply to the v1 agent.
+| D73 | Customers and Suppliers are defined by usage, not by ledger group (owner choice, plan question 9.2). A customer is a party on a live (not cancelled, not optional) Sales voucher, a supplier one on a live Purchase voucher; custom voucher types count when their parent is Sales/Purchase; orders, returns, receipts and payments do not count. One row per company and party; a party with no ledger row still lists. Read-only query kinds `customers` and `suppliers` in `agent/src/main/query/lists.ts`. These lists do not tie to the Dashboard Receivable/Payable, which stay group-based (Sundry Debtors/Creditors). | Decided; built |
