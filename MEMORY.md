@@ -128,3 +128,9 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Final review: 12 findings, all fixed with tests. Speed on 100,000 vouchers: worst voucher list 199 ms, customers 275 ms (limit 300).
 - Accessibility check: `web/scripts/a11y-audit.mjs` (24 screens, light and dark, two widths); result in `docs/superpowers/notes/phase-8-audit.md`.
 - Known limits: closing stock is not in P&L; rows can shift between CSV pages if a sync writes during an export; stock and statements are checked on invented books only, the owner must compare one real company with Tally; the Windows install and update flow is not designed and needs a real Windows PC.
+
+## Redesign of five pages done (Dec 2026, D79)
+- PR #14 (phases 2b to 8) is merged. After it: Dashboard, Analytics, Reports, Settings and Sync Center redesigned; new `company-sync-list.tsx`, `sync-advanced.tsx`; `stat-card.tsx` and `SyncHealthIndicator` removed; `useSyncHealth({ all: true })` ignores the picked company.
+- `AnalyticsResult` grew: `previousFy`, `previousMonths`, `sales`/`purchases` comparisons, `topCustomers`, `topItems` (types mirrored in `web/src/lib/reports/types.ts`).
+- Profit and loss reads only the income and expense ledgers' entries: all dates on 100,000 vouchers went from 916 to 142 ms; Analytics 400 ms.
+- CI: the `Agent (v2)` test job always failed because `build.test.ts` needs the built website; the job now builds it first and also runs the website's tests.

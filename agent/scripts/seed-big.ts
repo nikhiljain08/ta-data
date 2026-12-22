@@ -110,6 +110,8 @@ const others: [string, () => unknown][] = [
   ["dashboard figures", () => q.kpis({ company: co })],
   ["monthly figures", () => q.monthly({ company: co })],
   ["sales register, financial year", () => q.report({ kind: "sales-register", company: co, dateFrom: "20250401", dateTo: "20260331" })],
+  ["profit and loss, all dates", () => q.report({ kind: "profit-loss", company: co })],
+  ["analytics", () => q.report({ kind: "analytics", company: co })],
   ["customers", () => q.list({ kind: "customers", company: co })],
 ];
 for (const [name, run] of others) {

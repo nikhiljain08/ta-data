@@ -125,14 +125,43 @@ export interface AnalyticsRatios {
   receivableOfSalesPct: string | null;
   payableOfPurchasesPct: string | null;
 }
+/** This year so far against the same days of the year before. */
+export interface AnalyticsCompare {
+  current: string;
+  previous: string;
+  /** Percent with one decimal; null when there was nothing last year. */
+  changePct: string | null;
+}
+
+export interface AnalyticsTop {
+  companyId: number;
+  companyName: string;
+  name: string;
+  /** Ledger or stock item id for the link; null when the name has no record. */
+  id: number | null;
+  /** Net sales this financial year, returns taken off. */
+  sales: string;
+  /** The same days last year. */
+  previous: string;
+  /** Share of the currency's sales this year, percent with one decimal. */
+  sharePct: string | null;
+}
+
 export interface AnalyticsGroup {
   currency: string;
   months: AnalyticsMonth[];
+  /** All months of the financial year before. */
+  previousMonths: AnalyticsMonth[];
+  sales: AnalyticsCompare;
+  purchases: AnalyticsCompare;
+  topCustomers: AnalyticsTop[];
+  topItems: AnalyticsTop[];
   ratios: AnalyticsRatios;
 }
 export interface AnalyticsResult {
   kind: "analytics";
   fy: { label: string; start: string; end: string };
+  previousFy: { label: string; start: string; end: string };
   groups: AnalyticsGroup[];
 }
 

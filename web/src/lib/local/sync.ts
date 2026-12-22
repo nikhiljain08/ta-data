@@ -49,7 +49,7 @@ export function shapeSync(h: AgentHealth, scope: Scope, now = new Date()): { run
       status: has("failing") ? "failing" : has("stale") ? "degraded" : has("ok") ? "healthy" : "unknown",
       // One company read a minute ago must not make another, failing one look new.
       lastSyncAt: cs.filter((c) => c.status === "failing" && c.lastSyncAt !== null).map((c) => c.lastSyncAt).sort()[0] ?? cs.reduce<string | null>((t, c) => newest(t, c.lastSyncAt), null),
-      companies: cs.map((c) => ({ name: c.name, status: c.status, lastError: c.lastError, skipped: c.skipped.reduce((n, s) => n + s.count, 0) })),
+      companies: cs.map((c) => ({ name: c.name, status: c.status, lastSyncAt: c.lastSyncAt, lastError: c.lastError, skipped: c.skipped.reduce((n, s) => n + s.count, 0) })),
       checkpoints,
       failedToday: todays.filter((r) => r.status === "failed").length,
     },

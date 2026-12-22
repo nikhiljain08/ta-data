@@ -1,5 +1,6 @@
 "use client";
 
+import { useCompanyContext } from "@/contexts/company-context";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -248,6 +249,9 @@ export function DataList<Row extends Record<string, unknown> = ListOut["rows"][n
   const k = KINDS[p.kind];
   const state = parseListState(new URLSearchParams(sp.toString()), { sortable: k.sortable, defaultSort: k.defaultSort, defaultDir: k.defaultDir });
   const list = useList(p.kind, sp.toString());
+  // One company picked: the same name on every row says nothing.
+  const { companyName } = useCompanyContext();
+  const columns = companyName === null ? p.columns : p.columns.filter((c) => c.key !== "company");
 
   const [text, setText] = useState(state.q);
   const [pushedQ, setPushedQ] = useState(state.q);
@@ -279,7 +283,7 @@ export function DataList<Row extends Record<string, unknown> = ListOut["rows"][n
   const status = list.isError && !data ? "error" : data ? "ready" : "loading";
   return (
     <DataListView<Row>
-      columns={p.columns}
+      columns={columns}
       rows={(data?.rows ?? []) as unknown as Row[]}
       total={data?.total ?? 0}
       totals={totalsOf(p.showTotals, (data?.rows ?? []) as unknown as Row[], data?.totals ?? [])}

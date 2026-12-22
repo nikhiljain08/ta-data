@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup as html } from "react-dom/server";
-import { SyncHealthIndicator } from "@/components/ui/sync-status-badge";
 import { shapeSync, type AgentHealth } from "@/lib/local/sync";
 
 const NOW = new Date("2026-12-20T12:00:00Z");
@@ -38,14 +36,4 @@ describe("shapeSync", () => {
   it("the last sync time is the last good read, not the failed try", () => {
     expect(shapeSync(h, 1, NOW).health.lastSyncAt).toBe("2026-12-20T10:00:00.000Z");
   });
-});
-
-describe("SyncHealthIndicator", () => {
-  const view = (message: string) => html(<SyncHealthIndicator health={{ status: "failing", companies: [{ name: "A", status: "failing", lastError: { at: AT, entity: "vouchers", message }, skipped: 0 }] }} />);
-  it("says why, in plain words", () => {
-    expect(view("TallyUnreachable")).toContain("Last sync failed: Tally was closed or could not be reached");
-    expect(view("TallyUnreachable")).toContain("text-warning");
-    expect(view("TallyParseError")).toContain("text-danger");
-  });
-  it("never shows a raw error", () => expect(view("record 3: secret name")).not.toContain("secret"));
 });
