@@ -211,6 +211,20 @@ describe("stock items list", () => {
     expect(r.totals).toEqual([{ currency: "INR", amount: "1334.5678" }]);
   });
 
+  it("each row says whether its company's Stock Summary was read (stock_synced), so a zero can be a real zero", () => {
+    const qq = open();
+    expect(qq.list({ kind: "stock-items", company: "all" }).rows.map((r) => r["stock_synced"])).toEqual([true, true]);
+    fx.store.writeBatch({ company_guid: "g-beta", entity: "stock_items", records: [{ name: "Nut", guid: "s9", alter_id: 1, parent: "Hardware" }] as never, max_alter_id: 1 });
+    const rows = qq.list({ kind: "stock-items", company: "all", sort: "name", dir: "asc" }).rows;
+    expect(rows.map((r) => [r["name"], r["stock_synced"]])).toEqual([["Gadget", true], ["Nut", false], ["Widget", true]]);
+  });
+
+  it("the stock item detail carries the same flag", () => {
+    const qq = open();
+    const id = (fx.store.selectAll("SELECT id FROM stock_items WHERE name = 'Widget'")[0] as { id: number }).id;
+    expect(qq.detail({ kind: "stock-item", company: "all", id })!.row["stock_synced"]).toBe(true);
+  });
+
   it("search by name or HSN", () => {
     const qq = open();
     expect(names(qq.list({ kind: "stock-items", company: "all", q: "gad" }).rows)).toEqual(["Gadget"]);

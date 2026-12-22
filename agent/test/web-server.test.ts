@@ -13,7 +13,7 @@ const servers: WebServer[] = [];
 afterEach(async () => void (await Promise.all(servers.splice(0).map((s) => s.close()))));
 
 const queries: QueryApi = {
-  companies: () => [{ id: 1, guid: "g", name: "Abc", currency: "INR", booksFrom: "20240401", lastSyncAt: null, hasData: false }],
+  companies: () => [{ id: 1, guid: "g", name: "Abc", currency: "INR", booksFrom: "20240401", lastSyncAt: null, hasData: false, stockSyncedAt: null }],
   kpis: () => {
     throw new QueryInputError("bad company");
   },

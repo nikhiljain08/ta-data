@@ -45,6 +45,12 @@ describe("runList", () => {
     expect(out.total).toBe(120);
     expect(out.totals).toEqual([{ currency: "INR", amount: "1.00" }]);
   });
+  it("the stock list lets stock_synced through (the page needs it for Nil vs Not available yet)", async () => {
+    const agent = (async () => ({ rows: [{ id: 1, name: "Pipe", closing_value: "0", stock_synced: true, secret: "x" }], total: 1, page: 0, pageSize: 50, totals: [], sortable: [] })) as unknown as AgentCaller;
+    const out = await runList(agent, "stock-items", "all", sp(""));
+    expect(out.rows[0]).toMatchObject({ stock_synced: true });
+    expect(out.rows[0]).not.toHaveProperty("secret");
+  });
   it("ignores a sort key the list does not have", async () => {
     const calls: Req[] = [];
     await runList(fakeAgent(5, calls), "vouchers", "all", sp("sort=password&dir=desc"));

@@ -105,6 +105,9 @@ export function seed(): Fixture {
   store.writeBatch(b("g-gamma", "ledgers", [ledger("G Cust", "Sundry Debtors", true, "-50"), ledger("G Sales", "Sales Accounts", false, "0")]));
   store.writeBatch(b("g-gamma", "vouchers", [voucher("G-1", "Sales", "20260512", "G Cust", [["G Cust", true, "-70"], ["G Sales", false, "70"]])]));
 
+  // Acme's Stock Summary was read; Beta's was not (Beta has no stock items). Gamma and Delta: not read.
+  store.applyBalances("g-acme", { ledgers: new Map(), groups: [], stock: new Map([["Widget", { quantity: "50", value: "1234.5678", rate: "24.691356" }], ["Gadget", { quantity: "10", value: "100", rate: "0" }]]) });
+
   const raw = (sql: string, ...p: (string | number)[]): void => {
     const d = new Database(path);
     try {

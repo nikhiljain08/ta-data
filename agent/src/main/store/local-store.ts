@@ -130,6 +130,7 @@ export class LocalStore {
 
   /**
    * Updates only the balance columns of rows that already exist, in one transaction. Stock Tally does not list is zero.
+   * A Stock Summary reply (even an empty one) also stamps companies.stock_synced_at; a skipped stock (null) or a rollback does not.
    * Nothing else about a ledger or item changes, and no checkpoint moves.
    */
   applyBalances(companyGuid: string, data: BalanceRefresh): void {
@@ -147,6 +148,7 @@ export class LocalStore {
         upLedger.run(toScaled(v.opening), toScaled(v.closing), company.id, name, group);
       }
       const names = data.stock === null ? [] : (this.stmt("SELECT name FROM stock_items WHERE company_id = ?").all(company.id) as { name: string }[]);
+      if (data.stock !== null) this.stmt("UPDATE companies SET stock_synced_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").run(company.id);
       for (const { name } of names) {
         const s = data.stock?.get(name);
         if (s === undefined) zeroStock.run(company.id, name);

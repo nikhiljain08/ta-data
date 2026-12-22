@@ -21,6 +21,8 @@ export interface CompanyInfo {
   /** Last finished sync that carried data (not just the company header); null = never synced. */
   lastSyncAt: string | null;
   hasData: boolean;
+  /** When Tally's Stock Summary was last read for this company; null = never, so a zero stock is "not filled yet", not "none". */
+  stockSyncedAt: string | null;
 }
 
 export interface KpiValues {
@@ -43,6 +45,7 @@ export interface CompanyKpis extends KpiValues {
   /** false: the company never synced, so the zeros are not data. */
   hasData: boolean;
   lastSyncAt: string | null;
+  stockSyncedAt: string | null;
 }
 
 /** One currency's roll-up. Companies in another currency are never added in. */
@@ -51,6 +54,8 @@ export interface CurrencyGroup {
   companyIds: number[];
   /** Companies that contributed to `totals`. */
   syncedCompanyIds: number[];
+  /** true only when every company in the group has had its Stock Summary read. */
+  stockSynced: boolean;
   /** null when no company in this currency has synced. */
   totals: KpiValues | null;
 }

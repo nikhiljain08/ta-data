@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Money } from "@/components/ui/money";
+import { STOCK_NOTE } from "@/components/stock-columns";
 import { StateBlock } from "@/components/ui/state-block";
 import type { CompanyKpis, CurrencyGroup } from "@/lib/kpi-types";
 
@@ -26,7 +27,7 @@ export function KpiGroupBlock({ group, companies }: { group: CurrencyGroup; comp
           <Link href="/customers"><KpiCard label="Receivable" value={<Money value={t.receivable} mode="compact" />} hint="Sundry debtors" /></Link>
           <Link href="/suppliers"><KpiCard label="Payable" value={<Money value={t.payable} mode="compact" />} hint="Sundry creditors" /></Link>
           <KpiCard label="Cash and bank" value={<Money value={t.cashBank} mode="compact" />} hint="Overdrawn lowers it" />
-          <Link href="/stock"><KpiCard label="Stock value" value={<Money value={t.stockValue} hasData={!isZero(t.stockValue)} mode="compact" />} hint="From Stock Summary" /></Link>
+          <Link href="/stock"><KpiCard label="Stock value" value={<Money value={t.stockValue} hasData={group.stockSynced || !isZero(t.stockValue)} mode="compact" />} hint={group.stockSynced ? "From Tally's Stock Summary report" : STOCK_NOTE} /></Link>
         </div>
       )}
     </section>

@@ -109,9 +109,10 @@ const SPECS: Readonly<Record<ListKind, ListSpec>> = {
   "stock-items": {
     from: `stock_items x ${JOIN_CO}`,
     columns: `x.name AS name, x.parent AS parent, x.category AS category, x.base_units AS base_units, x.hsn_code AS hsn_code,
-      CAST(x.closing_balance AS TEXT) AS closing_balance, CAST(x.closing_rate AS TEXT) AS closing_rate, CAST(x.closing_value AS TEXT) AS closing_value`,
+      CAST(x.closing_balance AS TEXT) AS closing_balance, CAST(x.closing_rate AS TEXT) AS closing_rate, CAST(x.closing_value AS TEXT) AS closing_value,
+      (c.stock_synced_at IS NOT NULL) AS stock_synced`,
     moneyCols: ["closing_balance", "closing_rate", "closing_value"],
-    boolCols: [],
+    boolCols: ["stock_synced"],
     searchCols: ["x.name", "x.parent", "x.category", "x.hsn_code"],
     sorts: { name: txt("x.name"), parent: txt("x.parent"), closing_balance: num("x.closing_balance"), closing_rate: num("x.closing_rate"), closing_value: num("x.closing_value") },
     defaultSort: "name",

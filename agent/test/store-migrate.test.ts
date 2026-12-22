@@ -18,6 +18,18 @@ describe("real migrations", () => {
   });
 });
 
+describe("stock summary flag migration", () => {
+  it("adds a nullable stock_synced_at to companies, null for existing companies, without touching rows", () => {
+    const db = new Database(":memory:");
+    migrate(db, MIGRATIONS.slice(0, 4));
+    db.prepare("INSERT INTO companies (guid, name, books_from) VALUES ('g', 'Old Co', '20240401')").run();
+    migrate(db, MIGRATIONS);
+    const cols = db.prepare("PRAGMA table_info(companies)").all() as { name: string; notnull: number }[];
+    expect(cols.find((c) => c.name === "stock_synced_at")).toMatchObject({ notnull: 0 });
+    expect(db.prepare("SELECT name, stock_synced_at FROM companies").get()).toEqual({ name: "Old Co", stock_synced_at: null });
+  });
+});
+
 describe("migrate", () => {
   it("runs every migration on an empty database and records the version in user_version", () => {
     const db = new Database(":memory:");

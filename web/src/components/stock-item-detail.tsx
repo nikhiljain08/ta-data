@@ -100,7 +100,7 @@ export function StockItemDetail({ item: s }: { item: StockDetail }) {
               <span className="text-foreground">{value}</span>
             </div>
           ))}
-          {!s.hasData && <p className="mt-3 text-xs text-muted-foreground">Tally can crash when asked for stock balances, so they are not requested yet.</p>}
+          {!s.hasData && <p className="mt-3 text-xs text-muted-foreground">Shown after the first full sync, from Tally's Stock Summary report.</p>}
         </section>
         <section className="rounded-xl border border-border bg-card p-4">
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">About this item</p>
