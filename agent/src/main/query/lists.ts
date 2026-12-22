@@ -161,7 +161,14 @@ export function list(sql: Sql, p: ParsedList): ListResult {
   if (p.parents !== null) {
     if (p.parents.length === 0) where.push("0 = 1");
     else {
-      where.push(`x.parent IN (${p.parents.map((_, i) => `@pa${i}`).join(", ")})`);
+      // Each given group plus every group below it in the same company's tree. UNION (not UNION ALL) drops repeats, so a cycle in bad data ends.
+      const seeds = p.parents.map((_, i) => `SELECT @pa${i} AS name`).join(" UNION ");
+      where.push(`(x.company_id, x.parent) IN (
+        WITH RECURSIVE tree(company_id, name) AS (
+          SELECT c2.id, s.name FROM companies c2, (${seeds}) s
+          UNION
+          SELECT g.company_id, g.name FROM ledger_groups g JOIN tree t ON g.company_id = t.company_id AND g.parent = t.name
+        ) SELECT company_id, name FROM tree)`);
       p.parents.forEach((g, i) => (params[`pa${i}`] = g));
     }
   }

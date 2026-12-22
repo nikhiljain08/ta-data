@@ -40,7 +40,7 @@ const VOUCHER_TYPES: Record<string, string> = {
   sales: "Sales", purchase: "Purchase", receipt: "Receipt", payment: "Payment", journal: "Journal", contra: "Contra",
   "credit-note": "Credit Note", "debit-note": "Debit Note",
 };
-// Tally's primary groups. A ledger under a sub-group (a group inside Sundry Debtors) is not matched: the agent compares the direct group only.
+// Tally primary groups; the agent also matches every sub-group below them.
 const LEDGER_TYPES: Record<string, string[]> = {
   Assets: ["Sundry Debtors", "Bank Accounts", "Cash-in-Hand", "Current Assets", "Fixed Assets", "Stock-in-Hand", "Deposits (Asset)", "Loans & Advances (Asset)", "Investments", "Misc. Expenses (ASSET)"],
   Liabilities: ["Sundry Creditors", "Current Liabilities", "Duties & Taxes", "Provisions", "Loans (Liability)", "Secured Loans", "Unsecured Loans", "Bank OD A/c", "Capital Account", "Reserves & Surplus", "Suspense A/c", "Branch / Divisions"],

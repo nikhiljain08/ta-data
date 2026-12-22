@@ -35,9 +35,6 @@ export default function LedgersPage() {
   return (
     <div className="page-enter flex h-full flex-col">
       <PageHeader title="Ledgers" className="px-4 pt-4 md:px-6" />
-      <p className="mx-4 mb-2 text-xs text-muted-foreground md:mx-6">
-        The type filters match each ledger's own group. A ledger inside a custom sub-group shows under All only.
-      </p>
       <Suspense fallback={null}>
         <DataList<LedgerRow>
           kind="ledgers"
