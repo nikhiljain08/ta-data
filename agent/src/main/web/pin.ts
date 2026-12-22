@@ -1,5 +1,5 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const PIN_RE = /^\d{4,12}$/;
 const MAX_FAILS = 5;
@@ -34,6 +34,11 @@ export class PinStore {
     if (!isValidPin(pin)) throw new Error("A PIN is 4 to 12 digits.");
     const salt = randomBytes(16);
     writeFileSync(this.path, JSON.stringify({ salt: salt.toString("hex"), hash: scryptSync(pin, salt, 32).toString("hex") }), { mode: 0o600 });
+    this.fails = 0;
+  }
+
+  clear(): void {
+    rmSync(this.path, { force: true });
     this.fails = 0;
   }
 

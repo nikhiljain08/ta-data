@@ -42,6 +42,30 @@ describe("applyBalances", () => {
   });
 });
 
+describe("stock summary flag", () => {
+  const flag = (s: LocalStore): string | null => (s.selectAll("SELECT stock_synced_at AS t FROM companies WHERE guid = ?", G)[0] as { t: string | null }).t;
+  it("is set when a Stock Summary reply was applied, even an empty one", () => {
+    const s = open();
+    s.upsertCompany({ guid: G, name: "Acme", booksFrom: "20240401" });
+    expect(flag(s)).toBeNull();
+    s.applyBalances(G, { ledgers: new Map(), groups: [], stock: new Map() });
+    expect(flag(s)).toMatch(/^\d{4}-\d\d-\d\dT/);
+  });
+  it("is not set when stock was not part of the refresh", () => {
+    const s = open();
+    s.upsertCompany({ guid: G, name: "Acme", booksFrom: "20240401" });
+    s.applyBalances(G, { ledgers: new Map(), groups: ["Sundry Debtors"], stock: null });
+    expect(flag(s)).toBeNull();
+  });
+  it("is not set when the apply rolls back", () => {
+    const s = open();
+    s.upsertCompany({ guid: G, name: "Acme", booksFrom: "20240401" });
+    s.writeBatch(b("stock_items", [{ name: "Pipe", guid: "s1", alter_id: 2, parent: "Steel" }] as never));
+    expect(() => s.applyBalances(G, { ledgers: new Map(), groups: [], stock: new Map([["Pipe", { quantity: "x", value: "1", rate: "1" }]]) })).toThrow();
+    expect(flag(s)).toBeNull();
+  });
+});
+
 describe("dirty tracking", () => {
   it("keeps what vouchers touched until a refresh clears exactly what it read", () => {
     const s = new SyncStore(":memory:");

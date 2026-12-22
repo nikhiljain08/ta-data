@@ -5,10 +5,11 @@ import { useAgentState } from "@/components/agent-panel";
 import { useSyncHealth } from "@/hooks/use-tally-data";
 import { deriveShellState, type ShellState } from "@/lib/shell-state";
 
-export function useShellState(): { state: ShellState | null; lastSyncAt: string | null } {
+export function useShellState(): { state: ShellState | null; lastSyncAt: string | null | undefined } {
   const { data: agent } = useAgentState();
   const { data: health } = useSyncHealth();
-  const lastSyncAt = health?.latestRun?.finished_at ?? health?.latestRun?.started_at ?? null;
+  // undefined = not read yet; null = read, and nothing has ever synced.
+  const lastSyncAt = health?.lastSyncAt;
   return { state: deriveShellState({ agentState: agent?.state, lastSyncAt }), lastSyncAt };
 }
 
@@ -24,8 +25,7 @@ export function BannerView({ state }: { state: ShellState }) {
   return (
     <Link
       href="/sync"
-      role="status"
-      className="block bg-warning px-4 py-2 text-center text-sm text-warning hover:underline"
+      className="block print:hidden bg-warning px-4 py-2 text-center text-sm text-warning hover:underline"
     >
       {TEXT[state]}
     </Link>
@@ -34,5 +34,6 @@ export function BannerView({ state }: { state: ShellState }) {
 
 export function ShellBanner() {
   const { state } = useShellState();
-  return state ? <BannerView state={state} /> : null;
+  // The live region stays mounted, so a screen reader hears each change.
+  return <div aria-live="polite">{state && <BannerView state={state} />}</div>;
 }

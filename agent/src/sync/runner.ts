@@ -9,6 +9,8 @@ import { buildCollectionRequest, buildReportRequest } from "../tally/requests";
 import { windowKey, type Window } from "./planner";
 import type { SyncStore } from "./store";
 
+/** What a sync run is about: one kind of record, or the balances read from Tally's reports. */
+export type SyncPart = EntityName | "balances";
 export type Batch = { company_guid: string; entity: EntityName; records: EntityRecord[]; max_alter_id: number };
 
 export interface BalanceRefresh {
@@ -25,6 +27,8 @@ export interface RunnerDeps {
   governor: Governor;
   store: SyncStore;
   sink: (batch: Batch) => Promise<void>;
+  /** Records of a window that could not be read, by natural key ("" when even that is missing). They are not in any batch. */
+  onSkipped?: (guid: string, entity: EntityName, keys: string[]) => void;
   cfg: AgentConfig;
   guidOf: (company: string) => string;
   /** Milliseconds, for the quarantine. Defaults to Date.now. */
@@ -43,6 +47,8 @@ const dayBefore = (s: string): string => fmt(new Date(toDate(s).getTime() - 86_4
 
 export class Runner {
   private readonly quarantine = new Map<string, number>();
+  /** Records dropped so far, per window in progress. */
+  private readonly dropped = new Map<string, Set<string>>();
   /** Tally's answer time of the last Group Summary request. */
   private lastMs = 0;
 
@@ -85,9 +91,31 @@ export class Runner {
     throw e;
   }
 
-  async runWindow(w: Window, mode: Mode): Promise<void> {
+  /** True when Tally was read to the end of the window, false when the window was already done and nothing was asked. */
+  async runWindow(w: Window, mode: Mode): Promise<boolean> {
+    const key = windowKey(w);
+    this.dropped.set(key, new Set());
+    try {
+      return await this.readWindow(w, mode);
+    } finally {
+      // Also when the window failed: slices already stored are not asked for again, so what they dropped must be told now.
+      const keys = [...(this.dropped.get(key) ?? [])];
+      this.dropped.delete(key);
+      if (keys.length > 0) this.d.onSkipped?.(this.d.guidOf(w.company), w.entity, keys);
+    }
+  }
+
+  private parse(entity: EntityName, text: string, key: string): AsyncGenerator<EntityRecord> {
+    return parseEntity(entity, (async function* () { yield Buffer.from(text, "utf8"); })(), {
+      onSkip: (s) => {
+        if (s.scope === "record") this.dropped.get(key)?.add(s.key ?? "");
+      },
+    });
+  }
+
+  private async readWindow(w: Window, mode: Mode): Promise<boolean> {
     // A steady poll runs the window again, asking only for what changed since its checkpoint.
-    if (mode === "initial" && this.d.store.isDone(w)) return;
+    if (mode === "initial" && this.d.store.isDone(w)) return false;
     const size = mode === "initial" ? this.d.cfg.uploadBatch : this.d.cfg.steadyUploadBatch;
     const guid = this.d.guidOf(w.company);
     let maxAlter = 0;
@@ -122,6 +150,7 @@ export class Runner {
     await flush(true);
     // Only now, with every batch accepted, is the window safe to skip next time.
     this.d.store.markDone(w, maxAlter);
+    return true;
   }
 
   private async *records(w: Window, mode: Mode, top: Window = w, strikes = { n: 0 }): AsyncGenerator<EntityRecord> {
@@ -144,7 +173,7 @@ export class Runner {
       for (const h of halves) yield* this.records(h, mode, top, strikes);
       return;
     }
-    yield* parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })());
+    yield* this.parse(w.entity, text, key);
   }
 
   /**
@@ -175,7 +204,7 @@ export class Runner {
       const xml = buildCollectionRequest(w.entity, { company: w.company, fromDate: w.from, toDate: w.to, alter: { from, to } });
       const [text, ms] = await timed(xml);
       const got: EntityRecord[] = [];
-      for await (const r of parseEntity(w.entity, (async function* () { yield Buffer.from(text, "utf8"); })())) got.push(r);
+      for await (const r of this.parse(w.entity, text, key)) got.push(r);
       got.sort((a, b) => Number(a["alter_id"] ?? 0) - Number(b["alter_id"] ?? 0));
       yield* got;
       this.coolOff(key, ms);

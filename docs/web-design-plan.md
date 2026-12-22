@@ -135,7 +135,7 @@ PIN page, "too many tries, wait N seconds", "link expired, use the tray icon", "
 ## 9. Open questions (answer before building the screens that depend on them)
 
 1. **Reports:** which exact reports does the owner need first? (Suggested: Trial balance, Day book, Sales register, Purchase register, Outstanding receivables and payables.)
-2. **Customers and Suppliers:** define by ledger group (Sundry Debtors / Sundry Creditors) only, or also by usage?
+2. **Customers and Suppliers:** define by ledger group (Sundry Debtors / Sundry Creditors) only, or also by usage? **ANSWERED (D73): by usage on vouchers.**
 3. **Stock:** is stock value needed in the first release? It needs a Stock Summary report path (D64).
 4. **Exports:** CSV only, or also Excel and PDF? Where do files go (downloads folder)?
 5. **Several companies:** is "All companies" a first-class view, or just a switcher entry?
@@ -151,13 +151,13 @@ Each phase ends with passing tests, a clean `tsc`, and a real run against the li
 | 0a | DONE (D71): mock agent so the site runs without Windows (`web/MOCK.md`) |
 | 0 | DONE (Dec 2026): design tokens and shared components (`Money`, `DateText`, `Freshness`, `StateBlock`, `PageHeader`, `KpiCard`, `ReadOnlyBadge`) with dev preview page `/w/dev/components` | Components render in both themes; unit tests for money and date formatting |
 | 1 | PARTLY DONE (Dec 2026): web shell states (freshness chip, state banner, read-only cue; Lock already existed). DEFERRED: agent-served locked/expired pages, palette scope | A signed-out, never-synced, syncing, stale and Tally-off agent each show the right shell state |
-| 2 | PARTLY DONE (Dec 2026): URL-held filters and CSV export on Ledgers and Vouchers. DEFERRED to 2b: shared `DataList`, server-side paging/CSV, totals row per currency | Back/refresh keeps filters; CSV matches the screen total |
-| 3 | Details (voucher, ledger) incl. balance check and print | Voucher detail debit equals credit for a balanced voucher; unbalanced is flagged |
-| 4 | Dashboard and Analytics on the new components, "needs attention" | KPIs equal the query layer's numbers; empty/never/syncing states exist |
-| 5 | Customers, Suppliers, Stock, Purchase orders | Each opens from search and the palette |
-| 6 | Reports (list from open question 1) | Totals match Tally on a known company |
-| 7 | Sync Center and Settings split; Welcome refinements | A new user finishes setup with no instructions |
-| 8 | Accessibility, narrow window, empty-and-error pass, performance with a 100k-voucher store | Keyboard-only run-through; list pages stay responsive |
+| 2 | DONE (Dec 2026, 2 and 2b): URL-held filters, CSV export, shared `DataList`, server-side paging/CSV, totals row per currency | Back/refresh keeps filters; CSV matches the screen total |
+| 3 | DONE (Dec 2026): voucher and ledger details (Dr/Cr entries, GST, inventory, balance check, ledger balances with Dr/Cr, recent vouchers, print). Not built: running-balance statement, "show all vouchers" link | Voucher detail debit equals credit for a balanced voucher; unbalanced is flagged |
+| 4 | DONE (Dec 2026): Dashboard (per-currency KPI blocks from the agent, needs-attention, monthly chart, top parties, never-synced and no-stock states) and Analytics worked out in the agent (D75) | KPIs equal the query layer's numbers; empty/never/syncing states exist |
+| 5 | DONE (Dec 2026, 5a and 5b): Customers and Suppliers by usage (D73), Stock and Purchase orders with detail pages (D78) | Each opens from search and the palette |
+| 6 | DONE (Dec 2026): seven reports (D74, D75). Owner still has to compare one real company with Tally | Totals match Tally on a known company |
+| 7 | DONE (Dec 2026): Sync Center and Settings split; Welcome refinements | A new user finishes setup with no instructions |
+| 8 | DONE (Dec 2026, see notes/phase-8.md): Accessibility, narrow window, empty-and-error pass, performance with a 100k-voucher store | Keyboard-only run-through; list pages stay responsive |
 
 ## 11. Testing and acceptance
 

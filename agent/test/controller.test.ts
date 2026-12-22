@@ -44,6 +44,7 @@ function setup(o: Opts = {}) {
   const store = new SyncStore(":memory:");
   const uploaded: Batch[] = [];
   const failures: { guid: string; entity: string; message: string }[] = [];
+  const checked: { guid: string; entity: string }[] = [];
   let selection: string[] | null = null;
   const deps: ControllerDeps = {
     tally,
@@ -51,6 +52,7 @@ function setup(o: Opts = {}) {
     store,
     cfg: c,
     clock,
+    onChecked: (guid, entity) => void checked.push({ guid, entity }),
     onFailure: (guid, entity, message) => void failures.push({ guid, entity, message }),
     sink: async (b) => {
       if (o.failSink) throw new Error("disk full");
@@ -65,7 +67,7 @@ function setup(o: Opts = {}) {
   const ctl = new Controller(deps);
   const states: AgentState[] = [];
   ctl.on("state", (s) => states.push(s as AgentState));
-  return { ctl, clock, sent, store, uploaded, failures, states, setSelection: (g: string[]) => void (selection = g), governor };
+  return { ctl, clock, sent, store, uploaded, failures, checked, states, setSelection: (g: string[]) => void (selection = g), governor };
 }
 
 const requestsFor = (sent: string[], type: string) => sent.filter((x) => x.includes(`<TYPE>${type}</TYPE>`)).length;
@@ -101,6 +103,10 @@ describe("Controller states", () => {
     // one window per entity (9), plus a Company check before and after choosing
     expect(t.sent.length).toBe(2 + 9);
     expect(t.store.isInitialDone("Acme")).toBe(true);
+    // every window read to its end is reported, also the ones with nothing in them (no batch is written for those)
+    expect(t.uploaded.some((b) => b.entity === "godowns")).toBe(false);
+    expect(t.checked).toContainEqual({ guid: "g-acme", entity: "godowns" });
+    expect(new Set(t.checked.map((x) => x.entity)).size).toBe(9);
     expect(t.uploaded.some((b) => b.entity === "units" && b.company_guid === "g-acme" && b.max_alter_id === 7)).toBe(true);
     t.ctl.stop();
   });
@@ -304,6 +310,40 @@ describe("balance refresh", () => {
     expect(applied.length).toBeGreaterThanOrEqual(1);
     expect(t.sent.some((x) => x.includes("<ID>Group Summary</ID>"))).toBe(true);
     expect(t.sent.some((x) => x.includes("<ID>Stock Summary</ID>"))).toBe(true);
+    t.ctl.stop();
+  });
+
+  it("one company's failed balances do not stop the next company's", async () => {
+    const applied: string[] = [];
+    const t = setup({
+      respond: (xml) => (xml.includes("<TYPE>Company</TYPE>") ? wrap(company("Acme", "g-acme") + company("Beta", "g-beta")) : EMPTY),
+      balances: { groups: () => [], groupsOf: () => [], apply: (g) => {
+        if (g === "g-acme") throw new Error("cannot store");
+        applied.push(g);
+      } },
+    });
+    t.ctl.start();
+    await t.clock.advance(1000);
+    await t.ctl.chooseCompanies(["g-acme", "g-beta"]);
+    await t.clock.advance(1000);
+    expect(applied).toContain("g-beta");
+    expect(t.checked).toContainEqual({ guid: "g-beta", entity: "balances" });
+    expect(t.checked).not.toContainEqual({ guid: "g-acme", entity: "balances" });
+    expect(t.failures).toContainEqual({ guid: "g-acme", entity: "balances", message: "Error" });
+    t.ctl.stop();
+  });
+
+  it("reads the Stock Summary once more when it was never noted as read", async () => {
+    let synced = false;
+    const t = setup({ balances: { groups: () => [], groupsOf: () => [], stockSynced: () => synced, apply: () => {} } });
+    t.store.setInitialDone("Acme");
+    t.store.markRefreshed("Acme");
+    t.setSelection(["g-acme"]);
+    t.ctl.start();
+    await t.ctl.chooseCompanies(["g-acme"]);
+    await t.clock.advance(1000);
+    const n = t.sent.filter((x) => x.includes("<ID>Stock Summary</ID>")).length;
+    expect(n).toBeGreaterThanOrEqual(1);
     t.ctl.stop();
   });
 });

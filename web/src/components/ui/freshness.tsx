@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { formatAgo, freshnessLevel } from "@/lib/format/date";
 
 interface FreshnessProps {
+  /** undefined = not known yet; null = never. */
   lastSyncAt: string | null | undefined;
   syncing?: boolean;
   now?: Date;
@@ -12,7 +13,9 @@ export function Freshness({ lastSyncAt, syncing = false, now, className }: Fresh
   const level = freshnessLevel(lastSyncAt, now);
   const text = syncing
     ? "Syncing…"
-    : level === "never"
+    : lastSyncAt === undefined
+      ? "Checking…"
+      : level === "never"
       ? "Never synced"
       : level === "stale"
         ? `Updated ${formatAgo(lastSyncAt, now)} — may be out of date`

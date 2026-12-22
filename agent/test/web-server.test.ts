@@ -13,7 +13,7 @@ const servers: WebServer[] = [];
 afterEach(async () => void (await Promise.all(servers.splice(0).map((s) => s.close()))));
 
 const queries: QueryApi = {
-  companies: () => [{ id: 1, guid: "g", name: "Abc", currency: "INR", booksFrom: "20240401", lastSyncAt: null, hasData: false }],
+  companies: () => [{ id: 1, guid: "g", name: "Abc", currency: "INR", booksFrom: "20240401", lastSyncAt: null, hasData: false, stockSyncedAt: null }],
   kpis: () => {
     throw new QueryInputError("bad company");
   },
@@ -24,6 +24,7 @@ const queries: QueryApi = {
   syncHealth: () => ({ status: "never", companies: [] }) as never,
   groupSums: () => [],
   monthly: () => [],
+  report: () => ({ kind: "trial-balance", rows: [], totals: [] }),
 };
 
 const calls: string[] = [];
@@ -140,6 +141,7 @@ describe("data API", () => {
     expect(ok.data[0].name).toBe("Abc");
     expect(JSON.parse((await postO(s.port, "kpis", c, JSON.stringify({ company: "x" }))).body)).toEqual({ ok: false, error: "bad company" });
     expect(JSON.parse((await postO(s.port, "detail", c, "{}")).body)).toEqual({ ok: true, data: null });
+    expect(JSON.parse((await postO(s.port, "report", c, JSON.stringify({ kind: "trial-balance", company: "all" }))).body)).toEqual({ ok: true, data: { kind: "trial-balance", rows: [], totals: [] } });
   });
   it("an unexpected failure gives a generic message, not SQL or a path", async () => {
     const s = await boot();
@@ -234,5 +236,22 @@ describe("sign-in page", () => {
     const bad = await call(s.port, { method: "POST", path: "/login", headers: { Origin: `http://127.0.0.1:${s.port}`, "Content-Type": "application/x-www-form-urlencoded" }, body: "pin=0000" });
     expect(bad.status).toBe(401);
     expect(bad.headers["referrer-policy"]).toBe("same-origin");
+  });
+});
+
+describe("clear-pin", () => {
+  it("needs the current PIN, then removes it", async () => {
+    const { PinStore } = await import("../src/main/web/pin");
+    const pin = new PinStore(join(mkdtempSync(join(tmpdir(), "pin-")), "web.pin"));
+    pin.set("4321");
+    const s = await startWebServer({ queries, agent, secret: SECRET, port: 0, pin });
+    servers.push(s);
+    const cookie = await signIn(s);
+    const bad = await postO(s.port, "clear-pin", cookie, JSON.stringify({ current: "0000" }));
+    expect(JSON.parse(bad.body)).toMatchObject({ ok: false });
+    expect(pin.has()).toBe(true);
+    const ok = await postO(s.port, "clear-pin", cookie, JSON.stringify({ current: "4321" }));
+    expect(JSON.parse(ok.body)).toMatchObject({ ok: true });
+    expect(pin.has()).toBe(false);
   });
 });

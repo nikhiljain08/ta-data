@@ -70,7 +70,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
-- [ ] `DECISIONS.md`: new decision row (next D68) if any
+- [ ] `DECISIONS.md`: new decision row (see "Next ID" there) if any
 - [ ] `WORKFLOW.md`: fixes log, pull notes
 - [ ] Tests and lint run and reported honestly
 - [ ] `CLAUDE.md` map still identical in all 3 repos
@@ -85,3 +85,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - 2026-12-20: web redesign Phase 0 built (shared formatters + components + dev preview page). Run `cd web && npx vitest run`; preview with `npm run dev` then open `/w/dev/components`.
 - 2026-12-21: web Phase 1 shell states built. Try with the mock agent: `/scenario/tally-off` or `/scenario/syncing` on :47651 (see web/MOCK.md).
 - 2026-12-21: web Phase 2 (URL filters + CSV for Ledgers/Vouchers) built. Test: `/w/vouchers?type=sales&q=x` on the mock agent, click Export.
+- 2026-12-21: web Phase 3 (details + print) built; check with mock agent: open /w/voucher/<id> and /w/ledger/<id>, emulate print.
+- 2026-12-21: web Phase 4 (Dashboard) built; check on the mock agent at /w/ with /scenario/ok.
+- 2026-12-21: web Phase 5a (Customers/Suppliers by usage, D73) built; mock agent: /w/customers, /w/suppliers.
+- 2026-12-22: web Phases 2b, 5b, 6, 7, 8 and the final review fixes. Run: agent `npx vitest run` (run `npm run build` once first, `build.test.ts` needs the web bundle), web `npx vitest run`, speed `cd agent && npm run mock:big`. Production-like mock: `cd web && npx next build`, then `cd ../agent && MOCK_PROD=1 npm run mock`. Accessibility: with that running, `node web/scripts/a11y-audit.mjs http://127.0.0.1:47651 http://127.0.0.1:47650/w`.

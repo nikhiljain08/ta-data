@@ -61,6 +61,66 @@ describe("ledgers list", () => {
     expect(qq.list({ kind: "ledgers", company: "all", q: "\\" }).total).toBe(0);
   });
 
+  it("filters by group names (parents); total counts only those", () => {
+    const qq = open();
+    const r = qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Sundry Creditors"] });
+    expect(names(r.rows)).toEqual(["Supp A", "Supp B"]);
+    expect(r.total).toBe(2);
+    const two = qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Creditors", "Sales Accounts"], pageSize: 200 });
+    expect(two.total).toBe(two.rows.length);
+    expect(new Set(two.rows.map((x) => x.parent))).toEqual(new Set(["Sundry Creditors", "Sales Accounts"]));
+    expect(qq.list({ kind: "ledgers", company: "all", parents: [] }).total).toBe(0);
+    expect(qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Creditors' OR 1=1 --"] }).total).toBe(0);
+  });
+
+  describe("parents expand to sub-groups", () => {
+    const grp = (name: string, parent: string) => ({ name, parent, guid: `grp-${name}`, alter_id: 5 }) as never;
+    const led = (name: string, parent: string) => ({ name, parent, guid: `l-${name}`, alter_id: 5, is_deemed_positive: false, closing_balance: "10", opening_balance: "0" }) as never;
+    const write = (entity: "ledger_groups" | "ledgers", records: never[]) =>
+      fx.store.writeBatch({ company_guid: "g-acme", entity, records, max_alter_id: 20 });
+
+    it("a ledger one level below a given group is included, an unrelated group is not", () => {
+      const qq = open();
+      const r = qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Sundry Debtors"] });
+      expect(names(r.rows)).toEqual(["Cust A", "Cust Adv", "Cust B", "Cust C"]);
+      expect(r.total).toBe(4);
+      expect(names(r.rows)).not.toContain("Supp A");
+    });
+
+    it("two levels of nesting, and the old direct-group result is unchanged for a leaf group", () => {
+      const qq = open();
+      write("ledger_groups", [grp("North Debtors", "Retail Debtors")]);
+      write("ledgers", [led("Cust N", "North Debtors")]);
+      const r = qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Sundry Debtors"] });
+      expect(names(r.rows)).toEqual(["Cust A", "Cust Adv", "Cust B", "Cust C", "Cust N"]);
+      expect(r.total).toBe(5);
+      expect(names(qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Retail Debtors"] }).rows)).toEqual(["Cust B", "Cust N"]);
+      expect(names(qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Sundry Creditors"] }).rows)).toEqual(["Supp A", "Supp B"]);
+    });
+
+    it("works across companies and paging counts the expanded set", () => {
+      const qq = open();
+      const r = qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Debtors"], pageSize: 2 });
+      expect(r.total).toBe(6);
+      expect(r.rows).toHaveLength(2);
+    });
+
+    it("a group may sit under a given group in one company only; another company's tree does not leak", () => {
+      const qq = open();
+      fx.store.writeBatch({ company_guid: "g-beta", entity: "ledgers", records: [led("B Retail", "Retail Debtors")], max_alter_id: 20 });
+      const beta = qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Debtors"], pageSize: 200 });
+      expect(names(beta.rows)).not.toContain("B Retail");
+    });
+
+    it("a cycle in the group tree ends and still matches", () => {
+      const qq = open();
+      write("ledger_groups", [grp("Loop A", "Loop B"), grp("Loop B", "Loop A")]);
+      write("ledgers", [led("Looped", "Loop B")]);
+      const r = qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Loop A"] });
+      expect(names(r.rows)).toEqual(["Looped"]);
+    });
+  });
+
   it("sorts by balance in both directions", () => {
     const qq = open();
     const desc = qq.list({ kind: "ledgers", company: fx.ids.acme, sort: "balance", dir: "desc" });
@@ -116,6 +176,16 @@ describe("vouchers list", () => {
     expect(names(qq.list({ kind: "vouchers", company: "all", q: "B Cust" }).rows)).toEqual(["B-1"]);
   });
 
+  it("totals: false skips the totals (a full export does not need them) and changes nothing else", () => {
+    const qq = open();
+    const withT = qq.list({ kind: "vouchers", company: fx.ids.acme });
+    const without = qq.list({ kind: "vouchers", company: fx.ids.acme, totals: false });
+    expect(withT.totals.length).toBeGreaterThan(0);
+    expect(without.totals).toEqual([]);
+    expect({ ...without, totals: withT.totals }).toEqual(withT);
+    expect(() => qq.list({ kind: "vouchers", company: fx.ids.acme, totals: "no" as unknown as boolean })).toThrow(QueryInputError);
+  });
+
   it("totals per currency leave out cancelled and optional vouchers", () => {
     const qq = open();
     // Acme debit totals: 1180 + 590 + 100 + 777 + 555 + 400 + 1000 (S-3 and S-4 are cancelled/optional).
@@ -141,6 +211,20 @@ describe("stock items list", () => {
     expect(r.totals).toEqual([{ currency: "INR", amount: "1334.5678" }]);
   });
 
+  it("each row says whether its company's Stock Summary was read (stock_synced), so a zero can be a real zero", () => {
+    const qq = open();
+    expect(qq.list({ kind: "stock-items", company: "all" }).rows.map((r) => r["stock_synced"])).toEqual([true, true]);
+    fx.store.writeBatch({ company_guid: "g-beta", entity: "stock_items", records: [{ name: "Nut", guid: "s9", alter_id: 1, parent: "Hardware" }] as never, max_alter_id: 1 });
+    const rows = qq.list({ kind: "stock-items", company: "all", sort: "name", dir: "asc" }).rows;
+    expect(rows.map((r) => [r["name"], r["stock_synced"]])).toEqual([["Gadget", true], ["Nut", false], ["Widget", true]]);
+  });
+
+  it("the stock item detail carries the same flag", () => {
+    const qq = open();
+    const id = (fx.store.selectAll("SELECT id FROM stock_items WHERE name = 'Widget'")[0] as { id: number }).id;
+    expect(qq.detail({ kind: "stock-item", company: "all", id })!.row["stock_synced"]).toBe(true);
+  });
+
   it("search by name or HSN", () => {
     const qq = open();
     expect(names(qq.list({ kind: "stock-items", company: "all", q: "gad" }).rows)).toEqual(["Gadget"]);
@@ -151,20 +235,47 @@ describe("stock items list", () => {
 describe("purchase orders list", () => {
   it("amount, ordered, billed and pending come from the items", () => {
     const r = open().list({ kind: "purchase-orders", company: "all" });
-    expect(r.total).toBe(2);
+    expect(r.total).toBe(5);
     const po1 = r.rows.find((x) => x.voucher_number === "PO-1")!;
     expect(po1).toMatchObject({ date: "20260801", party_ledger: "Supp A", order_due_date: "20260901", amount: "1100.00", ordered_qty: "105.00", billed_qty: "45.00", pending_qty: "60.00", is_cancelled: false, item_count: 2 });
     expect(r.rows.find((x) => x.voucher_number === "PO-2")).toMatchObject({ is_cancelled: true, amount: "1.00" });
   });
 
-  it("totals leave out cancelled orders", () => {
-    expect(open().list({ kind: "purchase-orders", company: "all" }).totals).toEqual([{ currency: "INR", amount: "1100.00" }]);
+  it("totals leave out cancelled and optional orders", () => {
+    expect(open().list({ kind: "purchase-orders", company: "all" }).totals).toEqual([{ currency: "INR", amount: "1600.00" }]);
   });
 
   it("search and date filter", () => {
     const qq = open();
     expect(names(qq.list({ kind: "purchase-orders", company: "all", q: "supp b" }).rows)).toEqual(["PO-2"]);
-    expect(names(qq.list({ kind: "purchase-orders", company: "all", dateFrom: "20260802" }).rows)).toEqual(["PO-2"]);
+    expect(names(qq.list({ kind: "purchase-orders", company: "all", dateFrom: "20260802", dateTo: "20260802" }).rows)).toEqual(["PO-2"]);
+  });
+
+  describe("status filter", () => {
+    const po = (poStatus: string | undefined) => open().list({ kind: "purchase-orders", company: "all", sort: "voucher_number", dir: "asc", ...(poStatus === undefined ? {} : { poStatus }) } as ListRequest);
+    it("pending = not cancelled, not optional, not fully billed (not billed or part billed)", () => {
+      expect(names(po("pending").rows)).toEqual(["PO-1", "PO-3"]);
+    });
+    it("billed = fully billed", () => expect(names(po("billed").rows)).toEqual(["PO-4"]));
+    it("cancelled", () => expect(names(po("cancelled").rows)).toEqual(["PO-2"]));
+    it("count and totals follow the filter", () => {
+      expect(po("pending").total).toBe(2);
+      expect(po("pending").totals).toEqual([{ currency: "INR", amount: "1300.00" }]);
+      expect(po("billed").totals).toEqual([{ currency: "INR", amount: "300.00" }]);
+      expect(po("cancelled").total).toBe(1);
+      expect(po("cancelled").totals).toEqual([{ currency: "INR", amount: "0.00" }]);
+    });
+    it("combines with search and paging", () => {
+      expect(names(open().list({ kind: "purchase-orders", company: "all", poStatus: "pending", q: "supp c" }).rows)).toEqual(["PO-3"]);
+      const p2 = open().list({ kind: "purchase-orders", company: "all", poStatus: "pending", pageSize: 1, page: 1, sort: "voucher_number", dir: "asc" });
+      expect(p2.total).toBe(2);
+      expect(names(p2.rows)).toEqual(["PO-3"]);
+    });
+    it("refuses other values and other lists", () => {
+      for (const v of ["optional", "all", "PENDING", "", "pending; DROP TABLE x", 1, true])
+        expect(() => open().list({ kind: "purchase-orders", company: "all", poStatus: v } as unknown as ListRequest)).toThrow(QueryInputError);
+      expect(() => open().list({ kind: "vouchers", company: "all", poStatus: "pending" } as unknown as ListRequest)).toThrow(QueryInputError);
+    });
   });
 });
 
@@ -187,6 +298,10 @@ describe("list input is validated", () => {
     ["bad company", { company: "everything" as "all" }],
     ["zero company", { company: 0 }],
     ["bad date", { kind: "vouchers", dateFrom: "2026-01-01" }],
+    ["parents on another list", { kind: "vouchers", parents: ["x"] }],
+    ["parents not a list", { parents: "Sundry Debtors" as unknown as string[] }],
+    ["parents with a non-text entry", { parents: [1] as unknown as string[] }],
+    ["too many parents", { parents: Array.from({ length: 21 }, (_, i) => `g${i}`) }],
     ["voucher type on another list", { kind: "ledgers", voucherType: "Sales" }],
     ["dates on a ledger list", { kind: "ledgers", dateFrom: "20260101" }],
   ];
@@ -208,5 +323,43 @@ describe("list input is validated", () => {
 
   it("blank search means no search", () => {
     expect(open().list({ kind: "ledgers", company: "all", q: "   " }).total).toBe(15);
+  });
+});
+
+describe("customers and suppliers lists (by usage on vouchers)", () => {
+  it("customers are the parties on live Sales vouchers, one row per company and party", () => {
+    const r = open().list({ kind: "customers", company: "all", sort: "name", dir: "asc" });
+    expect(r.rows.map((x) => x.name)).toEqual(["B Cust", "Cust A", "Cust B", "G Cust"]);
+    expect(r.total).toBe(4);
+  });
+
+  it("counts only live sales vouchers: cancelled, optional, returns and receipts are left out", () => {
+    const a = open().list({ kind: "customers", company: fx.ids.acme, q: "Cust A" }).rows[0]!;
+    expect(a).toMatchObject({ name: "Cust A", voucher_count: 3, last_date: "20270101", billed: "2512.00", balance: "1000.50", closing_balance: "-1000.50", gstin: "27AAAAA0000A1Z5", currency: "INR" });
+    expect(typeof a["ledger_id"]).toBe("number");
+  });
+
+  it("suppliers come from Purchase vouchers", () => {
+    const r = open().list({ kind: "suppliers", company: "all" });
+    expect(r.rows.map((x) => x.name)).toEqual(["Supp A"]);
+    expect(r.rows[0]).toMatchObject({ voucher_count: 1, last_date: "20260815", billed: "400.00" });
+  });
+
+  it("a party with no ledger row still lists, with an empty balance", () => {
+    const qq = open();
+    fx.store.writeBatch({ company_guid: "g-acme", entity: "vouchers", max_alter_id: 12, records: [{ voucher_number: "S-X", voucher_type: "Sales", guid: "vx", alter_id: 12, date: "20260801", party_ledger: "Ghost Cust", narration: "", ledger_entries: [], inventory_entries: [], gst_details: [] }] as never });
+    const g = qq.list({ kind: "customers", company: fx.ids.acme, q: "Ghost" }).rows[0]!;
+    expect(g).toMatchObject({ name: "Ghost Cust", voucher_count: 1, ledger_id: null });
+  });
+
+  it("per-currency totals of billed amounts, never mixed", () => {
+    const r = open().list({ kind: "customers", company: "all" });
+    expect(r.totals.map((t) => t.currency)).toEqual(["INR", "USD"]);
+  });
+
+  it("search and paging work", () => {
+    const qq = open();
+    expect(qq.list({ kind: "customers", company: "all", q: "b cust" }).rows.map((x) => x.name)).toEqual(["B Cust"]);
+    expect(qq.list({ kind: "customers", company: "all", pageSize: 2, page: 1, sort: "name", dir: "asc" }).rows).toHaveLength(2);
   });
 });

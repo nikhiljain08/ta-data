@@ -3,6 +3,7 @@ import Database from "better-sqlite3-multiple-ciphers";
 import { keyPragma } from "../dbkey";
 import { ENTITY_SPECS, type ChildSpec, type EntityName, type EntitySpec, type FieldSpec } from "../../tally/entities";
 import { MAX_CHILDREN, type Json } from "../../tally/parse";
+import type { SyncPart } from "../../sync/runner";
 import type { Batch, BalanceRefresh } from "../../sync/runner";
 import { migrate, type Migration } from "./migrate";
 import { MIGRATIONS } from "./migrations";
@@ -130,6 +131,7 @@ export class LocalStore {
 
   /**
    * Updates only the balance columns of rows that already exist, in one transaction. Stock Tally does not list is zero.
+   * A Stock Summary reply (even an empty one) also stamps companies.stock_synced_at; a skipped stock (null) or a rollback does not.
    * Nothing else about a ledger or item changes, and no checkpoint moves.
    */
   applyBalances(companyGuid: string, data: BalanceRefresh): void {
@@ -147,6 +149,7 @@ export class LocalStore {
         upLedger.run(toScaled(v.opening), toScaled(v.closing), company.id, name, group);
       }
       const names = data.stock === null ? [] : (this.stmt("SELECT name FROM stock_items WHERE company_id = ?").all(company.id) as { name: string }[]);
+      if (data.stock !== null) this.stmt("UPDATE companies SET stock_synced_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").run(company.id);
       for (const { name } of names) {
         const s = data.stock?.get(name);
         if (s === undefined) zeroStock.run(company.id, name);
@@ -160,7 +163,7 @@ export class LocalStore {
   }
 
   /** For a window that failed before any batch reached the store (Tally down, timeout). */
-  recordFailure(companyGuid: string, entity: EntityName, message: string): void {
+  recordFailure(companyGuid: string, entity: SyncPart, message: string): void {
     const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
     if (company === undefined) return;
     this.insertRun(company.id, entity, new Date().toISOString(), 0, "error", message.slice(0, MAX_ERROR_CHARS));
@@ -191,6 +194,32 @@ export class LocalStore {
     copyFileSync(this.db.name, dest);
   }
 
+  /**
+   * A window was read to its end. With nothing new in Tally no batch is written, so this is the only sign that the read worked:
+   * without it an old failure would stay on the website, and the last-synced time would stand still, until a record changes.
+   */
+  recordChecked(companyGuid: string, entity: SyncPart): void {
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
+    if (company === undefined) return;
+    if (entity === "balances") this.stmt("INSERT OR IGNORE INTO sync_checkpoints (company_id, entity, last_alter_id) VALUES (?, ?, 0)").run(company.id, entity);
+    this.stmt("UPDATE sync_checkpoints SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE company_id = ? AND entity = ?").run(company.id, entity);
+    const last = this.stmt("SELECT status FROM sync_runs WHERE company_id = ? AND entity = ? ORDER BY id DESC LIMIT 1").get(company.id, entity) as { status: string } | undefined;
+    if (last?.status === "error") this.insertRun(company.id, entity, new Date().toISOString(), 0, "ok", null);
+  }
+
+  /** Records that were sent but could not be read, by natural key ("" when even that is missing). */
+  recordSkipped(companyGuid: string, entity: EntityName, keys: readonly string[]): void {
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
+    if (company === undefined) return;
+    const ins = this.stmt("INSERT OR IGNORE INTO skipped_records (company_id, entity, record_key) VALUES (?, ?, ?)");
+    for (const k of keys) ins.run(company.id, entity, k);
+  }
+
+  /** Has Tally's Stock Summary ever been read for this company? */
+  stockSynced(companyGuid: string): boolean {
+    return this.stmt("SELECT 1 FROM companies WHERE guid = ? AND stock_synced_at IS NOT NULL").get(companyGuid) !== undefined;
+  }
+
   /** Read-only helper for tests and the query layer: anything that is not a plain read is refused. */
   selectAll(sql: string, ...params: Sql[]): unknown[] {
     const s = this.db.prepare(sql);
@@ -211,9 +240,12 @@ export class LocalStore {
     if (b.entity === "companies") n = this.updateCompany(b, companyId);
     else {
       const spec = ENTITY_SPECS[b.entity];
+      const bad = new Set((this.stmt("SELECT record_key AS k FROM skipped_records WHERE company_id = ? AND entity = ?").all(companyId, b.entity) as { k: string }[]).map((x) => x.k));
       b.records.forEach((r, i) => {
         try {
           this.upsertRecord(spec, companyId, r);
+          const key = spec.key.map((k) => r[k]).join("/");
+          if (bad.has(key)) this.stmt("DELETE FROM skipped_records WHERE company_id = ? AND entity = ? AND record_key = ?").run(companyId, b.entity, key);
         } catch (e) {
           throw new Error(`record ${i + 1}: ${e instanceof Error ? e.message : "invalid"}`);
         }

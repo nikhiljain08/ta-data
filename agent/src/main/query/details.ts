@@ -109,7 +109,7 @@ function stockItem(sql: Sql, req: DetailRequest): Detail | null {
             x.gst_type_of_supply AS gst_type_of_supply, x.hsn_code AS hsn_code, x.description AS description,
             CAST(x.opening_balance AS TEXT) AS opening_balance, CAST(x.opening_rate AS TEXT) AS opening_rate, CAST(x.opening_value AS TEXT) AS opening_value,
             CAST(x.closing_balance AS TEXT) AS closing_balance, CAST(x.closing_rate AS TEXT) AS closing_rate, CAST(x.closing_value AS TEXT) AS closing_value,
-            x.guid AS guid, x.alter_id AS alter_id, x.synced_at AS synced_at
+            x.guid AS guid, x.alter_id AS alter_id, x.synced_at AS synced_at, (c.stock_synced_at IS NOT NULL) AS stock_synced
        FROM ${FROM("stock_items")} WHERE ${WHERE}`,
     scope(req),
   );
@@ -120,7 +120,7 @@ function stockItem(sql: Sql, req: DetailRequest): Detail | null {
   const count = sql.get<{ n: number }>("SELECT count(DISTINCT voucher_id) AS n FROM voucher_inventory_entries WHERE company_id = @co AND stock_item_name = @name", key);
   return {
     kind: "stock-item",
-    row: fix(head, ["opening_balance", "opening_rate", "opening_value", "closing_balance", "closing_rate", "closing_value"]),
+    row: fix(head, ["opening_balance", "opening_rate", "opening_value", "closing_balance", "closing_rate", "closing_value"], ["stock_synced"]),
     lists: { recentVouchers: fixAll(recent, ["quantity", "rate", "amount"], ["is_cancelled", "is_optional", "is_deemed_positive"]) },
     voucherCount: count?.n ?? 0,
   };

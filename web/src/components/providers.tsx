@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,6 +23,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 30 * 1000,
+            retry: 1,
             refetchOnWindowFocus: false,
           },
         },
@@ -36,12 +38,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
         enableSystem
         disableTransitionOnChange={false}
       >
+        <MotionConfig reducedMotion="user">
         <TooltipProvider>
           <CompanyProvider>
             <NumeralsClassSync />
             {children}
           </CompanyProvider>
         </TooltipProvider>
+        </MotionConfig>
       </ThemeProvider>
     </QueryClientProvider>
   );

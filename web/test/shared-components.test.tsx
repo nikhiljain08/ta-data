@@ -13,6 +13,11 @@ describe("Freshness", () => {
   it("fresh", () => expect(html(<Freshness lastSyncAt={ago(0.1)} now={now} />)).toContain("Updated 6 min ago"));
   it("stale", () => expect(html(<Freshness lastSyncAt={ago(7)} now={now} />)).toContain("may be out of date"));
   it("never", () => expect(html(<Freshness lastSyncAt={null} now={now} />)).toContain("Never synced"));
+  it("not known yet is not \"never\"", () => {
+    const s = html(<Freshness lastSyncAt={undefined} now={now} />);
+    expect(s).toContain("Checking");
+    expect(s).not.toContain("Never");
+  });
   it("syncing", () => expect(html(<Freshness lastSyncAt={ago(1)} syncing now={now} />)).toContain("Syncing"));
 });
 

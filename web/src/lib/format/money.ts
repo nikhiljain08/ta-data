@@ -55,19 +55,26 @@ export function formatDrCr(value: MoneyInput): string {
   return `${abs} ${p.neg ? "Dr" : "Cr"}`;
 }
 
-export function formatCompact(value: MoneyInput): string {
+/** Short money for chart axes; other currencies use K / M, not lakh and crore. For plotting labels only, never for a stated figure. */
+export function formatAxis(value: number, currency = "INR"): string {
+  if (currency !== "INR") return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  return formatCompact(String(Math.round(value))).replace("₹", "").replace(" crore", " Cr").replace(" lakh", " L").replace(/\.00$/, "");
+}
+
+export function formatCompact(value: MoneyInput, currency = "INR"): string {
+  if (currency !== "INR" && currency !== "") return parse(value) ? `${currency} ${formatDecimal(value)}` : DASH;
   const p = parse(value);
   if (!p) return DASH;
   const int = BigInt(p.int);
   const sign = p.neg && !isZero({ int: p.int, frac: p.frac }) ? "-" : "";
   const unit = (div: bigint, places: number, label: string) => {
-    const scaled = (int * 10n ** BigInt(places)) / div;
+    const scaled = (int * 10n ** BigInt(places) + div / 2n) / div;
     const s = scaled.toString().padStart(places + 1, "0");
     const whole = group(s.slice(0, -places));
     const frac = s.slice(-places).replace(/0+$/, "");
     return `${sign}₹${whole}${frac ? "." + frac : ""} ${label}`;
   };
-  if (int >= 10_000_000n) return unit(10_000_000n, 2, "Cr");
-  if (int >= 100_000n) return unit(100_000n, 1, "L");
+  if (int >= 10_000_000n) return unit(10_000_000n, 2, "crore");
+  if (int >= 100_000n) return unit(100_000n, 1, "lakh");
   return formatMoney(value);
 }

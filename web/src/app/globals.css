@@ -61,7 +61,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.13 0.01 264);
 
-  --primary: oklch(0.547 0.208 264.4);
+  --primary: oklch(0.51 0.208 264.4);
   --primary-foreground: oklch(0.99 0 0);
 
   --secondary: oklch(0.96 0 0);
@@ -96,11 +96,11 @@
   --sidebar-ring: oklch(0.547 0.208 264.4);
 
   /* Status */
-  --success: oklch(0.527 0.154 142);
+  --success: oklch(0.49 0.145 142);
   --success-bg: oklch(0.96 0.04 142);
-  --warning: oklch(0.68 0.162 54);
+  --warning: oklch(0.52 0.13 54);
   --warning-bg: oklch(0.97 0.04 54);
-  --danger: oklch(0.577 0.245 27.325);
+  --danger: oklch(0.53 0.22 27.325);
   --danger-bg: oklch(0.97 0.04 27.325);
 }
 
@@ -114,14 +114,14 @@
   --popover: oklch(0.14 0.01 264);
   --popover-foreground: oklch(0.97 0 0);
 
-  --primary: oklch(0.65 0.2 264.4);
+  --primary: oklch(0.7 0.17 264.4);
   --primary-foreground: oklch(0.1 0 0);
 
   --secondary: oklch(0.18 0.01 264);
   --secondary-foreground: oklch(0.97 0 0);
 
   --muted: oklch(0.18 0.01 264);
-  --muted-foreground: oklch(0.56 0.01 264);
+  --muted-foreground: oklch(0.68 0.01 264);
 
   --accent: oklch(0.2 0.015 264);
   --accent-foreground: oklch(0.97 0 0);
@@ -152,11 +152,11 @@
   --iris-light: oklch(0.22 0.06 264.4);
   --iris-foreground: oklch(0.85 0.1 264.4);
 
-  --success: oklch(0.6 0.154 142);
+  --success: oklch(0.72 0.154 142);
   --success-bg: oklch(0.2 0.04 142);
   --warning: oklch(0.72 0.162 54);
   --warning-bg: oklch(0.22 0.04 54);
-  --danger: oklch(0.65 0.22 27.325);
+  --danger: oklch(0.7 0.19 27.325);
   --danger-bg: oklch(0.22 0.04 27.325);
 }
 
@@ -173,6 +173,10 @@
   }
   html {
     @apply font-sans;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   h1, h2, h3, h4, h5, h6 {
     letter-spacing: -0.02em;
@@ -262,5 +266,47 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print: the shell steps aside, the page flows over as many sheets as it needs, and it always prints in the light colours. */
+@media print {
+  html,
+  html.dark {
+    --background: white;
+    --foreground: oklch(0.13 0.01 264);
+    --card: white;
+    --card-foreground: oklch(0.13 0.01 264);
+    --muted: oklch(0.96 0 0);
+    --muted-foreground: oklch(0.4 0.01 264);
+    --border: oklch(0.8 0.005 264);
+    --primary: oklch(0.35 0.15 264.4);
+    --warning: oklch(0.45 0.12 54);
+    color-scheme: light;
+  }
+  html, body { height: auto !important; overflow: visible !important; }
+  body,
+  .print-flow {
+    background: white !important;
+  }
+  .print-flow {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
   }
 }

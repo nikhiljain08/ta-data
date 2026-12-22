@@ -10,6 +10,7 @@ export const PAGE_SIZE_DEFAULT = 50;
 export const PAGE_SIZE_MAX = 200;
 export const PAGE_MAX = 100_000;
 export const SEARCH_MAX = 100;
+export const PARENTS_MAX = 20;
 
 export interface CompanyInfo {
   id: number;
@@ -20,6 +21,8 @@ export interface CompanyInfo {
   /** Last finished sync that carried data (not just the company header); null = never synced. */
   lastSyncAt: string | null;
   hasData: boolean;
+  /** When Tally's Stock Summary was last read for this company; null = never, so a zero stock is "not filled yet", not "none". */
+  stockSyncedAt: string | null;
 }
 
 export interface KpiValues {
@@ -42,6 +45,7 @@ export interface CompanyKpis extends KpiValues {
   /** false: the company never synced, so the zeros are not data. */
   hasData: boolean;
   lastSyncAt: string | null;
+  stockSyncedAt: string | null;
 }
 
 /** One currency's roll-up. Companies in another currency are never added in. */
@@ -50,6 +54,8 @@ export interface CurrencyGroup {
   companyIds: number[];
   /** Companies that contributed to `totals`. */
   syncedCompanyIds: number[];
+  /** true only when every company in the group has had its Stock Summary read. */
+  stockSynced: boolean;
   /** null when no company in this currency has synced. */
   totals: KpiValues | null;
 }
@@ -61,7 +67,9 @@ export interface KpiResult {
   groups: CurrencyGroup[];
 }
 
-export type ListKind = "ledgers" | "vouchers" | "stock-items" | "purchase-orders";
+export type ListKind = "ledgers" | "vouchers" | "stock-items" | "purchase-orders" | "customers" | "suppliers";
+export const PO_STATUS_FILTERS = ["pending", "billed", "cancelled"] as const;
+export type PoStatusFilter = (typeof PO_STATUS_FILTERS)[number];
 export type SortDir = "asc" | "desc";
 
 export interface ListRequest {
@@ -75,6 +83,12 @@ export interface ListRequest {
   dir?: SortDir;
   /** vouchers only */
   voucherType?: string;
+  /** ledgers only: keep ledgers whose group (parent) is one of these or sits anywhere below one in the company's group tree, at most PARENTS_MAX of them */
+  parents?: string[];
+  /** false skips the totals query (a full export pages through thousands of rows and needs no totals). Default true. */
+  totals?: boolean;
+  /** purchase orders only: pending (not cancelled, not optional, not fully billed), billed (fully billed) or cancelled */
+  poStatus?: PoStatusFilter;
   /** vouchers and purchase orders: inclusive YYYYMMDD bounds */
   dateFrom?: string;
   dateTo?: string;
@@ -134,6 +148,8 @@ export interface CompanySyncHealth {
   lastSyncAt: string | null;
   lastError: { at: string; entity: string; message: string } | null;
   entities: EntitySync[];
+  /** Records Tally sent that could not be read: they are missing from the figures. */
+  skipped: { entity: string; count: number }[];
   /** Row counts of what is stored. */
   counts: Record<string, number>;
 }
@@ -167,6 +183,188 @@ export interface MonthlyRow {
   purchases: string;
 }
 
+export type ReportKind = "trial-balance" | "day-book" | "sales-register" | "purchase-register" | "outstanding" | "profit-loss" | "balance-sheet" | "analytics";
+export type OutstandingSide = "receivable" | "payable";
+
+export interface ReportRequest {
+  kind: ReportKind;
+  company: Scope;
+  /** 0-based; registers, day book and outstanding only. */
+  page?: number;
+  pageSize?: number;
+  /** Day book and registers only: inclusive YYYYMMDD bounds. */
+  dateFrom?: string;
+  dateTo?: string;
+  /** Outstanding only; default receivable. */
+  side?: OutstandingSide;
+}
+
+export interface TrialBalanceRow {
+  companyId: number;
+  companyName: string;
+  currency: string;
+  /** The ledgers' own group. */
+  group: string;
+  /** Group chain from the top, as far as the synced group tree knows it; ends with `group`. */
+  path: string[];
+  ledgerCount: number;
+  /** The group's net closing balance, on the debit side or the credit side (never both). */
+  debit: string;
+  credit: string;
+}
+
+export interface TrialBalanceTotal {
+  currency: string;
+  debit: string;
+  credit: string;
+  /** debit - credit; "0.00" when the books balance. */
+  difference: string;
+  balanced: boolean;
+}
+
+export interface TrialBalanceResult {
+  kind: "trial-balance";
+  rows: TrialBalanceRow[];
+  totals: TrialBalanceTotal[];
+}
+
+export interface RegisterTotal {
+  currency: string;
+  /** Vouchers matching, over ALL pages. */
+  count: number;
+  amount: string;
+  /** Sales and purchase registers only: the vouchers' full amounts (tax and party side). */
+  voucherTotal?: string;
+}
+
+export interface VoucherTypeTotal {
+  currency: string;
+  voucherType: string;
+  count: number;
+  amount: string;
+}
+
+export interface RegisterResult {
+  kind: "day-book" | "sales-register" | "purchase-register";
+  rows: Row[];
+  /** Vouchers matching, across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
+  period: { from: string | null; to: string | null };
+  totals: RegisterTotal[];
+  /** Day book only; empty for the registers. */
+  byType: VoucherTypeTotal[];
+  /** Vouchers in the period that are left out of rows and totals. */
+  excluded: { cancelled: number; optional: number };
+}
+
+export interface OutstandingTotal {
+  currency: string;
+  count: number;
+  /** Balances on the ledger's normal side, summed. Same rule as the overview's receivable and payable. */
+  outstanding: string;
+  /** Balances on the opposite side (advances), as a positive number. Listed apart, never netted into `outstanding`. */
+  advances: string;
+  net: string;
+}
+
+export interface OutstandingResult {
+  kind: "outstanding";
+  side: OutstandingSide;
+  rows: Row[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totals: OutstandingTotal[];
+}
+
+export type ProfitLossSectionKey = "sales" | "direct-income" | "purchases" | "direct-expense" | "indirect-income" | "indirect-expense";
+
+export interface StatementRow {
+  /** The ledgers' own group. */
+  group: string;
+  /** Group chain from the section's top group down to `group`. */
+  path: string[];
+  /** On the section's natural side (income and liability: credit positive; expense and asset: debit positive). Negative = opposite side. */
+  amount: string;
+}
+
+export interface StatementSection<K extends string = string> {
+  key: K;
+  label: string;
+  total: string;
+  rows: StatementRow[];
+}
+
+export interface ProfitLossStatement {
+  companyIds: number[];
+  currency: string;
+  sections: StatementSection<ProfitLossSectionKey>[];
+  /** sales + direct income - purchases - direct expense; negative = loss. */
+  grossProfit: string;
+  /** gross + indirect income - indirect expense; negative = loss (then `netIsLoss`). */
+  netProfit: string;
+  netIsLoss: boolean;
+}
+
+export interface ProfitLossResult {
+  kind: "profit-loss";
+  period: { from: string | null; to: string | null };
+  statements: ProfitLossStatement[];
+  /** Vouchers in the period that are left out of every figure. */
+  cancelledCount: number;
+  optionalCount: number;
+}
+
+export interface BalanceSheetStatement {
+  companyIds: number[];
+  currency: string;
+  assets: StatementSection[];
+  liabilities: StatementSection[];
+  totalAssets: string;
+  totalLiabilities: string;
+  /** assets - liabilities; "0.00" when they agree. */
+  difference: string;
+  balanced: boolean;
+}
+
+export interface BalanceSheetResult {
+  kind: "balance-sheet";
+  statements: BalanceSheetStatement[];
+}
+
+export interface AnalyticsMonth {
+  /** YYYYMM */
+  month: string;
+  sales: string;
+  purchases: string;
+  /** sales - purchases */
+  margin: string;
+}
+
+export interface AnalyticsRatios {
+  /** Percent with one decimal ("32.5"); null when the denominator is zero. */
+  grossMarginPct: string | null;
+  netMarginPct: string | null;
+  receivableOfSalesPct: string | null;
+  payableOfPurchasesPct: string | null;
+}
+
+export interface AnalyticsGroup {
+  currency: string;
+  months: AnalyticsMonth[];
+  ratios: AnalyticsRatios;
+}
+
+export interface AnalyticsResult {
+  kind: "analytics";
+  fy: { label: string; start: string; end: string };
+  groups: AnalyticsGroup[];
+}
+
+export type ReportResult = TrialBalanceResult | RegisterResult | OutstandingResult | ProfitLossResult | BalanceSheetResult | AnalyticsResult;
+
 /** Everything the window may ask. Each method validates its input again (the IPC layer is not trusted to have). */
 export interface QueryApi {
   companies(): CompanyInfo[];
@@ -176,4 +374,5 @@ export interface QueryApi {
   syncHealth(req?: { staleAfterMs?: number }): SyncHealth;
   groupSums(req: { company: Scope }): GroupSum[];
   monthly(req: { company: Scope }): MonthlyRow[];
+  report(req: ReportRequest): ReportResult;
 }
