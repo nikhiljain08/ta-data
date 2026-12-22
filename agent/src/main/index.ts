@@ -22,6 +22,9 @@ import { createTray } from "./tray";
 import { startNextApp } from "./web/next-app";
 import { WebRunner } from "./web/web-runner";
 import { PinStore } from "./web/pin";
+import { createImportApi } from "../import/api";
+import { importClient } from "../import/client";
+import { openRunLog } from "../import/runlog";
 import { startWebServer, type WebServer } from "./web/server";
 import { ComponentChecker, defaultFetch } from "./components/check";
 import { usablePlan } from "./components/compat";
@@ -87,6 +90,14 @@ async function start(): Promise<void> {
       save: (g) => writeFileSync(selectionPath, JSON.stringify(g)),
     },
   });
+  // Excel import shares the governor, so sync and import never talk to Tally at the same time.
+  const importTally = importClient(9000);
+  const importer = createImportApi({
+    tally: { post: (xml) => governor.run(() => importTally.post(xml), "steady") },
+    log: openRunLog(join(dir, "import-run.jsonl")),
+    blocked: () => (controller.state === "paused" ? "Sync is paused. Press Resume, then import." : null),
+  });
+
 
   const updateMode = getUpdateMode();
   const updater = startUpdater({
@@ -100,7 +111,7 @@ async function start(): Promise<void> {
       return { stop: () => clearInterval(t) };
     },
     log: (l) => console.log(l),
-    canRestart: () => controller.canRestart(),
+    canRestart: () => controller.canRestart() && !importer.busy(),
   });
 
   let configText: string | null = null;
@@ -130,7 +141,7 @@ async function start(): Promise<void> {
   };
   const layers = new Layers({
     store, web: runner, agentVersion: AGENT_VERSION, shippedWeb: shippedWeb(), dataDir: dir,
-    canRestart: () => controller.canRestart(),
+    canRestart: () => controller.canRestart() && !importer.busy(),
     restart: async () => {
       await closeAll();
       app.relaunch();
@@ -210,7 +221,7 @@ async function start(): Promise<void> {
   // Setup, sync control and the dashboard are one local website (D61, D62). If it cannot start, syncing carries on.
   try {
     const secret = await loadOrCreateDbKey({ storage: safeStorage, path: join(dir, "web.token") });
-    web = await startWebServer({ queries: reader, agent, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => runner.port(), secret: proxySecret } });
+    web = await startWebServer({ queries: reader, agent, importer, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => runner.port(), secret: proxySecret } });
     // The tray and syncing do not wait for the pages. The update check does: it reports which website is running.
     void layers.start().then(async () => {
       if (setup.active) {

@@ -34,7 +34,7 @@ export function Welcome() {
     return (
       <Shell step={0}>
         <h1 className="text-xl font-semibold text-foreground">Welcome to TallySync</h1>
-        <p className="text-sm text-muted-foreground">TallySync reads your accounts from TallyPrime on this computer and keeps them up to date here. It only reads: it never changes anything in Tally. Setup takes about a minute.</p>
+        <p className="text-sm text-muted-foreground">TallySync reads your accounts from TallyPrime on this computer and keeps them up to date here. Syncing only reads. Tally changes only when you import from Excel and confirm. Setup takes about a minute.</p>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground">
           <li>Set a PIN that protects this website</li>
           <li>Connect to Tally</li>

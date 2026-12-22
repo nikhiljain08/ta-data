@@ -3,7 +3,7 @@
 //   keygen  --out <file.pem>                       make a signing key (keep it offline); prints the public key to put in the agent config
 //   publish --dir <built layer folder> [--component web --version 1.2.0 when it has no layer.json] [--channel stable] [--platform win-x64]
 //           [--requires agent_api=>=3]... [--provides agent_api=3]... [--notes "text"] [--dry-run]
-//   publish --installer <TallySyncAgentSetup.exe> --version 0.1.2          the runtime layer; the file itself is on GitHub (D81)
+//   publish --installer <TallySyncAgentSetup.exe> --version 0.1.2          the runtime layer; the file itself is on GitHub (D84)
 //   yank    --component web --version 1.2.0 [--channel stable] [--platform win-x64] [--undo]
 // Environment: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RELEASE_SIGNING_KEY (path to the pem), RELEASE_KEY_ID, RELEASES_BUCKET (default releases)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";

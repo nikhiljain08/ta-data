@@ -82,7 +82,7 @@ sh(`npx electron-builder --win --publish never -c.extraMetadata.version=${versio
 
 const hasKeys = (await shippedConfig()).keys.length > 0;
 let files;
-// The small installer goes into every release, so that its link always works. It needs the public signing key (D81).
+// The small installer goes into every release, so that its link always works. It needs the public signing key (D84).
 if (hasKeys) sh(`node scripts/build-installer.mjs --out "${join(dir, SMALL_INSTALLER_NAME)}"`);
 else console.warn("\nWARNING: no public signing key in SHIPPED_KEYS, so the small installer was not built.");
 try { files = selectReleaseFiles(filesIn(join(AGENT, dir)), hasKeys); } catch (e) { die(e.message); }

@@ -22,6 +22,7 @@ import {
   Activity,
   ShoppingCart,
   X,
+  Upload,
 } from "lucide-react";
 import { PAGE_LABEL, isActiveNav } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -92,6 +93,7 @@ const navSections = [
       { href: "/ledgers", label: PAGE_LABEL["/ledgers"], icon: BookOpen },
       { href: "/vouchers", label: PAGE_LABEL["/vouchers"], icon: Receipt },
       { href: "/reports", label: PAGE_LABEL["/reports"], icon: FileText },
+      { href: "/import", label: PAGE_LABEL["/import"], icon: Upload },
     ],
   },
   {

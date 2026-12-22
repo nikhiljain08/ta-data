@@ -2,15 +2,18 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AgentApi } from "../agent-api";
 import { reply } from "../agent-api";
+import { MAX_UPLOAD, type ImportApi } from "../../import/api";
 import type { DetailRequest, ListRequest, QueryApi, ReportRequest, Scope } from "../query/types";
 
 /**
  * The agent's website, served to this computer only (D61, D62): setup, sync control, status, backup and the dashboard.
  * Bound to 127.0.0.1; every request needs the session cookie. Data routes only read. The few control routes steer
- * the agent itself; none of them can reach Tally, and nothing in the agent ever writes to Tally (Rule 0).
+ * the agent itself. Only `/api/import/*` can write to Tally, after a preview and a typed confirmation (Rule 0, D81, D83).
  */
 export interface WebServerOptions {
   queries: QueryApi;
+  /** Excel import. Signed-in browser on this computer only: the bearer token cannot reach it. */
+  importer?: ImportApi;
   /** Setup and sync controls. */
   agent: AgentApi;
   /** Secret behind the session cookie. Stable across restarts so the browser stays signed in. */
@@ -89,19 +92,34 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
   };
   const session = (): Record<string, string> => ({ "Set-Cookie": `${COOKIE}=${o.secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` });
 
-  const readBody = (req: IncomingMessage): Promise<string | null> =>
+  const readBytes = (req: IncomingMessage, max: number): Promise<Buffer | null> =>
     new Promise((resolve) => {
       let size = 0;
       const chunks: Buffer[] = [];
       req.on("data", (c: Buffer) => {
         size += c.length;
         // Keep reading (and dropping) so the 413 reaches the client; the request timeout bounds this.
-        if (size > BODY_MAX) resolve(null);
+        if (size > max) resolve(null);
         else chunks.push(c);
       });
-      req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+      req.on("end", () => resolve(Buffer.concat(chunks)));
       req.on("error", () => resolve(null));
     });
+
+  const readBody = async (req: IncomingMessage): Promise<string | null> => (await readBytes(req, BODY_MAX))?.toString("utf8") ?? null;
+
+  const importApi = async (action: string, url: URL, req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    if (o.importer === undefined) return text(res, 404, "Not found");
+    let out;
+    if (req.method === "GET") out = await o.importer.get(action);
+    else if (req.method !== "POST") return text(res, 405, "Method not allowed");
+    else {
+      if (req.headers.origin !== `http://${req.headers.host}`) return text(res, 403, "Forbidden");
+      out = await o.importer.post(action, url.searchParams, await readBytes(req, MAX_UPLOAD));
+    }
+    if ("file" in out) return send(res, 200, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out.file.data, { "Content-Disposition": `attachment; filename="${out.file.name}"` });
+    send(res, out.status, "application/json; charset=utf-8", JSON.stringify(out.json));
+  };
 
   const bearerOk = (req: IncomingMessage): boolean => {
     const a = req.headers.authorization;
@@ -227,6 +245,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
     }
     if (url.pathname.startsWith("/api/") && !cookieOk(req) && bearerOk(req)) return api(url.pathname.slice(5), req, res, true);
     if (!cookieOk(req)) return signedOut(res);
+    if (url.pathname.startsWith("/api/import/")) return importApi(url.pathname.slice(12), url, req, res);
     if (url.pathname.startsWith("/api/")) return api(url.pathname.slice(5), req, res);
     if (o.app !== undefined && (url.pathname === "/w" || url.pathname.startsWith("/w/"))) {
       if (req.method !== "GET" && req.method !== "HEAD") return text(res, 405, "Method not allowed");

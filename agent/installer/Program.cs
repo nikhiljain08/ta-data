@@ -85,7 +85,7 @@ namespace TallySync.Setup
             AutoScaleMode = AutoScaleMode.Dpi;
             Font = new Font("Segoe UI", 9.75f);
             Text = "TallySync Setup";
-            ClientSize = new Size(460, 216);
+            ClientSize = new Size(460, 224);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -96,10 +96,10 @@ namespace TallySync.Setup
             title.Font = new Font("Segoe UI Semibold", 14f);
             step.SetBounds(24, 64, 412, 44);
             bar.SetBounds(24, 112, 412, 10);
-            note.SetBounds(24, 134, 412, 24);
+            note.SetBounds(24, 132, 412, 38);
             note.ForeColor = Color.FromArgb(90, 98, 110);
-            note.Text = "TallySync only reads from Tally. It never changes your data.";
-            button.SetBounds(336, 170, 100, 30);
+            note.Text = "Syncing only reads from Tally. Tally changes only when you import from Excel and confirm.";
+            button.SetBounds(336, 178, 100, 30);
             button.FlatStyle = FlatStyle.System;
             button.Click += delegate { if (failed) Begin(); else Close(); };
             Controls.AddRange(new Control[] { title, step, bar, note, button });

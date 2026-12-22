@@ -160,7 +160,7 @@ function Inner({ slug }: { slug: ReportKind }) {
 
       <p className="max-w-3xl text-xs text-muted-foreground print:hidden">{info.definition}</p>
       <p className="hidden text-xs text-muted-foreground print:block">
-        {scopeLabel} · {info.hasPeriod ? period.label : "current balances"} · data as of the last sync · read-only copy of Tally
+        {scopeLabel} · {info.hasPeriod ? period.label : "current balances"} · data as of the last sync · copy of Tally books
       </p>
 
       {period.error ? (
