@@ -14,6 +14,7 @@ import {
   Users,
   Truck,
   Package,
+  ShoppingCart,
   BarChart3,
   FileText,
   Sparkles,
@@ -38,6 +39,9 @@ const routeConfig: Record<string, { label: string; icon: React.ElementType }> = 
   "/customers": { label: "Customers", icon: Users },
   "/suppliers": { label: "Suppliers", icon: Truck },
   "/stock": { label: "Stock", icon: Package },
+  "/stock-item": { label: "Stock item", icon: Package },
+  "/purchase-orders": { label: "Purchase orders", icon: ShoppingCart },
+  "/purchase-order": { label: "Purchase order", icon: ShoppingCart },
   "/reports": { label: "Reports", icon: FileText },
   "/companies": { label: "Companies", icon: Building2 },
 };
