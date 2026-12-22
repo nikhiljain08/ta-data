@@ -18,6 +18,8 @@ interface ListSpec {
   /** Per-row money expression summed per currency over the matching rows; null = the list has no meaningful total. */
   total: { expr: string; live: string } | null;
   dateCol?: string;
+  /** The rows are grouped from vouchers, so picking the page's ids first would do the grouping twice. */
+  grouped?: boolean;
 }
 
 const COMMON = "x.id AS id, x.company_id AS company_id, c.name AS company_name, c.currency AS currency";
@@ -64,6 +66,7 @@ function partySpec(family: "Sales" | "Purchase"): ListSpec {
     defaultSort: "name",
     defaultDir: "asc",
     total: { expr: "x.billed", live: "1 = 1" },
+    grouped: true,
   };
 }
 
@@ -200,7 +203,9 @@ export function list(sql: Sql, p: ParsedList): ListResult {
   // The page's ids are picked first (an index walk where one fits), then the columns, some of them sub-selects, are read for those rows only.
   // Selecting everything in one pass computes them for every row an OFFSET skips: seconds on the last page of 100,000 rows.
   const raw = sql.all<Record<string, unknown>>(
-    `SELECT ${COMMON}, ${spec.columns} FROM ${spec.from}
+    spec.grouped === true
+      ? `SELECT ${COMMON}, ${spec.columns} FROM ${spec.from} ${w} ORDER BY ${order} LIMIT @limit OFFSET @offset`
+      : `SELECT ${COMMON}, ${spec.columns} FROM ${spec.from}
       WHERE x.id IN (SELECT x.id FROM ${spec.from} ${w} ORDER BY ${order} LIMIT @limit OFFSET @offset) ORDER BY ${order}`,
     { ...params, limit: p.pageSize, offset: p.page * p.pageSize },
   );

@@ -106,7 +106,22 @@ for (const [name, extra] of cases) {
   worst = Math.max(worst, m);
   console.log(`${name} | ${r.rows.length} | ${r.total.toLocaleString("en-US")} | ${m.toFixed(0)}${m >= 300 ? "  <-- SLOW" : ""}`);
 }
-console.log(`worst median ${worst.toFixed(0)} ms (limit 300)`);
+const others: [string, () => unknown][] = [
+  ["dashboard figures", () => q.kpis({ company: co })],
+  ["monthly figures", () => q.monthly({ company: co })],
+  ["sales register, financial year", () => q.report({ kind: "sales-register", company: co, dateFrom: "20250401", dateTo: "20260331" })],
+  ["customers", () => q.list({ kind: "customers", company: co })],
+];
+for (const [name, run] of others) {
+  const ms: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    const t = performance.now();
+    run();
+    ms.push(performance.now() - t);
+  }
+  console.log(`${name} | ${median(ms).toFixed(0)} ms`);
+}
+console.log(`worst voucher list median ${worst.toFixed(0)} ms (limit 300)`);
 q.close();
 if (process.env["KEEP"] === "1") console.log(`kept ${path}`);
 else rmSync(dir, { recursive: true, force: true });
