@@ -84,7 +84,7 @@ export const KINDS: Record<ListKindName, KindSpec> = {
     sortable: ["name", "parent", "closing_balance", "closing_rate", "closing_value"],
     defaultSort: "name",
     defaultDir: "asc",
-    fields: ["id", "company_name", "currency", "name", "parent", "category", "base_units", "hsn_code", "closing_balance", "closing_rate", "closing_value"],
+    fields: ["id", "company_name", "currency", "name", "parent", "category", "base_units", "hsn_code", "closing_balance", "closing_rate", "closing_value", "stock_synced"],
     csvHeaders: ["Name", "Group", "Category", "Unit", "HSN", "Closing quantity", "Closing rate", "Closing value", "Currency", "Company"],
     csv: (r) => [str(r["name"]), str(r["parent"]), str(r["category"]), str(r["base_units"]), str(r["hsn_code"]), str(r["closing_balance"]), str(r["closing_rate"]), str(r["closing_value"]), str(r["currency"]), str(r["company_name"])],
   },

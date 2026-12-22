@@ -14,6 +14,8 @@ export interface StockRow {
   balance: string;
   rate: string;
   value: string;
+  /** The agent has read Tally's Stock Summary for this item's company, so an all-zero item really has no stock. */
+  synced: boolean;
 }
 
 const dec = (v: unknown): string => (v === null || v === undefined || v === "" ? "0" : String(v));
@@ -31,12 +33,21 @@ export function adaptStockRow(r: AgentRow): StockRow {
     balance: dec(r.closing_balance),
     rate: dec(r.closing_rate),
     value: dec(r.closing_value),
+    synced: r.stock_synced === true,
   };
 }
 
 /** D64: Tally cannot be asked for stock balances yet, so an all-zero item means "not filled", not "none in stock". */
 export function stockHasData(r: { balance: string; rate: string; value: string }): boolean {
   return !(isZeroDecimal(r.balance) && isZeroDecimal(r.rate) && isZeroDecimal(r.value));
+}
+
+export type StockCellState = "values" | "nil" | "na";
+
+/** An all-zero item is a real "Nil" only after the Stock Summary was read; before that it is "not filled yet" (D64). */
+export function stockCellState(r: { balance: string; rate: string; value: string }, synced: boolean): StockCellState {
+  if (stockHasData(r)) return "values";
+  return synced ? "nil" : "na";
 }
 
 export function filterStock(rows: StockRow[], q: string): StockRow[] {
@@ -128,7 +139,7 @@ export function adaptStockDetail(d: { row: AgentRow; lists: Record<string, Agent
     closingBalance: closing.balance,
     closingRate: closing.rate,
     closingValue: closing.value,
-    hasData: stockHasData(closing) || stockHasData(opening),
+    hasData: stockHasData(closing) || stockHasData(opening) || r.stock_synced === true,
     voucherCount: d.voucherCount ?? 0,
     guid: str(r.guid),
     alterId: num(r.alter_id),

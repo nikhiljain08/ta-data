@@ -189,6 +189,23 @@ describe("ledger balances come from Tally's Group Summary reports", () => {
   });
 });
 
+describe("stock summary signal for the real-zero flag", () => {
+  const stockRow = "<DSPACCNAME><DSPDISPNAME>Pipe</DSPDISPNAME></DSPACCNAME><DSPSTKINFO><DSPSTKCL><DSPCLQTY>4.00 PCS</DSPCLQTY><DSPCLRATE></DSPCLRATE><DSPCLAMTA>-1000.00</DSPCLAMTA></DSPSTKCL></DSPSTKINFO>";
+  it("a parsed Stock Summary reply gives a map (even an empty one); a skipped stock gives null", async () => {
+    const full = setup({}, () => `<ENVELOPE>${stockRow}</ENVELOPE>`);
+    expect((await full.runner.refreshBalances("Acme", "20240401", "20260101", [], true, "steady")).stock?.get("Pipe")?.value).toBe("1000");
+    const empty = setup({}, () => "<ENVELOPE></ENVELOPE>");
+    expect((await empty.runner.refreshBalances("Acme", "20240401", "20260101", [], true, "steady")).stock).toEqual(new Map());
+    const skipped = setup({}, () => "<ENVELOPE></ENVELOPE>");
+    expect((await skipped.runner.refreshBalances("Acme", "20240401", "20260101", [], false, "steady")).stock).toBeNull();
+    expect(skipped.sent).toHaveLength(0);
+  });
+  it("a failed Stock Summary request throws, so no result reaches the store and nothing is flagged", async () => {
+    const t = setup({}, () => new TallyTimeout("slow"));
+    await expect(t.runner.refreshBalances("Acme", "20240401", "20260101", [], true, "steady")).rejects.toBeInstanceOf(TallyTimeout);
+  });
+});
+
 describe("cool-off after a very slow answer", () => {
   it("pauses balance refresh for coolOffWaitMs, then allows it again", async () => {
     let clock = 0;

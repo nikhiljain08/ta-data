@@ -6,12 +6,12 @@ import type { CompanyInfo, CompanyKpis, CurrencyGroup, KpiResult, KpiValues, Sco
 export const DATA_RUN = "r.status = 'ok' AND r.entity <> 'companies'";
 
 export function listCompanies(sql: Sql): CompanyInfo[] {
-  const rows = sql.all<{ id: number; guid: string; name: string; currency: string; books_from: string; last_sync_at: string | null }>(
-    `SELECT c.id, c.guid, c.name, c.currency, c.books_from,
+  const rows = sql.all<{ id: number; guid: string; name: string; currency: string; books_from: string; last_sync_at: string | null; stock_synced_at: string | null }>(
+    `SELECT c.id, c.guid, c.name, c.currency, c.books_from, c.stock_synced_at,
             (SELECT max(r.finished_at) FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN}) AS last_sync_at
        FROM companies c ORDER BY c.name COLLATE NOCASE, c.id`,
   );
-  return rows.map((r) => ({ id: r.id, guid: r.guid, name: r.name, currency: r.currency, booksFrom: r.books_from, lastSyncAt: r.last_sync_at, hasData: r.last_sync_at !== null }));
+  return rows.map((r) => ({ id: r.id, guid: r.guid, name: r.name, currency: r.currency, booksFrom: r.books_from, lastSyncAt: r.last_sync_at, hasData: r.last_sync_at !== null, stockSyncedAt: r.stock_synced_at }));
 }
 
 const pad = (n: number): string => String(n).padStart(2, "0");
@@ -73,6 +73,7 @@ SELECT c.id AS id, c.name AS name, c.currency AS currency,
        CAST(coalesce(bal.payable, 0) AS TEXT) AS payable,
        CAST(coalesce(bal.cash_bank, 0) AS TEXT) AS cash_bank,
        CAST(coalesce((SELECT SUM(s.closing_value) FROM stock_items s WHERE s.company_id = c.id), 0) AS TEXT) AS stock_value,
+       c.stock_synced_at AS stock_synced_at,
        (SELECT max(r.finished_at) FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN}) AS last_sync_at
   FROM companies c
   LEFT JOIN bal ON bal.company_id = c.id
@@ -82,7 +83,7 @@ SELECT c.id AS id, c.name AS name, c.currency AS currency,
 
 interface Raw {
   id: number; name: string; currency: string; sales: string; purchases: string; receivable: string; payable: string;
-  cash_bank: string; stock_value: string; last_sync_at: string | null;
+  cash_bank: string; stock_value: string; last_sync_at: string | null; stock_synced_at: string | null;
 }
 
 interface Scaled {
@@ -101,7 +102,7 @@ export function kpis(sql: Sql, now: Date, scope: Scope): KpiResult {
   const fy = financialYear(now);
   const raw = sql.all<Raw>(KPI_SQL, { cid: scope === "all" ? null : scope, fs: fy.start, fe: fy.end });
   const companies: CompanyKpis[] = raw.map((r) => ({
-    companyId: r.id, name: r.name, currency: r.currency, hasData: r.last_sync_at !== null, lastSyncAt: r.last_sync_at, ...values(scaled(r)),
+    companyId: r.id, name: r.name, currency: r.currency, hasData: r.last_sync_at !== null, lastSyncAt: r.last_sync_at, stockSyncedAt: r.stock_synced_at, ...values(scaled(r)),
   }));
   // Roll-up: one group per currency. Amounts are added only inside a group, and only for companies that have synced.
   const byCurrency = new Map<string, Raw[]>();
@@ -114,7 +115,7 @@ export function kpis(sql: Sql, now: Date, scope: Scope): KpiResult {
       sales: sumScaled(parts.map((p) => p.sales)), purchases: sumScaled(parts.map((p) => p.purchases)), receivable: sumScaled(parts.map((p) => p.receivable)),
       payable: sumScaled(parts.map((p) => p.payable)), cashBank: sumScaled(parts.map((p) => p.cashBank)), stockValue: sumScaled(parts.map((p) => p.stockValue)),
     };
-    return { currency, companyIds: members.map((m) => m.id), syncedCompanyIds: synced.map((m) => m.id), totals: synced.length === 0 ? null : values(total) };
+    return { currency, companyIds: members.map((m) => m.id), syncedCompanyIds: synced.map((m) => m.id), stockSynced: members.every((m) => m.stock_synced_at !== null), totals: synced.length === 0 ? null : values(total) };
   });
   return { fy, companies, groups };
 }

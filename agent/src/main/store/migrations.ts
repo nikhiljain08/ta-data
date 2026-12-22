@@ -275,4 +275,12 @@ CREATE INDEX voucher_inventory_entries_item_idx ON voucher_inventory_entries (co
 CREATE INDEX vouchers_flags_idx ON vouchers (company_id, is_cancelled, is_optional);
 `,
   },
+  {
+    version: 5,
+    // When the agent last read Tally's Stock Summary for the company (null = never). Without it the site cannot tell a
+    // real zero stock from a stock that was never filled (D64). Additive and nullable: existing rows stay as they are.
+    sql: `
+ALTER TABLE companies ADD COLUMN stock_synced_at TEXT;
+`,
+  },
 ];

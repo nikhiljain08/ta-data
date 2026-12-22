@@ -14,11 +14,14 @@ export interface CompanyKpis extends KpiValues {
   currency: string;
   hasData: boolean;
   lastSyncAt: string | null;
+  stockSyncedAt: string | null;
 }
 export interface CurrencyGroup {
   currency: string;
   companyIds: number[];
   syncedCompanyIds: number[];
+  /** Every company in the group has had its Stock Summary read: a zero stock value is then real. */
+  stockSynced: boolean;
   totals: KpiValues | null;
 }
 export interface KpiResult {

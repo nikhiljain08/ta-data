@@ -27,6 +27,12 @@ describe("companies", () => {
     expect(r[2]).toMatchObject({ name: "Delta New", hasData: false, lastSyncAt: null });
   });
 
+  it("stockSyncedAt is the time the Stock Summary was read, null before", () => {
+    const r = open().companies();
+    expect(r[0]!.stockSyncedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(r[1]!.stockSyncedAt).toBeNull();
+  });
+
   it("a company whose only sync was its own header has no data", () => {
     open();
     fx.store.writeBatch({ company_guid: "g-delta", entity: "companies", records: [{ guid: "g-delta", name: "Delta New", books_from: "20240401" }] as never, max_alter_id: 1 });
@@ -101,6 +107,14 @@ describe("All companies roll-up: only the same currency is summed", () => {
     expect(inr.totals).toMatchObject({ sales: "1600.00", purchases: "400.00", margin: "1200.00", receivable: "1800.50", payable: "700.25", cashBank: "4800.00", stockValue: "1334.5678" });
     expect(usd.companyIds).toEqual([fx.ids.gamma]);
     expect(usd.totals).toMatchObject({ sales: "70.00", receivable: "50.00", payable: "0.00" });
+  });
+
+  it("a group's stockSynced is true only when every company in it has had its Stock Summary read", () => {
+    const r = open().kpis({ company: "all" });
+    expect(r.companies.map((c) => [c.name, c.stockSyncedAt !== null])).toEqual([["Acme Ltd", true], ["Beta Traders", false], ["Delta New", false], ["Gamma Inc", false]]);
+    expect(r.groups.map((g) => [g.currency, g.stockSynced])).toEqual([["INR", false], ["USD", false]]);
+    const only = q!.kpis({ company: fx.ids.acme });
+    expect(only.groups.map((g) => g.stockSynced)).toEqual([true]);
   });
 
   it("two companies of the same currency are summed, a third currency stays apart", () => {

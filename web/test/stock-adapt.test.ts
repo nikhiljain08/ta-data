@@ -1,15 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { adaptStockDetail, adaptStockRow, filterStock, sortStock, stockHasData, type StockRow } from "@/lib/local/stock-adapt";
+import { adaptStockDetail, adaptStockRow, filterStock, sortStock, stockHasData, stockCellState, type StockRow } from "@/lib/local/stock-adapt";
 
 const raw = { id: 4, company_id: 1, company_name: "Acme (mock)", currency: "INR", name: "Cement", parent: "Materials", category: "Bulk", base_units: "Bag", hsn_code: "2523", closing_balance: "1250", closing_rate: "380.50", closing_value: "475625.00" };
 
 describe("adaptStockRow", () => {
   it("keeps exact decimal strings", () => {
-    expect(adaptStockRow(raw)).toEqual({ id: 4, company: "Acme (mock)", currency: "INR", name: "Cement", group: "Materials", category: "Bulk", unit: "Bag", hsn: "2523", balance: "1250", rate: "380.50", value: "475625.00" });
+    expect(adaptStockRow(raw)).toEqual({ id: 4, company: "Acme (mock)", currency: "INR", name: "Cement", group: "Materials", category: "Bulk", unit: "Bag", hsn: "2523", balance: "1250", rate: "380.50", value: "475625.00", synced: false });
   });
   it("nulls become empty text / zero", () => {
     const r = adaptStockRow({ id: 1, name: "X", parent: null, closing_balance: null, closing_rate: null, closing_value: null });
     expect(r).toMatchObject({ group: "", unit: "", balance: "0", rate: "0", value: "0" });
+  });
+});
+
+describe("stockCellState (D64 + real zero)", () => {
+  const zero = { balance: "0", rate: "0.00", value: "0.00" };
+  it("values show as values, synced or not", () => {
+    expect(stockCellState({ balance: "5", rate: "0", value: "0" }, false)).toBe("values");
+    expect(stockCellState({ balance: "5", rate: "0", value: "0" }, true)).toBe("values");
+  });
+  it("an all-zero item is Nil once the Stock Summary was read, Not available yet before", () => {
+    expect(stockCellState(zero, true)).toBe("nil");
+    expect(stockCellState(zero, false)).toBe("na");
+  });
+  it("the row adapter carries the agent's stock_synced flag", () => {
+    expect(adaptStockRow({ ...raw, stock_synced: true }).synced).toBe(true);
+    expect(adaptStockRow({ ...raw, stock_synced: false }).synced).toBe(false);
+    expect(adaptStockRow(raw).synced).toBe(false);
+  });
+  it("the detail counts as having data once synced (a zero is then a real zero)", () => {
+    const z = { ...raw, opening_balance: "0", opening_rate: "0", opening_value: "0", closing_balance: "0", closing_rate: "0", closing_value: "0" };
+    expect(adaptStockDetail({ row: z, lists: {} }).hasData).toBe(false);
+    expect(adaptStockDetail({ row: { ...z, stock_synced: true }, lists: {} }).hasData).toBe(true);
   });
 });
 
