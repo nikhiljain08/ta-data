@@ -265,6 +265,35 @@
   }
 }
 
+/* Print: the shell steps aside, the page flows over as many sheets as it needs, and it always prints in the light colours. */
 @media print {
-  html, body { background: #fff !important; color: #000 !important; height: auto !important; overflow: visible !important; }
+  html,
+  html.dark {
+    --background: white;
+    --foreground: oklch(0.13 0.01 264);
+    --card: white;
+    --card-foreground: oklch(0.13 0.01 264);
+    --muted: oklch(0.96 0 0);
+    --muted-foreground: oklch(0.4 0.01 264);
+    --border: oklch(0.8 0.005 264);
+    --primary: oklch(0.35 0.15 264.4);
+    --warning: oklch(0.45 0.12 54);
+    color-scheme: light;
+  }
+  html, body { height: auto !important; overflow: visible !important; }
+  body,
+  .print-flow {
+    background: white !important;
+  }
+  .print-flow {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
 }

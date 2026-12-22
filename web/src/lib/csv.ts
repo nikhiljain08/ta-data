@@ -1,7 +1,14 @@
-type Cell = string | number | null | undefined;
+/** An exact decimal string ("-1234.50"): written as is, because a leading minus on text would be neutralised as a formula. */
+export interface Decimal {
+  decimal: string;
+}
+type Cell = string | number | Decimal | null | undefined;
+
+const DECIMAL = /^-?\d+(\.\d+)?$/;
 
 function cell(v: Cell): string {
   if (v === null || v === undefined) return "";
+  if (typeof v === "object") return DECIMAL.test(v.decimal) ? v.decimal : cell(v.decimal);
   let s = String(v);
   // Excel runs text that starts with these as a formula.
   if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;

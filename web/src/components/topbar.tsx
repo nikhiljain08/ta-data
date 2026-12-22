@@ -83,7 +83,7 @@ export function Topbar() {
   const currentLabel = currentRoute?.[1]?.label ?? "Home";
 
   return (
-    <header className="flex items-center h-12 px-3 md:px-4 border-b border-border bg-background/80 backdrop-blur-sm shrink-0 gap-2 md:gap-3">
+    <header className="print:hidden flex items-center h-12 px-3 md:px-4 border-b border-border bg-background/80 backdrop-blur-sm shrink-0 gap-2 md:gap-3">
       {/* Mobile hamburger */}
       <button
         onClick={toggle}

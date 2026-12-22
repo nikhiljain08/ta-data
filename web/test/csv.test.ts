@@ -25,3 +25,13 @@ describe("toCsv", () => {
 describe("csvFileName", () => {
   it("dates the name", () => expect(csvFileName("ledgers", new Date("2026-12-21T00:00:00Z"))).toBe("ledgers-2026-12-21.csv"));
 });
+
+describe("toCsv decimals", () => {
+  it("a decimal cell is written exactly as given, a leading minus is not a formula", () => {
+    expect(lines(toCsv(["x"], [[{ decimal: "-100.50" }]]))[1]).toBe("-100.50");
+    expect(lines(toCsv(["x"], [[{ decimal: "900719925474099.1234" }]]))[1]).toBe("900719925474099.1234");
+  });
+  it("anything that is not a plain decimal is treated as text", () => {
+    expect(lines(toCsv(["x"], [[{ decimal: "=1+1" }]]))[1]).toBe("'=1+1");
+  });
+});

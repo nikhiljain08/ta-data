@@ -24,6 +24,7 @@ const queries: QueryApi = {
   syncHealth: () => ({ status: "never", companies: [] }) as never,
   groupSums: () => [],
   monthly: () => [],
+  report: () => ({ kind: "trial-balance", rows: [], totals: [] }),
 };
 
 const calls: string[] = [];
@@ -140,6 +141,7 @@ describe("data API", () => {
     expect(ok.data[0].name).toBe("Abc");
     expect(JSON.parse((await postO(s.port, "kpis", c, JSON.stringify({ company: "x" }))).body)).toEqual({ ok: false, error: "bad company" });
     expect(JSON.parse((await postO(s.port, "detail", c, "{}")).body)).toEqual({ ok: true, data: null });
+    expect(JSON.parse((await postO(s.port, "report", c, JSON.stringify({ kind: "trial-balance", company: "all" }))).body)).toEqual({ ok: true, data: { kind: "trial-balance", rows: [], totals: [] } });
   });
   it("an unexpected failure gives a generic message, not SQL or a path", async () => {
     const s = await boot();

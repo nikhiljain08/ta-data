@@ -1,6 +1,6 @@
 import {
   PAGE_MAX, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX, SEARCH_MAX,
-  type DetailKind, type DetailRequest, type ListKind, type ListRequest, type Scope, type SortDir,
+  type DetailKind, type DetailRequest, type ListKind, type ListRequest, type OutstandingSide, type ReportKind, type ReportRequest, type Scope, type SortDir,
 } from "./types";
 
 /** Thrown for a request that is malformed. The message is safe to show the user. */
@@ -85,6 +85,46 @@ export function parseDetailRequest(v: unknown): DetailRequest {
   const kind = v["kind"];
   if (typeof kind !== "string" || !(DETAIL_KINDS as readonly string[]).includes(kind)) bad("unknown detail");
   return { kind: kind as DetailKind, company: parseScope(v["company"]), id: int("id", v["id"], 1, Number.MAX_SAFE_INTEGER) };
+}
+
+const REPORT_KINDS: readonly ReportKind[] = ["trial-balance", "day-book", "sales-register", "purchase-register", "outstanding"];
+
+export interface ParsedReport {
+  kind: ReportKind;
+  company: Scope;
+  page: number;
+  pageSize: number;
+  dateFrom: string | null;
+  dateTo: string | null;
+  side: OutstandingSide;
+}
+
+export function parseReportRequest(v: unknown): ParsedReport {
+  if (!isObject(v)) return bad("request must be an object");
+  const kind = v["kind"];
+  if (typeof kind !== "string" || !(REPORT_KINDS as readonly string[]).includes(kind)) bad("unknown report");
+  const date = (name: string): string | null => {
+    const x = v[name];
+    if (x === undefined || x === null) return null;
+    if (typeof x !== "string" || !DATE.test(x)) return bad(`${name} must be YYYYMMDD`);
+    return x;
+  };
+  const side = v["side"];
+  if (side !== undefined && side !== null && side !== "receivable" && side !== "payable") bad("side must be receivable or payable");
+  const out: ParsedReport = {
+    kind: kind as ReportKind,
+    company: parseScope(v["company"]),
+    page: v["page"] === undefined ? 0 : int("page", v["page"], 0, PAGE_MAX),
+    pageSize: v["pageSize"] === undefined ? PAGE_SIZE_DEFAULT : int("pageSize", v["pageSize"], 1, PAGE_SIZE_MAX),
+    dateFrom: date("dateFrom"),
+    dateTo: date("dateTo"),
+    side: (side ?? "receivable") as OutstandingSide,
+  };
+  const ranged = out.kind === "day-book" || out.kind === "sales-register" || out.kind === "purchase-register";
+  if ((out.dateFrom !== null || out.dateTo !== null) && !ranged) bad("dates only apply to the day book and the registers");
+  if (side !== undefined && side !== null && out.kind !== "outstanding") bad("side only applies to outstanding");
+  if (out.dateFrom !== null && out.dateTo !== null && out.dateFrom > out.dateTo) bad("the end date is before the start date");
+  return out;
 }
 
 export function parseKpiRequest(v: unknown): { company: Scope } {

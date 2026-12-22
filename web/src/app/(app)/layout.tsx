@@ -11,7 +11,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <SetupBanner />
         <ShellBanner />
       </div>
-      <main className="flex-1 overflow-auto print:overflow-visible">
+      <main className="print-flow flex-1 overflow-auto print:overflow-visible">
         {children}
       </main>
     </AppShell>

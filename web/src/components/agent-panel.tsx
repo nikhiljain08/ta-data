@@ -253,7 +253,7 @@ export function SetupBanner() {
     if (goWelcome && !pathname.startsWith("/welcome")) router.replace("/welcome");
   }, [goWelcome, pathname, router]);
   if (!s || goWelcome) return null;
-  const cls = "block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400";
+  const cls = "block print:hidden bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400";
   if (s.pinSet === false) return <Link href="/settings" className={cls}>Set a sign-in PIN so only you can open this website. Set it in Settings →</Link>;
   return null;
 }
