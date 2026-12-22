@@ -334,4 +334,15 @@ CREATE TRIGGER stock_values_item_changed AFTER UPDATE OF alter_id ON stock_items
 END;
 `,
   },
+  {
+    version: 8,
+    // A voucher whose number or type changed in Tally was stored a second time, because rows are keyed by number and type (D86). The GUID says
+    // they are one voucher; the highest AlterID is how it is now. From here on the store removes the old row when the new one is written.
+    sql: `
+CREATE INDEX vouchers_guid_idx ON vouchers (company_id, guid);
+CREATE INDEX purchase_orders_guid_idx ON purchase_orders (company_id, guid);
+DELETE FROM vouchers WHERE guid <> '' AND EXISTS (SELECT 1 FROM vouchers n WHERE n.company_id = vouchers.company_id AND n.guid = vouchers.guid AND n.alter_id > vouchers.alter_id);
+DELETE FROM purchase_orders WHERE guid <> '' AND EXISTS (SELECT 1 FROM purchase_orders n WHERE n.company_id = purchase_orders.company_id AND n.guid = purchase_orders.guid AND n.alter_id > purchase_orders.alter_id);
+`,
+  },
 ];

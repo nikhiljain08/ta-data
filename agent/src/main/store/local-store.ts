@@ -4,7 +4,7 @@ import { keyPragma } from "../dbkey";
 import { ENTITY_SPECS, type ChildSpec, type EntityName, type EntitySpec, type FieldSpec } from "../../tally/entities";
 import { MAX_CHILDREN, type Json } from "../../tally/parse";
 import type { StockClosing } from "../../tally/balances";
-import type { SyncPart } from "../../sync/runner";
+import type { SyncPart, VoucherList } from "../../sync/runner";
 import type { Batch, BalanceRefresh } from "../../sync/runner";
 import { migrate, type Migration } from "./migrate";
 import { MIGRATIONS } from "./migrations";
@@ -216,6 +216,51 @@ export class LocalStore {
     for (const k of keys) ins.run(company.id, entity, k);
   }
 
+  /** The ledgers these stored vouchers name, and whether any moves stock: what changes in Tally when they are changed or deleted. */
+  voucherTouches(companyGuid: string, guids: readonly string[]): { ledgers: string[]; stock: boolean } {
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
+    const ledgers = new Set<string>();
+    let stock = false;
+    if (company === undefined) return { ledgers: [], stock };
+    const names = this.stmt(
+      `SELECT v.party_ledger AS n FROM vouchers v WHERE v.company_id = @c AND v.guid = @g AND v.party_ledger <> ''
+       UNION SELECT e.ledger_name FROM vouchers v JOIN voucher_ledger_entries e ON e.voucher_id = v.id WHERE v.company_id = @c AND v.guid = @g`,
+    );
+    const lines = this.stmt("SELECT 1 FROM vouchers v JOIN voucher_inventory_entries e ON e.voucher_id = v.id WHERE v.company_id = ? AND v.guid = ? LIMIT 1");
+    for (const g of guids) {
+      if (g === "") continue;
+      for (const r of names.all({ c: company.id, g }) as { n: string }[]) ledgers.add(r.n);
+      stock ||= lines.get(company.id, g) !== undefined;
+    }
+    return { ledgers: [...ledgers], stock };
+  }
+
+  /** Stored vouchers and orders, dated in the days Tally answered for, that are not in its list (D86). Other days are left alone. */
+  missingVouchers(companyGuid: string, list: VoucherList): { missing: string[]; judged: number } {
+    if (list.span === null) return { missing: [], judged: 0 };
+    const rows = this.stmt(
+      `SELECT v.guid AS guid FROM vouchers v JOIN companies c ON c.id = v.company_id WHERE c.guid = @c AND v.guid <> '' AND v.date BETWEEN @from AND @to
+       UNION SELECT p.guid FROM purchase_orders p JOIN companies c ON c.id = p.company_id WHERE c.guid = @c AND p.guid <> '' AND p.date BETWEEN @from AND @to`,
+    ).all({ c: companyGuid, from: list.span.from, to: list.span.to }) as { guid: string }[];
+    return { missing: rows.filter((r) => !list.guids.has(r.guid)).map((r) => r.guid), judged: rows.length };
+  }
+
+  /** Removes vouchers that were deleted in Tally from this copy, all or none, and notes how many in the sync history. */
+  removeVouchers(companyGuid: string, guids: readonly string[]): void {
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
+    if (company === undefined) throw new Error("unknown company");
+    this.db.transaction(() => {
+      const started = new Date().toISOString();
+      for (const g of guids) {
+        if (g === "") continue;
+        for (const t of ["vouchers", "purchase_orders"] as const) {
+          for (const r of this.stmt(`SELECT id FROM ${t} WHERE company_id = ? AND guid = ?`).all(company.id, g) as { id: number }[]) this.deleteRow(t, r.id);
+        }
+      }
+      this.insertRun(company.id, "deleted_vouchers", started, guids.length, "ok", null);
+    })();
+  }
+
   /** Has Tally's Stock Summary ever been read for this company? */
   stockSynced(companyGuid: string): boolean {
     return this.stmt("SELECT 1 FROM companies WHERE guid = ? AND stock_synced_at IS NOT NULL").get(companyGuid) !== undefined;
@@ -326,6 +371,16 @@ export class LocalStore {
       RETURNING id`;
     const row = this.stmt(sql).get(companyId, ...values) as { id: number };
     for (const c of spec.children) this.replaceChildren(c, companyId, row.id, r[c.key]);
+    // Renumbered or changed to another type in Tally: the row under the old number is the same voucher.
+    if ((table === "vouchers" || table === "purchase_orders") && typeof r["guid"] === "string" && r["guid"] !== "") {
+      for (const old of this.stmt(`SELECT id FROM ${table} WHERE company_id = ? AND guid = ? AND id <> ? AND alter_id < ?`).all(companyId, r["guid"], row.id, r["alter_id"] ?? 0) as { id: number }[]) this.deleteRow(table, old.id);
+    }
+  }
+
+  /** Stock lines go first: their trigger needs the voucher's date to know which stock values are no longer right (D85). */
+  private deleteRow(table: "vouchers" | "purchase_orders", id: number): void {
+    if (table === "vouchers") this.stmt("DELETE FROM voucher_inventory_entries WHERE voucher_id = ?").run(id);
+    this.stmt(`DELETE FROM ${table} WHERE id = ?`).run(id);
   }
 
   /** Children are replaced as a set. An omitted list clears them, like the cloud contract. */

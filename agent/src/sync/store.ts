@@ -23,6 +23,7 @@ export class SyncStore {
     this.db.exec("CREATE TABLE IF NOT EXISTS balances_done (company TEXT PRIMARY KEY)");
     this.db.exec("CREATE TABLE IF NOT EXISTS refresh_parts (company TEXT NOT NULL, part TEXT NOT NULL, PRIMARY KEY (company, part))");
     this.db.exec("CREATE TABLE IF NOT EXISTS dirty (company TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (company, kind, name))");
+    this.db.exec("CREATE TABLE IF NOT EXISTS voucher_list (company TEXT PRIMARY KEY, next_at INTEGER NOT NULL, light INTEGER NOT NULL)");
   }
 
   isDone(w: Window): boolean {
@@ -96,6 +97,16 @@ export class SyncStore {
     const del = this.db.prepare("DELETE FROM dirty WHERE company = ? AND kind = ? AND name = ?");
     for (const n of taken.ledgers) del.run(company, "ledger", n);
     if (taken.stock) del.run(company, "stock", "*");
+  }
+
+  /** When to look for deleted vouchers again (ms), and whether the last look was light enough to repeat on "Sync now". */
+  nextVoucherList(company: string): { at: number; light: boolean } {
+    const r = this.db.prepare("SELECT next_at, light FROM voucher_list WHERE company = ?").get(company) as { next_at: number; light: number } | undefined;
+    return { at: r?.next_at ?? 0, light: r?.light === 1 };
+  }
+
+  setNextVoucherList(company: string, at: number, light: boolean): void {
+    this.db.prepare("INSERT OR REPLACE INTO voucher_list (company, next_at, light) VALUES (?, ?, ?)").run(company, at, light ? 1 : 0);
   }
 
   checkpoint(company: string, entity: EntityName): number {

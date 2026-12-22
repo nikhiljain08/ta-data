@@ -3,15 +3,16 @@ import type { Governor, Mode } from "../sched/governor";
 import type { TallyClient } from "../tally/client";
 import type { EntityName } from "../tally/entities";
 import { parseGroupSummary, parseStockSummary, type StockClosing } from "../tally/balances";
-import { TallyQuarantined, TallyTimeout } from "../tally/errors";
+import { TallyParseError, TallyQuarantined, TallyTimeout } from "../tally/errors";
 import { parseEntity, type EntityRecord } from "../tally/parse";
 import { buildCollectionRequest, buildReportRequest } from "../tally/requests";
+import { parseDate } from "../tally/values";
 import { windowKey, type Window } from "./planner";
 import { dayBefore } from "./stock-dates";
 import type { SyncStore } from "./store";
 
-/** What a sync run is about: one kind of record, or the balances read from Tally's reports. */
-export type SyncPart = EntityName | "balances";
+/** What a sync run is about: one kind of record, the balances read from Tally's reports, or the look for vouchers deleted in Tally. */
+export type SyncPart = EntityName | "balances" | "deleted_vouchers";
 export type Batch = { company_guid: string; entity: EntityName; records: EntityRecord[]; max_alter_id: number };
 
 export interface BalanceRefresh {
@@ -21,6 +22,15 @@ export interface BalanceRefresh {
   groups: string[];
   /** null: stock was not part of this refresh. */
   stock: Map<string, StockClosing> | null;
+}
+
+/** Every voucher Tally answered with, and the days they span: Tally serves the period loaded in it, so nothing is known about other days. */
+export interface VoucherList {
+  guids: ReadonlySet<string>;
+  /** YYYYMMDD, both included. null: no voucher at all, so nothing can be said about any day. */
+  span: { from: string; to: string } | null;
+  /** How long Tally took. */
+  ms: number;
 }
 
 export interface RunnerDeps {
@@ -290,6 +300,39 @@ export class Runner {
       if (e instanceof TallyTimeout) this.strike(key, e);
       throw e;
     }
+  }
+
+  /**
+   * GUID and date of every voucher Tally has now (D86). A GUID stays when a voucher is changed, renumbered or moved, so one that is not
+   * listed is deleted. An answer that is cut off or has a voucher without GUID or date is refused whole: a gap would look like a deletion.
+   */
+  async voucherList(company: string, mode: Mode): Promise<VoucherList> {
+    const key = `${company}|voucher_list`;
+    this.checkQuarantine(key);
+    let text: string;
+    let ms: number;
+    try {
+      [text, ms] = await this.send(buildCollectionRequest("vouchers", { company, listOnly: true }), mode);
+    } catch (e) {
+      if (e instanceof TallyTimeout) this.strike(key, e);
+      throw e;
+    }
+    if (!/<\/ENVELOPE\s*>\s*$/i.test(text)) throw new TallyParseError("the voucher list is cut off");
+    const guids = new Set<string>();
+    let from = "";
+    let to = "";
+    for (const m of text.matchAll(/<VOUCHER(?:\s[^>]*)?>([\s\S]*?)<\/VOUCHER\s*>/gi)) {
+      const body = m[1] as string;
+      const guid = /<GUID\b[^>]*>([^<]*)</i.exec(body)?.[1]?.trim() ?? "";
+      const day = /<DATE\b[^>]*>([^<]*)</i.exec(body)?.[1] ?? "";
+      if (guid === "" || day.trim() === "") throw new TallyParseError("a voucher in the list has no GUID or date");
+      const d = parseDate(day);
+      guids.add(guid);
+      if (from === "" || d < from) from = d;
+      if (d > to) to = d;
+    }
+    if (guids.size === 0 && /<VOUCHER\b/i.test(text)) throw new TallyParseError("the voucher list could not be read");
+    return { guids, span: from === "" ? null : { from, to }, ms };
   }
 
   /** Stock items get quantity, value and rate from Tally's Stock Summary report; a stock-item collection that asks for them crashes Tally (D64). */
