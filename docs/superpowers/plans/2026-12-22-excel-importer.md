@@ -63,9 +63,9 @@ expect(escapeXml(`A&B <"'>`)).toBe("A&amp;B &lt;&quot;&apos;&gt;");
 
 ### Task 2: Excel read and template
 **Files:** Create `importer/src/excel.ts`; Test `importer/test/excel.test.ts` (builds workbooks with exceljs)
-**Consumes:** Task 1. **Produces:** `readWorkbook(buf: Buffer): Promise<{ ledgers: Ledger[]; vouchers: Voucher[]; errors: RowError[] }>`, `templateWorkbook(): Promise<Buffer>`, `resultWorkbook(results: Result[]): Promise<Buffer>`
+**Consumes:** Task 1. **Produces:** `readWorkbook(buf: Buffer): Promise<{ ledgers: Ledger[]; vouchers: Voucher[]; errors: RowError[] }>`, `templateWorkbook(): Promise<Buffer>`, `sampleWorkbook(): Promise<Buffer>` (dated today), `resultWorkbook(results: Result[]): Promise<Buffer>`
 
-- [ ] Tests: `groups rows with same Ref into one voucher`; `later row with other date is an error on that row`; `date cell, serial and dd-mm-yyyy give 20261201`; `GSTIN without GST Type errors in column "GST Type"`; `both Debit and Credit errors`; `opening balance 5000 Dr gives openingPaise -500000`; `501 ledgers is one error`; `template round-trips with no errors and no records`.
+- [ ] Tests: `groups rows with same Ref into one voucher`; `later row with other date is an error on that row`; `date cell, serial and dd-mm-yyyy give 20261201`; `GSTIN without GST Type errors in column "GST Type"`; `both Debit and Credit errors`; `opening balance 5000 Dr gives openingPaise -500000`; `501 ledgers is one error`; `template round-trips with no errors and no records`; `sample reads with no errors, has one voucher of each Type, every new ledger name starts with "Sample ", and buildPlan on a new company's groups and ledger `Cash` gives no errors` (add this last assertion in Task 3).
 - [ ] Run: FAIL. Implement (headers matched by name, blank rows skipped). Run: PASS. Commit.
 
 ### Task 3: Checks and plan
@@ -101,16 +101,16 @@ expect(escapeXml(`A&B <"'>`)).toBe("A&amp;B &lt;&quot;&apos;&gt;");
 **Files:** Create `importer/src/{server.ts,main.ts}`, `importer/scripts/build.mjs`; Test `importer/test/server.test.ts`
 **Produces:** `startServer(deps: { tally: Tally; log: RunLog; port: number }): Promise<{ url: string; close(): Promise<void> }>`
 
-Routes (JSON): `GET /` page, `GET /api/status`, `GET /api/template`, `POST /api/check?company=`, `POST /api/plan` `{sendAnyway}`, `POST /api/send` `{confirm, sendAnyway}`, `GET /api/run`, `POST /api/stop`, `POST /api/resolve` `{key,inTally}`, `GET /api/result.xlsx`.
+Routes (JSON): `GET /` page, `GET /api/status`, `GET /api/template`, `GET /api/sample`, `POST /api/check?company=`, `POST /api/plan` `{sendAnyway}`, `POST /api/send` `{confirm, sendAnyway}`, `GET /api/run`, `POST /api/stop`, `POST /api/resolve` `{key,inTally}`, `GET /api/result.xlsx`.
 
-- [ ] Tests: wrong `Host` 403; POST without `x-token` 403; no `access-control-allow-origin`; file over 5 MB 413; `confirm` not equal to company 400; plan with errors cannot send 400; second send while running 409; Tally state changed since preview 409 and zero import requests; company closed 409; full run creates and result xlsx downloads.
+- [ ] Tests: wrong `Host` 403; POST without `x-token` 403; no `access-control-allow-origin`; file over 5 MB 413; `confirm` not equal to company 400; plan with errors cannot send 400; second send while running 409; Tally state changed since preview 409 and zero import requests; company closed 409; full run creates and result xlsx downloads; `GET /api/sample` and `/api/template` return xlsx.
 - [ ] Run: FAIL. Implement (token = `randomBytes(32)`, put into the page). Run: PASS. Commit.
 
 ### Task 8: Screens
 **Files:** Create `importer/public/{index.html,app.js,app.css}`, `importer/README.md`; Test `importer/test/ui.test.ts`
 **Consumes:** Task 7 routes.
 
-- [ ] Test (Playwright, installed browser, fake Tally): each of the five screens and Tally-off appears; Next disabled with errors; Send disabled until company name matches; a ledger named `<img src=x>` shows as text.
+- [ ] Test (Playwright, installed browser, fake Tally): each of the five screens and Tally-off appears; Download template and Download sample each save a file; Next disabled with errors; Send disabled until company name matches; a ledger named `<img src=x>` shows as text.
 - [ ] Run: FAIL. Build screens exactly as the screens file (`textContent`, never `innerHTML` with data). Run: PASS. Screenshot and compare. Commit.
 
 ### Task 9: Trial on a real dummy company (owner's Windows PC)

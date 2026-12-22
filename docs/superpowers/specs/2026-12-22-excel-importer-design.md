@@ -37,6 +37,9 @@ Rows with the same Ref are one voucher. Ref only groups rows inside one file. Fo
 Either sheet may be empty. Max 5 MB, 500 ledgers, 2000 voucher lines.
 Party: for Sales the single debit line, for Purchase the single credit line. More than one is an error in v1.
 
+## Sample and template
+The first screen has two downloads. **Template:** headers only. **Sample:** the same file filled with example rows that pass the checks on a new company: a few ledgers (names start with "Sample "), and one voucher each of Sales, Purchase, Receipt, Payment. Only the page offers them.
+
 ## Checks (all before sending)
 - Required cells; real date; Type is one of the four.
 - Exactly one of Debit or Credit per line, above 0, at most 2 decimals. At least 2 lines. Debit total = Credit total.
