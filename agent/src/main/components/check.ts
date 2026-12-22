@@ -127,9 +127,11 @@ export interface CheckerOptions {
   /** Downloads, verifies and activates the plan. Reports its step through `progress`. */
   apply?: (plan: PlanItem[], progress: (step: string) => void) => Promise<PlanItem[]>;
   log?: (line: string) => void;
+  /** What of the server's plan this computer can really use. */
+  usable?: (plan: PlanItem[]) => CheckResult;
 }
 
-/** Checks once at start and then every `checkEveryHours`. The result only informs; nothing is downloaded or applied here. */
+/** Checks once at start and then every `checkEveryHours`. The result only informs; nothing is downloaded until the user asks. */
 export class ComponentChecker {
   private state: ComponentsState;
   private timer: { stop: () => void } | null = null;
@@ -174,12 +176,15 @@ export class ComponentChecker {
   }
 
   async checkNow(): Promise<void> {
-    if (this.state.kind === "off" || this.state.kind === "applying" || this.state.kind === "applied" || this.busy) return;
+    if (this.state.kind === "off" || this.state.kind === "applying" || this.busy) return;
     this.busy = true;
     const before = this.state;
     this.state = { kind: "checking" };
     try {
-      const r = await checkComponents(this.o.config, this.o.installed(), this.o.doFetch);
+      const answer = await checkComponents(this.o.config, this.o.installed(), this.o.doFetch);
+      const mine = this.o.usable?.(answer.plan) ?? { plan: answer.plan, heldBack: [] };
+      const r = { plan: mine.plan, heldBack: [...answer.heldBack, ...mine.heldBack] };
+      for (const h of mine.heldBack) this.o.log?.(`components: ${h.component} ${h.version} held back: ${h.reason}`);
       const checkedAt = (this.o.now?.() ?? new Date()).toISOString();
       this.state = r.plan.length === 0 ? { kind: "upToDate", checkedAt } : { kind: "available", checkedAt, plan: r.plan, heldBack: r.heldBack };
     } catch (e) {

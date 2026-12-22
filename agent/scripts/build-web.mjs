@@ -1,6 +1,6 @@
 // Builds the website app (../web, Next.js standalone) and copies it to dist/web-app, which the agent runs as a child process (D66).
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,3 +15,6 @@ rmSync(out, { recursive: true, force: true });
 cpSync(join(web, ".next", "standalone"), out, { recursive: true });
 cpSync(join(web, ".next", "static"), join(out, ".next", "static"), { recursive: true });
 if (existsSync(join(web, "public"))) cpSync(join(web, "public"), join(out, "public"), { recursive: true });
+// Says which website this is: the agent reads the version, the publish script the rest (D67).
+const pkg = JSON.parse(readFileSync(join(web, "package.json"), "utf8"));
+writeFileSync(join(out, "layer.json"), JSON.stringify({ component: "web", version: pkg.version, provides: {}, requires: pkg.layers.requires }, null, 2) + "\n");

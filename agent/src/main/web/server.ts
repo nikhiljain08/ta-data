@@ -8,7 +8,7 @@ import type { DetailRequest, ListRequest, QueryApi, ReportRequest, Scope } from 
 /**
  * The agent's website, served to this computer only (D61, D62): setup, sync control, status, backup and the dashboard.
  * Bound to 127.0.0.1; every request needs the session cookie. Data routes only read. The few control routes steer
- * the agent itself. Only `/api/import/*` can write to Tally, after a preview and a typed confirmation (Rule 0, D80, D82).
+ * the agent itself. Only `/api/import/*` can write to Tally, after a preview and a typed confirmation (Rule 0, D81, D83).
  */
 export interface WebServerOptions {
   queries: QueryApi;

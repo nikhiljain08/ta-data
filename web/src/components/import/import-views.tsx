@@ -25,7 +25,7 @@ const CardHeader = ({ children }: { children: ReactNode }) => <div className="mb
 const CardTitle = ({ children }: { children: ReactNode }) => <h2 className="text-sm font-medium">{children}</h2>;
 const CardDescription = ({ children }: { children: ReactNode }) => <p className="text-xs text-muted-foreground">{children}</p>;
 const Badge = ({ className, children }: { className?: string; variant?: string; children: ReactNode }) => <span className={cn("inline-block rounded-full px-2 py-0.5 text-xs", className)}>{children}</span>;
-const Alert = ({ className, children }: { className?: string; children: ReactNode }) => <div className={cn("flex items-start gap-2 rounded-xl border border-border p-3 text-sm [&>svg]:mt-0.5 [&>svg]:size-4", className)}>{children}</div>;
+const Alert = ({ className, children }: { className?: string; children: ReactNode }) => <div className={cn("flex flex-wrap items-start gap-2 rounded-xl border border-border p-3 text-sm [&>svg]:mt-0.5 [&>svg]:size-4", className)}>{children}</div>;
 const AlertTitle = ({ children }: { children: ReactNode }) => <p className="font-medium">{children}</p>;
 const AlertDescription = ({ children }: { children: ReactNode }) => <div className="basis-full">{children}</div>;
 const Table = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto"><table className="w-full text-sm">{children}</table></div>;

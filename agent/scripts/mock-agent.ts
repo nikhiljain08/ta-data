@@ -81,7 +81,7 @@ const agent: AgentApi = {
     companies,
     selected: scenario === "never" || scenario === "choose" ? null : companies.map((c) => c.guid),
     progress: { ...progress },
-    update: { state: { kind: "upToDate" }, version: "0.1.0-mock", mode: "manual" },
+    update: { state: { kind: "upToDate" }, version: "0.1.0-mock", mode: "manual", components: { kind: "upToDate", checkedAt: new Date().toISOString() }, layers: { runtime: "0.1.0", agent: "0.1.0", web: "0.1.0" } },
     pinSet: pin.has(),
   }),
   activity: () =>

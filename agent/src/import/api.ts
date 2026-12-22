@@ -1,5 +1,5 @@
 /**
- * The Excel import behind the website (D82): the only code in the agent that writes to Tally (Rule 0, D80).
+ * The Excel import behind the website (D83): the only code in the agent that writes to Tally (Rule 0, D81).
  * Transport free: web/server.ts does the sign-in, Host and Origin checks and hands the request here.
  */
 import { randomBytes } from "node:crypto";

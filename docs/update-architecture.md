@@ -1,5 +1,7 @@
 # Layered install and upgrade (D67)
 
+State: `web` and `agent` upgrades are built (D80 has the exact rules). Still to do: the signing key, the first releases, and the small installer. `runtime` changes only with an installer.
+
 Goal: the installer never changes just because the website or the logic did. Three layers, each shipped and upgraded on its own.
 
 | Layer | What it holds | Changes how often |

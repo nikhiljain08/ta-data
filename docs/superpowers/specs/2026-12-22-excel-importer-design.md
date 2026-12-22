@@ -1,6 +1,8 @@
 # Excel to Tally importer: design
 
-Date: 2026-12-22. Status: for owner review. Allowed by D80 (Rule 0 exception).
+> **Changed (D83):** not a separate app any more. It is the portal's Import page, served by the agent from `agent/src/import/`. Where this file says `importer/`, port 47660 or its own server and token, D83 wins. The import rules below still hold.
+
+Date: 2026-12-22. Status: for owner review. Allowed by D81 (Rule 0 exception).
 
 ## Intent
 The owner has ledgers and vouchers in Excel and wants them in TallyPrime without typing each one.

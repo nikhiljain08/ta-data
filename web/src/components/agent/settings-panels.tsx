@@ -5,17 +5,23 @@ import { Lock } from "lucide-react";
 import { agentCall, useAgentState, useAct, Backup, Chip, Pin, Updates, btn, card, type AgentSnapshot } from "@/components/agent-panel";
 import { StateBlock } from "@/components/ui/state-block";
 
-export function AboutView({ version, port, mode }: { version?: string; port: string; mode?: string }) {
+export function AboutView({ version, port, mode, layers }: { version?: string; port: string; mode?: string; layers?: { runtime: string; agent: string; web: string | null } }) {
   const row = (k: string, v: string) => (<div className="flex justify-between gap-4 border-t border-border py-2 first:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right text-foreground">{v}</dd></div>);
   return (
     <section className={card} aria-label="About">
       <h3 className="text-sm font-semibold text-foreground">About</h3>
       <dl className="text-sm">
-        {row("Version", version ?? "unknown")}
-        {row("Updates", mode === "manual" ? "Manual: you download new versions yourself" : mode ? "Automatic" : "unknown")}
+        {layers ? (
+          <>
+            {row("Website", layers.web ?? "starting")}
+            {row("Sync and calculations", layers.agent)}
+            {row("App", layers.runtime)}
+          </>
+        ) : row("Version", version ?? "unknown")}
+        {row("App updates", mode === "manual" ? "Manual: you download the installer yourself" : mode ? "Automatic" : "unknown")}
         {row("This website runs on", port ? `127.0.0.1, port ${port}` : "127.0.0.1")}
         {row("Data folder", "Held in TallySync's own app-data folder on this computer, encrypted")}
-        {row("Tally", "Read only. TallySync never changes anything in Tally.")}
+        {row("Tally", "Sync only reads. Tally changes only when you import from Excel and confirm.")}
       </dl>
     </section>
   );
@@ -93,7 +99,7 @@ export function SettingsSection() {
       </Group>
       <Group title="This copy of TallySync">
         {s.update ? <UpdatesBlock u={s.update} act={act} /> : null}
-        <AboutView version={s.update?.version} mode={s.update?.mode} port={port} />
+        <AboutView version={s.update?.version} mode={s.update?.mode} layers={s.update?.layers} port={port} />
       </Group>
     </div>
   );
@@ -102,7 +108,7 @@ export function SettingsSection() {
 function UpdatesBlock({ u, act }: { u: NonNullable<AgentSnapshot["update"]>; act: (n: string) => Promise<unknown> }) {
   return (
     <div className="space-y-2">
-      {u.mode === "manual" && <p className="text-xs text-muted-foreground"><Chip tone="info">Manual updates</Chip> This copy does not update itself. When a new version is available, use Download update and install it yourself.</p>}
+      {u.mode === "manual" && <p className="text-xs text-muted-foreground"><Chip tone="info">Manual updates</Chip> {u.components && u.components.kind !== "off" ? "New versions of the website and of sync are installed from here when you ask. A new version of the app itself has to be downloaded and installed by you." : "This copy does not update itself. When a new version is available, use Download update and install it yourself."}</p>}
       <Updates u={u} act={act as never} />
     </div>
   );

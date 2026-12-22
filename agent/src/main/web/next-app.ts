@@ -31,8 +31,11 @@ export interface NextAppOptions {
   agentUrl: () => string;
   token: string;
   secret: string;
+  /** How long the app may take to answer. */
+  timeoutMs?: number;
 }
 
+/** Resolves once the app shows a page and can read data through the agent; otherwise stops it and throws. */
 export async function startNextApp(o: NextAppOptions): Promise<NextApp> {
   const script = join(o.dir, "server.js");
   if (!existsSync(script)) throw new Error("the website app is missing");
@@ -57,25 +60,41 @@ export async function startNextApp(o: NextAppOptions): Promise<NextApp> {
       TALLYSYNC_PROXY_SECRET: o.secret,
     },
   });
-  child.once("exit", () => {
+  const gone = (): void => {
     up = null;
     child = null;
-  });
-  // Ready when the port answers.
-  const deadline = Date.now() + 20_000;
-  void (async () => {
-    while (child !== null && Date.now() < deadline) {
-      const ok = await new Promise<boolean>((resolve) => {
-        const s = createServer();
-        s.once("error", () => resolve(true));
-        s.listen(port, "127.0.0.1", () => s.close(() => resolve(false)));
-      });
-      if (ok) {
-        up = port;
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 200));
+  };
+  child.once("exit", gone);
+  child.once("error", gone);
+  const stop = (): void => void child?.kill();
+  // The agent must not leave the website's process behind when it ends.
+  process.once("exit", stop);
+  const base = `http://127.0.0.1:${port}/w`;
+  const answers = async (path: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${base}${path}`, { headers: { "x-tallysync-proxy": o.secret }, redirect: "manual", signal: AbortSignal.timeout(10_000) });
+      await res.arrayBuffer();
+      return res.status === 200;
+    } catch {
+      return false;
     }
-  })();
-  return { port: () => up, stop: () => void child?.kill() };
+  };
+  const deadline = Date.now() + (o.timeoutMs ?? 60_000);
+  while (child !== null && Date.now() < deadline) {
+    if ((await answers("/reports")) && (await answers("/api/sync/health"))) {
+      up = port;
+      return {
+        port: () => up,
+        stop: () => {
+          process.removeListener("exit", stop);
+          stop();
+        },
+      };
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  const ended = child === null;
+  process.removeListener("exit", stop);
+  stop();
+  throw new Error(ended ? "the website app stopped at once" : "the website app did not answer in time");
 }

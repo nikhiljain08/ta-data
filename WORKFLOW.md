@@ -66,7 +66,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Subagent-driven flow
 - Implementer -> reviewer -> fix loop, one task at a time.
 - Ledger in `.superpowers/sdd/` (git-excluded; not present in this repo yet, unverified).
-- Reviewer checks spec match and Rule 0 (exception: `importer/`, D80) before approval.
+- Reviewer checks spec match and Rule 0 (exception: `agent/src/import/`, D81, D83) before approval.
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
@@ -80,7 +80,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - 2026-12-19: Plan 0 live findings (Tally crash on balance fields, Group Summary route, sign fix, safety stop) in D64, D65. Never send a balance field to a Ledger or StockItem collection; Tally must be health-checked and one request sent at a time.
 - 2026-12-19: `web/` Next app wired to the agent (D66). `agent` `npm run build` now also builds `web/` (`scripts/build-web.mjs`; first run does `npm ci` in `web/`). Run web tests with `npx vitest run` in `web/`. Agent tests: `npx vitest run --exclude test/build.test.ts` while a dev agent runs. After `npm run dev` the website is at 127.0.0.1:47650/w (sign in at / first). The v1 UI replaced the v2 pages the same day.
 
-- To try the update check from source: `TALLYSYNC_UPDATE_DEV=1 npm run dev`; the Home footer shows "Upgrade available" when the release registry has newer layers. Publish script is still to be written.
+- To try the update check from source: `TALLYSYNC_UPDATE_DEV=1 npm run dev`; the Home footer shows "Upgrade available" when the release registry has newer layers. 
 - 2026-12-19: website redesign mockups live in the Claude Design canvas "TallySync Website Redesign" (Dashboard, Vouchers list, Voucher detail, remote PIN page); responsive; invented data only. D72 (remote access) proposed, nothing built.
 - 2026-12-20: web redesign Phase 0 built (shared formatters + components + dev preview page). Run `cd web && npx vitest run`; preview with `npm run dev` then open `/w/dev/components`.
 - 2026-12-21: web Phase 1 shell states built. Try with the mock agent: `/scenario/tally-off` or `/scenario/syncing` on :47651 (see web/MOCK.md).
@@ -90,8 +90,10 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - 2026-12-21: web Phase 5a (Customers/Suppliers by usage, D73) built; mock agent: /w/customers, /w/suppliers.
 - 2026-12-22: web Phases 2b, 5b, 6, 7, 8 and the final review fixes. Run: agent `npx vitest run` (run `npm run build` once first, `build.test.ts` needs the web bundle), web `npx vitest run`, speed `cd agent && npm run mock:big`. Production-like mock: `cd web && npx next build`, then `cd ../agent && MOCK_PROD=1 npm run mock`. Accessibility: with that running, `node web/scripts/a11y-audit.mjs http://127.0.0.1:47651 http://127.0.0.1:47650/w`.
 - 2026-12-22: five pages redesigned (D79). Look at them on the mock: `/w/`, `/w/analytics`, `/w/reports`, `/w/settings`, `/w/sync`. `npm run mock:big` now also times profit and loss and Analytics. CI runs agent and website tests on changes in `agent/` or `web/`.
+- Release one layer (D67, D80), on the developer's computer. Once: `node release-service/scripts/publish.mjs keygen --out <outside the repo>/release-key.pem`, add the printed public key to `SHIPPED_KEYS` in `agent/src/config/update-config.ts`, ship one new installer. Then: raise the version (`web/package.json` or `agent/package.json`), `cd agent && npm run build`, `node release-service/scripts/publish.mjs publish --dir agent/dist/web-app` or `--dir agent/dist/agent-layer` (`--dry-run` first). Publish the agent layer of every installer too: the server only knows what an agent offers from its published row. Build `web` on Windows if it ever gets native modules.
+- `agent/test/update-e2e.test.ts` runs the whole update with the built app; it needs `npm run build:web` first.
 
 
 ## Excel importer
-- Spec and screens: `docs/superpowers/specs/2026-12-22-excel-importer-*`. Plan: `docs/superpowers/plans/2026-12-22-excel-importer.md`. Built. Run `cd importer && npm test && npm run typecheck`; `npm start` to run. Trial: `importer/docs/trial.md`.
+- Code: `agent/src/import/` (tests `cd agent && npx vitest run test/import`), page `web/src/app/(app)/import`, views `web/src/components/import/`. Trial: `docs/import-trial.md`. Spec, screens, plan (first, separate-app version): `docs/superpowers/`.
 - 2026-12-22 review fixes: preview id per tab; unclear replies are `unknown`; aliases, broken cells, date cells, commas, repeated numbers, numbering methods, amount FETCH.

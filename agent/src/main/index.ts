@@ -18,20 +18,36 @@ import { loadOrCreateDbKey, storeDbKey } from "./dbkey";
 import { openReader } from "./query";
 import { openStore } from "./store/local-store";
 import { createTray } from "./tray";
-import { startNextApp, type NextApp } from "./web/next-app";
+import { startNextApp } from "./web/next-app";
+import { WebRunner } from "./web/web-runner";
 import { PinStore } from "./web/pin";
 import { createImportApi } from "../import/api";
 import { importClient } from "../import/client";
 import { openRunLog } from "../import/runlog";
 import { startWebServer, type WebServer } from "./web/server";
 import { ComponentChecker, defaultFetch } from "./components/check";
+import { usablePlan } from "./components/compat";
+import { Layers } from "./components/layers";
+import { AGENT_API, AGENT_VERSION, launcherInfo } from "./layer-info";
 import { applyPlan, ComponentStore } from "./components/install";
 import { loadTrustedKeys, loadUpdateConfig } from "../config/update-config";
 import { fetchLatestVersion } from "./release-check";
-import { getUpdateMode, MANUAL_DOWNLOAD_URL } from "./update-info";
+import { getUpdateMode, MANUAL_DOWNLOAD_URL, parseVersion } from "./update-info";
 import { startUpdater } from "./updater";
 
+// The installed app. The agent code can be newer: it is its own layer (D67).
 const VERSION = app.getVersion();
+const store = new ComponentStore(join(app.getPath("userData"), "components"));
+
+/** The website that came with the installer. */
+function shippedWeb(): { version: string; dir: string } {
+  const dir = app.isPackaged ? join(process.resourcesPath, "web-app") : join(launcherInfo()?.shippedDir ?? import.meta.dirname, "../web-app");
+  try {
+    return { dir, version: parseVersion((JSON.parse(readFileSync(join(dir, "layer.json"), "utf8")) as { version: string }).version) };
+  } catch {
+    return { dir, version: "0.0.0" };
+  }
+}
 
 async function start(): Promise<void> {
   const dir = app.getPath("userData");
@@ -72,6 +88,14 @@ async function start(): Promise<void> {
       save: (g) => writeFileSync(selectionPath, JSON.stringify(g)),
     },
   });
+  // Excel import shares the governor, so sync and import never talk to Tally at the same time.
+  const importTally = importClient(9000);
+  const importer = createImportApi({
+    tally: { post: (xml) => governor.run(() => importTally.post(xml), "steady") },
+    log: openRunLog(join(dir, "import-run.jsonl")),
+    blocked: () => (controller.state === "paused" ? "Sync is paused. Press Resume, then import." : null),
+  });
+
 
   const updateMode = getUpdateMode();
   const updater = startUpdater({
@@ -85,7 +109,7 @@ async function start(): Promise<void> {
       return { stop: () => clearInterval(t) };
     },
     log: (l) => console.log(l),
-    canRestart: () => controller.canRestart(),
+    canRestart: () => controller.canRestart() && !importer.busy(),
   });
 
   let configText: string | null = null;
@@ -96,31 +120,50 @@ async function start(): Promise<void> {
   }
   const updateCfg = loadUpdateConfig(configText, process.env);
   const trustKeys = loadTrustedKeys(configText, process.env);
-  const componentStore = new ComponentStore(join(dir, "components"));
-  // A dev run does not call the release service unless asked to.
+  const bearer = randomBytes(24).toString("hex");
+  const proxySecret = randomBytes(24).toString("hex");
+  let web: WebServer | null = null;
+  const runner = new WebRunner(
+    // The charts and lists are a separate Next.js app on a private port; it reads through this agent with a one-run token (D66).
+    (c) => startNextApp({ dir: c.dir, execPath: process.execPath, agentUrl: () => `http://127.0.0.1:${web?.port ?? 0}`, token: bearer, secret: proxySecret }),
+    (l) => console.error(l),
+  );
+  const closeAll = async (): Promise<void> => {
+    controller.stop();
+    checker.stop();
+    clearInterval(pruneTimer);
+    runner.stop();
+    await web?.close();
+    reader.close();
+    local.close();
+  };
+  const layers = new Layers({
+    store, web: runner, agentVersion: AGENT_VERSION, shippedWeb: shippedWeb(), dataDir: dir,
+    canRestart: () => controller.canRestart() && !importer.busy(),
+    restart: async () => {
+      await closeAll();
+      app.relaunch();
+      app.exit(0);
+    },
+  });
+  // Without a trusted key no download could be accepted, so nothing is offered. A dev run does not call the release service unless asked to.
+  const installed = (): { runtime: string; agent: string; web: string | null } => ({ runtime: VERSION, agent: AGENT_VERSION, web: runner.version() });
   const checker = new ComponentChecker({
-    config: { ...updateCfg.config, enabled: updateCfg.config.enabled && (app.isPackaged || process.env.TALLYSYNC_UPDATE_DEV === "1") },
-    installed: () => ({ runtime: VERSION, agent: VERSION }),
+    config: { ...updateCfg.config, enabled: updateCfg.config.enabled && trustKeys.length > 0 && (app.isPackaged || process.env.TALLYSYNC_UPDATE_DEV === "1") },
+    installed,
+    usable: (plan) => usablePlan(plan, { installed: installed(), runtimeApi: launcherInfo()?.runtimeApi ?? 0, agentApi: AGENT_API, rejected: (id, v) => store.isRejected(id, v) }),
     setTimer: (fn, ms) => {
       const t = setInterval(fn, ms);
       return { stop: () => clearInterval(t) };
     },
     log: (l) => console.log(l),
-    apply: (plan, progress) =>
-      applyPlan(plan, { store: componentStore, platform: updateCfg.config.platform, keys: trustKeys, doFetch: defaultFetch, timeoutMs: 300_000, keepVersions: 2, limits: { maxBytes: 1024 ** 3, maxFiles: 50_000 }, work: join(dir, "components-work"), progress }),
-  });
-  checker.start();
-
-  // Excel import shares the governor, so sync and import never talk to Tally at the same time.
-  const importTally = importClient(9000);
-  const importer = createImportApi({
-    tally: { post: (xml) => governor.run(() => importTally.post(xml), "steady") },
-    log: openRunLog(join(dir, "import-run.jsonl")),
-    blocked: () => (controller.state === "paused" ? "Sync is paused. Press Resume, then import." : null),
+    apply: async (plan, progress) => {
+      const applied = await applyPlan(plan, { store, platform: updateCfg.config.platform, keys: trustKeys, doFetch: defaultFetch, timeoutMs: 300_000, keepVersions: 2, limits: { maxBytes: 1024 ** 3, maxFiles: 50_000 }, work: join(dir, "components-work"), progress, afterActivate: (done, before) => layers.afterActivate(done, before) });
+      void layers.finish(applied);
+      return applied;
+    },
   });
 
-  let web: WebServer | null = null;
-  let nextApp: NextApp | null = null;
   const backups: BackupLike = {
     backup: async (passphrase) => {
       const pick = await dialog.showSaveDialog({ title: "Back up TallySync data", defaultPath: join(app.getPath("documents"), `TallySync-backup-${new Date().toISOString().slice(0, 10)}.tsbak`), filters: [{ name: "TallySync backup", extensions: ["tsbak"] }] });
@@ -144,12 +187,7 @@ async function start(): Promise<void> {
       }
       const sure = await dialog.showMessageBox({ type: "warning", buttons: ["Replace my data", "Cancel"], defaultId: 1, cancelId: 1, message: "Replace the data on this computer with the backup?", detail: "The current data is kept beside it as a .pre-restore file. The agent restarts; open the dashboard again from the tray icon." });
       if (sure.response !== 0) return { ok: false, error: "Cancelled." };
-      controller.stop();
-      clearInterval(pruneTimer);
-      nextApp?.stop();
-      await web?.close();
-      reader.close();
-      local.close();
+      await closeAll();
       try {
         await applyRestore({ prepared, dbPath, keyPath: join(dir, "db.key"), storeKey: (k) => storeDbKey({ storage: safeStorage, path: join(dir, "db.key"), keyHex: k }) });
       } catch {
@@ -162,7 +200,7 @@ async function start(): Promise<void> {
   };
   const agent = createAgentApi(
     controller,
-    { version: VERSION, getState: () => updater.getState(), checkNow: () => updater.checkNow(), installNow: () => updater.installNow(), mode: updateMode, components: () => checker.getState(), applyComponents: () => void checker.apply(), openDownload: () => void shell.openExternal(MANUAL_DOWNLOAD_URL).catch(() => {}) },
+    { version: AGENT_VERSION, getState: () => updater.getState(), checkNow: () => { updater.checkNow(); void checker.checkNow(); }, installNow: () => updater.installNow(), mode: updateMode, components: () => checker.getState(), applyComponents: () => void checker.apply(), layers: installed, openDownload: () => void shell.openExternal(MANUAL_DOWNLOAD_URL).catch(() => {}) },
     backups,
     activity,
   );
@@ -170,18 +208,12 @@ async function start(): Promise<void> {
   // Setup, sync control and the dashboard are one local website (D61, D62). If it cannot start, syncing carries on.
   try {
     const secret = await loadOrCreateDbKey({ storage: safeStorage, path: join(dir, "web.token") });
-    // The charts and lists are a separate Next.js app on a private port; it reads through this agent with a one-run token (D66).
-    const bearer = randomBytes(24).toString("hex");
-    const proxySecret = randomBytes(24).toString("hex");
-    web = await startWebServer({ queries: reader, agent, importer, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => nextApp?.port() ?? null, secret: proxySecret } });
-    const front = web;
-    try {
-      nextApp = await startNextApp({ dir: app.isPackaged ? join(process.resourcesPath, "web-app") : join(import.meta.dirname, "../web-app"), execPath: process.execPath, agentUrl: () => `http://127.0.0.1:${front.port}`, token: bearer, secret: proxySecret });
-    } catch (e) {
-      console.error("dashboard app did not start:", e instanceof Error ? e.message : "unknown error");
-    }
+    web = await startWebServer({ queries: reader, agent, importer, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => runner.port(), secret: proxySecret } });
+    // The tray and syncing do not wait for the pages. The update check does: it reports which website is running.
+    void layers.start().then(() => checker.start());
   } catch (e) {
     console.error("website did not start:", e instanceof Error ? e.message : "unknown error");
+    if (await layers.giveUp()) return;
   }
   const openDashboard = (): void => {
     if (web === null) {
@@ -193,15 +225,7 @@ async function start(): Promise<void> {
     if (process.env["TALLYSYNC_DEV"] === "1") console.log(`dashboard link: ${url}`);
     void shell.openExternal(url).catch(() => {});
   };
-  createTray(controller, openDashboard, () => {
-    controller.stop();
-    clearInterval(pruneTimer);
-    nextApp?.stop();
-    void web?.close();
-    reader.close();
-    local.close();
-    app.exit(0);
-  });
+  createTray(controller, openDashboard, () => void closeAll().finally(() => app.exit(0)));
   controller.start();
   // A second copy of the app only opens the website. The first run (nothing chosen yet) opens it for setup.
   app.on("second-instance", openDashboard);
@@ -214,6 +238,13 @@ async function start(): Promise<void> {
 
 // The lock is taken before the app is ready, so a second copy quits without loading anything.
 function fail(e: unknown): void {
+  // A new agent that cannot even start is undone at once, without a question: the old one and its data come back.
+  if (store.state().trial?.version === AGENT_VERSION) {
+    store.failTrial();
+    app.relaunch();
+    app.exit(1);
+    return;
+  }
   // Our own messages only: the key and the data never appear in them.
   dialog.showErrorBox("TallySync Agent", e instanceof Error ? e.message : "The agent could not start.");
   app.exit(1);

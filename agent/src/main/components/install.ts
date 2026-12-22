@@ -1,10 +1,12 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createWriteStream, mkdirSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { TrustedKey } from "../../config/update-config";
-import { compareVersions } from "../update-info";
-import type { ComponentId, ComponentsFetch, PlanItem } from "./check";
+import type { ComponentsFetch, PlanItem } from "./check";
+import type { ComponentStore, Versions } from "./store";
 import { unpackTarGz, UnpackError, type UnpackLimits } from "./tar";
+
+export { ComponentStore } from "./store";
 
 export class ApplyError extends Error {}
 
@@ -46,79 +48,6 @@ export async function download(item: PlanItem, dest: string, doFetch: Components
   if (got !== item.size || hash.digest("hex") !== item.sha256) throw new ApplyError("The download does not match its checksum.");
 }
 
-export interface StateFile {
-  current: Partial<Record<ComponentId, string>>;
-  previous: Partial<Record<ComponentId, string>>;
-}
-
-/** Layout: `<root>/<component>/<version>/...` and `<root>/state.json`, which names the version in use and the one before it. */
-export class ComponentStore {
-  constructor(private readonly root: string) {}
-
-  state(): StateFile {
-    try {
-      const s = JSON.parse(readFileSync(join(this.root, "state.json"), "utf8")) as Partial<StateFile>;
-      return { current: s.current ?? {}, previous: s.previous ?? {} };
-    } catch {
-      return { current: {}, previous: {} };
-    }
-  }
-
-  private write(s: StateFile): void {
-    mkdirSync(this.root, { recursive: true });
-    const tmp = join(this.root, "state.json.tmp");
-    writeFileSync(tmp, JSON.stringify(s, null, 2));
-    renameSync(tmp, join(this.root, "state.json"));
-  }
-
-  dir(id: ComponentId, version: string): string {
-    return join(this.root, id, version);
-  }
-
-  current(id: ComponentId): string | null {
-    return this.state().current[id] ?? null;
-  }
-
-  has(id: ComponentId, version: string): boolean {
-    return existsSync(this.dir(id, version));
-  }
-
-  activate(id: ComponentId, version: string): void {
-    const s = this.state();
-    if (s.current[id] === version) return;
-    if (s.current[id] !== undefined) s.previous[id] = s.current[id];
-    s.current[id] = version;
-    this.write(s);
-  }
-
-  /** Puts a saved state back, undoing activations. */
-  restore(s: StateFile): void {
-    this.write(s);
-  }
-
-  /** Back to the version before. Returns false when there is none. */
-  rollback(id: ComponentId): boolean {
-    const s = this.state();
-    const prev = s.previous[id];
-    if (prev === undefined || !this.has(id, prev)) return false;
-    s.current[id] = prev;
-    delete s.previous[id];
-    this.write(s);
-    return true;
-  }
-
-  /** Removes old versions, always keeping the current and the previous one and the newest `keep` in all. */
-  prune(id: ComponentId, keep: number): void {
-    const s = this.state();
-    const dir = join(this.root, id);
-    if (!existsSync(dir)) return;
-    const keepSet = new Set([s.current[id], s.previous[id]].filter((v): v is string => v !== undefined));
-    const all = readdirSync(dir).filter((v) => /^\d+\.\d+\.\d+/.test(v)).sort((a, b) => compareVersions(b, a));
-    for (const v of all.slice(0, Math.max(0, keep))) keepSet.add(v);
-    for (const v of all) if (!keepSet.has(v)) rmSync(join(dir, v), { recursive: true, force: true });
-  }
-}
-
 export interface ApplyOptions {
   store: ComponentStore;
   platform: string;
@@ -129,8 +58,8 @@ export interface ApplyOptions {
   limits: UnpackLimits;
   /** A scratch folder for downloads, on the same drive as the store so the final move is a rename. */
   work: string;
-  /** Runs after everything is staged and activated. If it throws, every activation is undone. */
-  afterActivate?: (applied: PlanItem[]) => Promise<void>;
+  /** Runs after everything is staged and activated, with the versions in use before. If it throws, every activation is undone and those versions are not offered again. */
+  afterActivate?: (applied: PlanItem[], before: Versions) => Promise<void>;
   progress?: (step: string) => void;
 }
 
@@ -174,9 +103,10 @@ export async function applyPlan(plan: PlanItem[], o: ApplyOptions): Promise<Plan
       o.store.activate(s.item.component, s.item.version);
       applied.push(s.item);
     }
-    await o.afterActivate?.(applied);
+    await o.afterActivate?.(applied, { current: before.current, previous: before.previous });
   } catch {
     o.store.restore(before);
+    for (const item of applied) o.store.reject(item.component, item.version);
     throw new ApplyError("The upgrade did not start correctly and was undone.");
   } finally {
     rmSync(o.work, { recursive: true, force: true });
