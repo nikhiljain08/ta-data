@@ -66,7 +66,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Subagent-driven flow
 - Implementer -> reviewer -> fix loop, one task at a time.
 - Ledger in `.superpowers/sdd/` (git-excluded; not present in this repo yet, unverified).
-- Reviewer checks spec match and Rule 0 before approval.
+- Reviewer checks spec match and Rule 0 (exception: `importer/`, D73) before approval.
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status

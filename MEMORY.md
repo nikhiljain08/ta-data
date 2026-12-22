@@ -112,3 +112,7 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## Web redesign Phase 2 done in part (Dec 2026)
 - Ledgers and Vouchers keep `type` and `q` in the URL (`useUrlState`, `replace`, search debounced 250 ms; pages wrapped in Suspense) and Export downloads a CSV of the rows on screen (`web/src/lib/csv.ts`: BOM, CRLF, quoting, formula guard). Checked on the mock agent: reload keeps filters, CSV row count equals screen rows. Amounts in CSV use `toFixed(2)` from numbers (lists still arrive as numbers, capped at 1000 rows). Removed the inert "New voucher" button (read-only rule). Deferred to 2b: shared `DataList`, server-side paging/CSV, per-currency totals. Plan: `docs/superpowers/plans/2026-12-21-web-phase2-url-filters-csv.md`. 68 tests pass.
+
+## Excel importer (Dec 2026)
+- D73: Rule 0 now has one exception, `importer/` (Excel to Tally). Not built; design not yet approved.
+- `agent/src/tally/guard.ts` still blocks all writes; the importer must not change it.

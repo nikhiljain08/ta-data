@@ -232,4 +232,4 @@ Before changing anything in the Contracts table: grep the other repos for the ta
 
 ## Keep docs current
 
-After any result (code change, finding, decision, fix, pull/merge), update `MEMORY.md`, `DECISIONS.md` and `WORKFLOW.md` in the same change. Obey `AGENTS.md` (Rule 0: never touch Tally data).
+After any result (code change, finding, decision, fix, pull/merge), update `MEMORY.md`, `DECISIONS.md` and `WORKFLOW.md` in the same change. Obey `AGENTS.md` (Rule 0: never touch Tally data; only exception `importer/`, D73).
