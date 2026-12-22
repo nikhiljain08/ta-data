@@ -63,7 +63,12 @@ The first screen has two downloads. **Template:** headers only. **Sample:** the 
 - Stop button: finishes the current record, sends no more.
 
 ## Screens
-See `2026-12-22-excel-importer-screens.html`: 1 Choose file, 2 Check, 3 Confirm, 4 Sending, 5 Result.
+See `2026-12-22-excel-importer-screens.html`: 1 Choose file, 2 Check, 3 Confirm, 4 Sending, 5 Result. UI rules:
+- Step list on the left; main action in a bar at the bottom.
+- Confirm shows total debit = total credit, filters (All, New, Please look, Skipped), and each voucher opens to its Dr/Cr lines.
+- Errors name the Excel cell and how to fix it.
+- Send stays disabled until the company name is typed.
+- Keyboard use, visible focus, light and dark, works at 390 px width.
 
 ## Security
 Bind 127.0.0.1 only. Reject any other Host header (DNS rebinding). Every POST needs a random per-start token that is inside the page. No CORS headers. Tally host is loopback only.

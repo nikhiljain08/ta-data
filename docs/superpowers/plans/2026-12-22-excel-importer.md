@@ -110,7 +110,7 @@ Routes (JSON): `GET /` page, `GET /api/status`, `GET /api/template`, `GET /api/s
 **Files:** Create `importer/public/{index.html,app.js,app.css}`, `importer/README.md`; Test `importer/test/ui.test.ts`
 **Consumes:** Task 7 routes.
 
-- [ ] Test (Playwright, installed browser, fake Tally): each of the five screens and Tally-off appears; Download template and Download sample each save a file; Next disabled with errors; Send disabled until company name matches; a ledger named `<img src=x>` shows as text.
+- [ ] Test (Playwright, installed browser, fake Tally): each of the five screens and Tally-off appears; Download template and Download sample each save a file; a voucher row opens its Dr/Cr lines by keyboard; filters work; no sideways scroll at 390 px; errors show the cell (`Ledgers D4`, from a new `cell` value: add `cell: string` to `RowError` in Task 1) and can be downloaded; Next disabled with errors; Send disabled until company name matches; a ledger named `<img src=x>` shows as text.
 - [ ] Run: FAIL. Build screens exactly as the screens file (`textContent`, never `innerHTML` with data). Run: PASS. Screenshot and compare. Commit.
 
 ### Task 9: Trial on a real dummy company (owner's Windows PC)
