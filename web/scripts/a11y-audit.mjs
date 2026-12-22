@@ -43,14 +43,17 @@ async function worker() {
   for (let job = jobs.shift(); job !== undefined; job = jobs.shift()) {
     const { route, theme } = job;
     at = `${route} ${theme}`;
-    await page.setViewportSize({ width: 1366, height: 800 });
+    // Half the loads start narrow: a page can go wrong at load that is fine after a resize.
+    const widths = theme === "light" ? [1366, 1024] : [1024, 1366];
+    await page.setViewportSize({ width: widths[0], height: 800 });
     await page.goto(site + route);
     await settle(page);
-    for (const width of [1366, 1024]) {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate((t) => { document.documentElement.classList.remove("light", "dark"); document.documentElement.classList.add(t); }, theme);
       // The sidebar's labels fade when its width changes; measure the end state, not the fade.
       await page.waitForTimeout(700);
+      await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== "running" || x.effect?.getTiming().iterations === Infinity), null, { timeout: 5_000 }).catch(() => {});
       await page.evaluate(axe);
       const r = await page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"], resultTypes: ["violations"] }));
       for (const v of r.violations) for (const n of v.nodes) found.push({ rule: v.id, impact: v.impact, where: `${route} ${theme} ${width}`, target: n.target.join(" "), why: (n.any[0]?.message ?? "").slice(0, 130) });

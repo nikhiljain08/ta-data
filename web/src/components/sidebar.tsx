@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect, createContext, useContext, useMemo } from "react";
+import { useState, useSyncExternalStore, useCallback, useRef, useEffect, createContext, useContext, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -67,15 +67,14 @@ export const MobileNavContext = createContext<MobileNavCtx>({
 export function useMobileNav() { return useContext(MobileNavContext); }
 
 // ── Window width ──────────────────────────────────────────────────────────────
-function useMedia(query: string) {
-  const [on, setOn] = useState(() => (typeof window !== "undefined" ? window.matchMedia(query).matches : false));
-  useEffect(() => {
+function useMedia(query: string): boolean {
+  const subscribe = useCallback((changed: () => void) => {
     const mq = window.matchMedia(query);
-    const handler = (e: MediaQueryListEvent) => setOn(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
+    mq.addEventListener("change", changed);
+    return () => mq.removeEventListener("change", changed);
   }, [query]);
-  return on;
+  // The server cannot know the window: both sides start from false, or React throws the page away and draws it again.
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
 }
 
 // ── Nav structure ──────────────────────────────────────────────────────────────
@@ -221,7 +220,7 @@ export function AppShell({ children }: SidebarProps) {
             // Mobile: fixed overlay, slide from left
             "fixed inset-y-0 left-0 z-50",
             "transition-[transform,width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-            mobileOpen ? "translate-x-0" : "-translate-x-full",
+            mobileOpen ? "translate-x-0" : "-translate-x-full max-md:invisible",
             // Desktop: inline in flex layout (md:relative restores positioning context for resize handle)
             "md:relative md:translate-x-0 md:z-20 md:shrink-0",
             isResizing && "!transition-none",

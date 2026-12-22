@@ -103,7 +103,7 @@ function Done({ onFinish }: { onFinish: () => void }) {
 
 function Shell({ step, children }: { step: number; children: React.ReactNode }) {
   return (
-    <div className="h-full overflow-auto bg-background">
+    <main className="h-full overflow-auto bg-background">
       <div className="mx-auto max-w-xl space-y-6 px-4 py-10">
         <ol className="flex items-center gap-1 text-[11px]" aria-label="Setup steps">
           {STEPS.map((label, i) => (
@@ -115,6 +115,6 @@ function Shell({ step, children }: { step: number; children: React.ReactNode }) 
         </ol>
         <div className="space-y-4">{children}</div>
       </div>
-    </div>
+    </main>
   );
 }

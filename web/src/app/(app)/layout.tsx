@@ -5,8 +5,9 @@ import { SetupBanner } from "@/components/agent-panel";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
+    <>
+      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm print:hidden">Skip to content</a>
     <AppShell>
-      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm print:hidden">Skip to content</a>
       <div className="print:hidden">
         <Topbar />
         <SetupBanner />
@@ -16,5 +17,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
     </AppShell>
+    </>
   );
 }
