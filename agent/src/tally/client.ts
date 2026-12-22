@@ -73,7 +73,7 @@ function describeRequest(xml: string): { id: string; detail: string } {
   const alter = /\$AlterID >= (\d+) And \$AlterID (?:<|&lt;)= (\d+)/.exec(xml);
   if (alter) parts.push(`alter ${alter[1]}-${alter[2]}`);
   else if (/<FETCH>AlterID<\/FETCH>/.test(xml)) parts.push("ids only");
-  if (/<FETCH>GUID, Date<\/FETCH>/.test(xml)) parts.push("list only");
+  if (/<FETCH>GUID, AlterID, Date<\/FETCH>/.test(xml)) parts.push("list only");
   const from = /<SVFROMDATE>(\d{8})</.exec(xml)?.[1];
   const to = /<SVTODATE>(\d{8})</.exec(xml)?.[1];
   if (from !== undefined && to !== undefined) parts.push(`${from}-${to}`);

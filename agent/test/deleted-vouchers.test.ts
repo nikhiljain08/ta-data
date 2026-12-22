@@ -39,10 +39,10 @@ function setup(books: V[]) {
       t.sent.push(xml);
       if (xml.includes("<TYPE>Company</TYPE>")) return wrap('<COMPANY NAME="Acme"><GUID>g</GUID><STARTINGFROM>20240401</STARTINGFROM></COMPANY>');
       if (!xml.includes("<TYPE>Voucher</TYPE>")) return wrap("");
-      if (xml.includes("<FETCH>GUID, Date</FETCH>")) {
+      if (xml.includes("<FETCH>GUID, AlterID, Date</FETCH>")) {
         const o = t.list?.(xml);
         if (o instanceof Error) throw o;
-        return o ?? wrap(shown().map((v) => `<VOUCHER DATE="${v.date}"><DATE TYPE="Date">${v.date}</DATE><GUID TYPE="String">${v.guid}</GUID></VOUCHER>`).join(""));
+        return o ?? wrap(shown().map((v) => `<VOUCHER DATE="${v.date}"><DATE TYPE="Date">${v.date}</DATE><GUID TYPE="String">${v.guid}</GUID><ALTERID TYPE="Number"> ${v.alter}</ALTERID></VOUCHER>`).join(""));
       }
       const m = /AlterID >= (\d+) And \$AlterID &lt;= (\d+)/.exec(xml);
       const rows = shown().filter((v) => (!m || (v.alter >= Number(m[1]) && v.alter <= Number(m[2]))) && (!xml.includes("TSIsPO") || v.type === "Purchase Order"));
@@ -64,7 +64,7 @@ function setup(books: V[]) {
     deletions: { touches: (g, v) => s.voucherTouches(g, v), missing: (g, l) => s.missingVouchers(g, l), remove: (g, v) => s.removeVouchers(g, v) },
   });
   const guids = (): string[] => (s.selectAll("SELECT guid FROM vouchers ORDER BY guid") as { guid: string }[]).map((r) => r.guid);
-  const lists = (): number => t.sent.filter((x) => x.includes("<FETCH>GUID, Date</FETCH>")).length;
+  const lists = (): number => t.sent.filter((x) => x.includes("<FETCH>GUID, AlterID, Date</FETCH>")).length;
   /** First sync, then the first look (nothing deleted yet). */
   const start = async (): Promise<void> => {
     ctl.start();
@@ -77,9 +77,9 @@ function setup(books: V[]) {
 const many = (n: number, from = 1): V[] => Array.from({ length: n }, (_, i) => ({ guid: `v${String(i + from).padStart(3, "0")}`, no: String(i + from), date: `202605${String((i % 28) + 1).padStart(2, "0")}`, alter: i + from }));
 
 describe("vouchers deleted in Tally", () => {
-  it("the request is a plain read of GUID and date", () => {
+  it("the request is a plain read of GUID, AlterID and date", () => {
     const x = buildCollectionRequest("vouchers", { company: "Acme", listOnly: true });
-    expect(x).toContain("<FETCH>GUID, Date</FETCH>");
+    expect(x).toContain("<FETCH>GUID, AlterID, Date</FETCH>");
     expect(() => assertExportOnly(x)).not.toThrow();
   });
 
@@ -121,7 +121,7 @@ describe("vouchers deleted in Tally", () => {
   });
 
   it("DANGER: an empty list, a cut-off list, a voucher without date and a timeout remove nothing", async () => {
-    for (const bad of [wrap(""), "<ENVELOPE><BODY><DATA><COLLECTION><VOUCHER><DATE>20260501</DATE><GUID>v001</GUID></VOUCHER>", wrap("<VOUCHER><GUID>v001</GUID></VOUCHER>"), new TallyTimeout("slow")]) {
+    for (const bad of [wrap(""), "<ENVELOPE><BODY><DATA><COLLECTION><VOUCHER><DATE>20260501</DATE><GUID>v001</GUID><ALTERID>1</ALTERID></VOUCHER>", wrap("<VOUCHER><GUID>v001</GUID><ALTERID>1</ALTERID></VOUCHER>"), new TallyTimeout("slow")]) {
       const h = setup(many(5));
       await h.start();
       h.t.list = () => bad;
@@ -135,7 +135,7 @@ describe("vouchers deleted in Tally", () => {
   it("DANGER: another company's list, or very many missing, removes nothing and is told", async () => {
     const h = setup(many(60));
     await h.start();
-    h.t.list = () => wrap("<VOUCHER><DATE>20260501</DATE><GUID>z1</GUID></VOUCHER><VOUCHER><DATE>20260528</DATE><GUID>z2</GUID></VOUCHER>");
+    h.t.list = () => wrap("<VOUCHER><DATE>20260501</DATE><GUID>z1</GUID><ALTERID>1</ALTERID></VOUCHER><VOUCHER><DATE>20260528</DATE><GUID>z2</GUID><ALTERID>2</ALTERID></VOUCHER>");
     await h.clock.advance(HOUR + DEFAULTS.steadyPollMs);
     expect(h.guids()).toHaveLength(60);
     expect(h.failures).toEqual(["TooManyMissing"]);
@@ -145,7 +145,7 @@ describe("vouchers deleted in Tally", () => {
     h.stop();
     const small = setup(many(4));
     await small.start();
-    small.t.list = () => wrap("<VOUCHER><DATE>20260501</DATE><GUID>z1</GUID></VOUCHER><VOUCHER><DATE>20260528</DATE><GUID>z2</GUID></VOUCHER>");
+    small.t.list = () => wrap("<VOUCHER><DATE>20260501</DATE><GUID>z1</GUID><ALTERID>1</ALTERID></VOUCHER><VOUCHER><DATE>20260528</DATE><GUID>z2</GUID><ALTERID>2</ALTERID></VOUCHER>");
     await small.clock.advance(HOUR + DEFAULTS.steadyPollMs);
     expect(small.guids()).toHaveLength(4);
     small.stop();
@@ -238,5 +238,68 @@ describe("vouchers changed in Tally", () => {
     migrate(db, MIGRATIONS);
     expect(db.prepare("SELECT id FROM vouchers ORDER BY id").all()).toEqual([{ id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }]);
     expect(db.prepare("SELECT count(*) AS n FROM voucher_ledger_entries").get()).toEqual({ n: 0 });
+  });
+});
+
+describe("numbers that start again every year", () => {
+  const old = (n: number): V[] => many(n).map((v) => ({ ...v, guid: `old${v.guid}`, date: v.date.replace("2026", "2025"), alter: v.alter + 1000 }));
+
+  it("both years' vouchers are stored", async () => {
+    const h = setup([...many(5), ...old(5)]);
+    await h.start();
+    expect(h.guids()).toHaveLength(10);
+    h.stop();
+  });
+
+  it("vouchers lost by an earlier version are read again: only those, in small slices, once", async () => {
+    const h = setup([...many(30), ...old(100), { guid: "po", no: "PO1", type: "Purchase Order", date: "20250503", alter: 9000 }]);
+    await h.start();
+    h.s.removeVouchers("g", [...old(100).map((v) => v.guid), "po"]);
+    h.t.sent.length = 0;
+    await h.clock.advance(HOUR + DEFAULTS.steadyPollMs);
+    expect(h.guids()).toHaveLength(131);
+    expect(h.s.selectAll("SELECT guid FROM purchase_orders")).toEqual([{ guid: "po" }]);
+    const ranges = h.t.sent.filter((x) => x.includes("Narration")).map((x) => /AlterID >= (\d+) And \$AlterID &lt;= (\d+)/.exec(x)).filter((m) => m !== null && Number(m[2]) < 1e9).map((m) => [Number(m![1]), Number(m![2])] as const);
+    expect(ranges.length).toBeGreaterThan(2);
+    for (const [a, b] of ranges) {
+      expect(a).toBeGreaterThan(1000);
+      expect(b - a).toBeLessThan(DEFAULTS.maxRecords);
+    }
+    h.t.sent.length = 0;
+    await h.clock.advance(HOUR + DEFAULTS.steadyPollMs);
+    expect(h.t.sent.filter((x) => x.includes("Narration") && /AlterID >= 1\d\d\d /.test(x) && !x.includes("&lt;= 9007"))).toEqual([]);
+    h.stop();
+  });
+
+  it("the update keeps every voucher line and the links, and a broken link undoes it all", () => {
+    const db = new Database(":memory:");
+    db.pragma("foreign_keys = ON");
+    migrate(db, MIGRATIONS.slice(0, 7));
+    db.exec(`INSERT INTO companies (id, guid, name) VALUES (1, 'g', 'A');
+      INSERT INTO vouchers (id, company_id, guid, alter_id, voucher_number, voucher_type, date, narration) VALUES (7,1,'a',1,'5','Sales','20260501','note');
+      INSERT INTO voucher_ledger_entries (company_id, voucher_id, ledger_name, amount) VALUES (1, 7, 'Ravi', 50);
+      INSERT INTO voucher_inventory_entries (company_id, voucher_id, stock_item_name) VALUES (1, 7, 'Pipe');
+      INSERT INTO gst_details (company_id, voucher_id, hsn_code) VALUES (1, 7, '84');
+      INSERT INTO purchase_orders (id, company_id, guid, voucher_number) VALUES (3, 1, 'p', 'PO1');
+      INSERT INTO purchase_order_items (company_id, purchase_order_id, stock_item_name) VALUES (1, 3, 'Pipe')`);
+    const indexes = (): unknown[] => db.prepare("SELECT name FROM sqlite_master WHERE type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
+    const before = indexes() as { name: string }[];
+    migrate(db, MIGRATIONS);
+    expect(db.pragma("foreign_keys", { simple: true })).toBe(1);
+    expect(db.prepare("SELECT id, narration, date FROM vouchers").all()).toEqual([{ id: 7, narration: "note", date: "20260501" }]);
+    for (const t of ["voucher_ledger_entries", "voucher_inventory_entries", "gst_details", "purchase_order_items"]) expect(db.prepare(`SELECT count(*) AS n FROM ${t}`).get()).toEqual({ n: 1 });
+    const after = (indexes() as { name: string }[]).map((x) => x.name);
+    for (const { name } of before) expect(after).toContain(name);
+    expect(after.filter((n) => n.startsWith("tmp_"))).toEqual([]);
+    db.exec("DELETE FROM vouchers");
+    expect(db.prepare("SELECT count(*) AS n FROM voucher_ledger_entries").get()).toEqual({ n: 0 });
+
+    const bad = new Database(":memory:");
+    bad.pragma("foreign_keys = ON");
+    const list = [{ version: 1, sql: "CREATE TABLE p (id INTEGER PRIMARY KEY); CREATE TABLE c (p INTEGER REFERENCES p (id)); INSERT INTO p VALUES (1); INSERT INTO c VALUES (1)" }];
+    migrate(bad, list);
+    expect(() => migrate(bad, [...list, { version: 2, rebuild: true, sql: "DELETE FROM p" }])).toThrow(/lose their parent/);
+    expect(bad.prepare("SELECT count(*) AS n FROM p").get()).toEqual({ n: 1 });
+    expect(bad.pragma("foreign_keys", { simple: true })).toBe(1);
   });
 });

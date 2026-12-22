@@ -24,6 +24,7 @@ export class SyncStore {
     this.db.exec("CREATE TABLE IF NOT EXISTS refresh_parts (company TEXT NOT NULL, part TEXT NOT NULL, PRIMARY KEY (company, part))");
     this.db.exec("CREATE TABLE IF NOT EXISTS dirty (company TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (company, kind, name))");
     this.db.exec("CREATE TABLE IF NOT EXISTS voucher_list (company TEXT PRIMARY KEY, next_at INTEGER NOT NULL, light INTEGER NOT NULL)");
+    this.db.exec("CREATE TABLE IF NOT EXISTS lost_vouchers (company TEXT NOT NULL, alter_id INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (company, alter_id))");
   }
 
   isDone(w: Window): boolean {
@@ -107,6 +108,28 @@ export class SyncStore {
 
   setNextVoucherList(company: string, at: number, light: boolean): void {
     this.db.prepare("INSERT OR REPLACE INTO voucher_list (company, next_at, light) VALUES (?, ?, ?)").run(company, at, light ? 1 : 0);
+  }
+
+  /** Vouchers Tally has and we do not, to be read again. One that was read before is not taken up twice: it would fail the same way. */
+  addLost(company: string, alterIds: readonly number[]): void {
+    const ins = this.db.prepare("INSERT OR IGNORE INTO lost_vouchers (company, alter_id) VALUES (?, ?)");
+    this.db.exec("BEGIN");
+    try {
+      for (const a of alterIds) ins.run(company, a);
+      this.db.exec("COMMIT");
+    } catch (e) {
+      this.db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+
+  lost(company: string, limit: number): number[] {
+    return (this.db.prepare("SELECT alter_id AS a FROM lost_vouchers WHERE company = ? AND done = 0 ORDER BY alter_id DESC LIMIT ?").all(company, limit) as { a: number }[]).map((r) => r.a);
+  }
+
+  lostDone(company: string, alterIds: readonly number[]): void {
+    const up = this.db.prepare("UPDATE lost_vouchers SET done = 1 WHERE company = ? AND alter_id = ?");
+    for (const a of alterIds) up.run(company, a);
   }
 
   checkpoint(company: string, entity: EntityName): number {

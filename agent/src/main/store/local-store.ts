@@ -235,14 +235,19 @@ export class LocalStore {
     return { ledgers: [...ledgers], stock };
   }
 
-  /** Stored vouchers and orders, dated in the days Tally answered for, that are not in its list (D86). Other days are left alone. */
-  missingVouchers(companyGuid: string, list: VoucherList): { missing: string[]; judged: number } {
-    if (list.span === null) return { missing: [], judged: 0 };
+  /**
+   * `lost`: the AlterIDs of listed vouchers, of any day, that are not stored.
+   * `missing`: stored vouchers and orders, dated in the days Tally answered for, that are not in its list (D86). Other days are left alone.
+   */
+  missingVouchers(companyGuid: string, list: VoucherList): { missing: string[]; judged: number; lost: number[] } {
+    if (list.span === null) return { missing: [], judged: 0, lost: [] };
     const rows = this.stmt(
       `SELECT v.guid AS guid FROM vouchers v JOIN companies c ON c.id = v.company_id WHERE c.guid = @c AND v.guid <> '' AND v.date BETWEEN @from AND @to
        UNION SELECT p.guid FROM purchase_orders p JOIN companies c ON c.id = p.company_id WHERE c.guid = @c AND p.guid <> '' AND p.date BETWEEN @from AND @to`,
     ).all({ c: companyGuid, from: list.span.from, to: list.span.to }) as { guid: string }[];
-    return { missing: rows.filter((r) => !list.guids.has(r.guid)).map((r) => r.guid), judged: rows.length };
+    const ours = new Set((this.stmt("SELECT v.guid AS guid FROM vouchers v JOIN companies c ON c.id = v.company_id WHERE c.guid = ?").all(companyGuid) as { guid: string }[]).map((r) => r.guid));
+    const lost = [...list.guids].filter(([g]) => !ours.has(g)).map(([, alter]) => alter);
+    return { missing: rows.filter((r) => !list.guids.has(r.guid)).map((r) => r.guid), judged: rows.length, lost };
   }
 
   /** Removes vouchers that were deleted in Tally from this copy, all or none, and notes how many in the sync history. */
@@ -364,17 +369,17 @@ export class LocalStore {
       if (values[i] === "") throw new Error(`${k} is required`);
     }
     const cols = spec.fields.map((f) => quote(f.out));
-    const keyCols = spec.key.map(quote);
+    // A voucher is its GUID: its number can change, and numbers start again every year (D87). Without a GUID the number and type have to do.
+    const dated = table === "vouchers" || table === "purchase_orders";
+    const byGuid = dated && typeof r["guid"] === "string" && r["guid"] !== "";
+    const keyCols = byGuid ? [quote("guid")] : spec.key.map(quote);
+    const where = !dated ? "" : byGuid ? " WHERE guid <> ''" : " WHERE guid = ''";
     const sets = cols.filter((c) => !keyCols.includes(c)).map((c) => `${c} = excluded.${c}`);
     const sql = `INSERT INTO ${quote(table)} (company_id, ${cols.join(", ")}) VALUES (${["?", ...cols.map(() => "?")].join(", ")})
-      ON CONFLICT (company_id, ${keyCols.join(", ")}) DO UPDATE SET ${sets.join(", ")}, synced_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      ON CONFLICT (company_id, ${keyCols.join(", ")})${where} DO UPDATE SET ${sets.join(", ")}, synced_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       RETURNING id`;
     const row = this.stmt(sql).get(companyId, ...values) as { id: number };
     for (const c of spec.children) this.replaceChildren(c, companyId, row.id, r[c.key]);
-    // Renumbered or changed to another type in Tally: the row under the old number is the same voucher.
-    if ((table === "vouchers" || table === "purchase_orders") && typeof r["guid"] === "string" && r["guid"] !== "") {
-      for (const old of this.stmt(`SELECT id FROM ${table} WHERE company_id = ? AND guid = ? AND id <> ? AND alter_id < ?`).all(companyId, r["guid"], row.id, r["alter_id"] ?? 0) as { id: number }[]) this.deleteRow(table, old.id);
-    }
   }
 
   /** Stock lines go first: their trigger needs the voucher's date to know which stock values are no longer right (D85). */

@@ -39,7 +39,7 @@ export function buildCollectionRequest(
     toDate?: string;
     /** Only the AlterID of each record (a light request that lets the agent plan small slices). */
     idsOnly?: boolean;
-    /** Only the GUID and date of each voucher, to find the ones deleted in Tally. */
+    /** Only the GUID, AlterID and date of each voucher, to compare what Tally has with what is stored. */
     listOnly?: boolean;
     /** Only records whose AlterID is in this closed range (a slice). */
     alter?: { from: number; to: number };
@@ -62,7 +62,7 @@ export function buildCollectionRequest(
     const { from: a, to: b } = o.alter;
     if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < 0 || b < a) throw new RequestBuildError("alter range is not valid");
   }
-  const { scalars, all } = o.idsOnly === true ? { scalars: ["AlterID"], all: ["AlterID"] } : o.listOnly === true ? { scalars: ["GUID", "Date"], all: ["GUID", "Date"] } : fetchList(spec);
+  const { scalars, all } = o.idsOnly === true ? { scalars: ["AlterID"], all: ["AlterID"] } : o.listOnly === true ? { scalars: ["GUID", "AlterID", "Date"], all: ["GUID", "AlterID", "Date"] } : fetchList(spec);
   const sv =
     "<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>" +
     (o.company === undefined ? "" : `<SVCURRENTCOMPANY>${escapeXml(o.company)}</SVCURRENTCOMPANY>`) +

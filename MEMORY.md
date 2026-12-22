@@ -149,10 +149,10 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Fixed on the way: the pickers on every report page (period, dates, all companies, payable) did nothing, because several `useUrlState` setters in one handler overwrite each other. Use `useUrlPatch` for more than one key (`web/test/report-pickers.test.tsx`).
 
 ## Vouchers deleted in Tally (D86, 2026-12-22)
-- Built: `Runner.voucherList`, `Controller.removeDeleted`, `LocalStore.missingVouchers`/`removeVouchers`/`voucherTouches`, migration 8 (GUID index, double rows removed). Tests: `agent/test/deleted-vouchers.test.ts`.
-- **Unverified on live Tally:** the list request (`FETCH GUID, Date`) and how long it takes on a big company.
+- Built: `Runner.voucherList`, `Controller.removeDeleted`, `LocalStore.missingVouchers`/`removeVouchers`/`voucherTouches`, `Runner.readVouchers`, `Controller.readLost`, migration 8 (tables rebuilt, double rows removed). Tests: `agent/test/deleted-vouchers.test.ts`.
+- **Unverified on live Tally:** the list request (`FETCH GUID, AlterID, Date`) and how long it takes on a big company.
 - Not covered: ledgers, stock items and other masters deleted in Tally stay in our copy.
-- **Open bug, found here, not fixed:** vouchers are keyed by (number, type). When numbering starts again each April, "Sales 1" of the new year overwrites "Sales 1" of the old year, so old vouchers are lost from our copy and past figures are too low. The fix is to key by GUID and read all vouchers from Tally once more.
+- Vouchers are keyed by GUID now (D87); the old key (number, type) lost last year's vouchers where numbers start again in April. After the update the lost ones come back by themselves, 600 per sync cycle, so past figures rise for a while.
 
 ## Excel importer (Dec 2026)
 - D81/D83: Rule 0 has one exception, the Excel import. It is the website page Import (`web/src/app/(app)/import`), served by the agent (`agent/src/import/`, `/api/import/*`). The separate `importer/` app is gone. Tested only against a fake Tally; final review findings all fixed. Real-Tally trial (`docs/import-trial.md`) NOT done; dummy company only until it passes. Import XML tags, `LanguageName` alias read and voucher amount FETCH are unverified on TallyPrime 7.
