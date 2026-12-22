@@ -92,4 +92,4 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 
 
 ## Excel importer
-- Spec and screens: `docs/superpowers/specs/2026-12-22-excel-importer-*`. Plan: `docs/superpowers/plans/2026-12-22-excel-importer.md`. Build starts only after owner review.
+- Spec and screens: `docs/superpowers/specs/2026-12-22-excel-importer-*`. Plan: `docs/superpowers/plans/2026-12-22-excel-importer.md`. Built. Run `cd importer && npm test && npm run typecheck`; `npm start` to run. Trial: `importer/docs/trial.md`.

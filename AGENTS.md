@@ -11,7 +11,7 @@ Standing rules. Read this file fully before touching anything.
 ## Rule 0 — zero tolerance (Tally data is never touched, one exception: `importer/`)
 Nothing in this product may change, write to, or disturb the accountant's Tally data, except `importer/` (D79).
 
-`importer/` (Excel to Tally, not built yet) may send `TALLYREQUEST=Import` only when:
+`importer/` (Excel to Tally) may send `TALLYREQUEST=Import` only when:
 - it creates ledgers and vouchers from the user's Excel file; no alter or delete;
 - the user has seen a preview and confirmed;
 - it has its own send code. The agent's `guard.ts` and `TallyClient` are not changed or used to write;
