@@ -80,7 +80,7 @@ const install = (name) => new Promise((done) => {
   spawn(exe, ["/S", `/LOG=${log}`], { env, stdio: "ignore" }).on("exit", (code) => {
     const text = existsSync(log) ? readFileSync(log, "utf8") : "";
     console.log(`--- ${name}: exit ${code} after ${Math.round((Date.now() - started) / 1000)} s\n${text}`);
-    done({ code, text });
+    done({ code, text, seconds: (Date.now() - started) / 1000 });
   });
 });
 const picture = (name) => execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${join(shots, name)}')`]);
@@ -118,10 +118,11 @@ try {
   check("the app runs", running());
   const page = await fetch("http://127.0.0.1:47650/").then((x) => x.status, (e) => String(e));
   check("the website answers", page === 200 || page === 401, String(page));
-  check("no installer files are left behind", !execFileSync("cmd", ["/c", "dir", "/b", tmpdir()], { encoding: "utf8" }).includes("TallySyncSetup-"));
+  check("no installer files are left behind, not even from the window that was killed", !execFileSync("cmd", ["/c", "dir", "/b", tmpdir()], { encoding: "utf8" }).includes("TallySyncSetup-"));
 
   asked.length = 0;
   r = await install("second run");
+  check("the open app answers the installer at once", r.seconds < 60, `${r.seconds} s`);
   check("a second run downloads nothing and works", r.code === 0 && !asked.some((u) => u.startsWith("/runtime")), asked.join(" "));
 
   execFileSync("taskkill", ["/F", "/T", "/IM", id.appExe], { stdio: "ignore" });

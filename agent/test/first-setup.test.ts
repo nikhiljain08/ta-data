@@ -34,6 +34,15 @@ describe("FirstSetup", () => {
     expect(c.calls).toEqual(["check", "apply"]);
     expect(existsSync(file)).toBe(false);
   });
+  it("is running until it is done, so a second start does not begin it again", async () => {
+    writeFileSync(file, "x");
+    const s = new FirstSetup(dir);
+    expect(s.running).toBe(false);
+    const p = s.run(checker({ kind: "upToDate", checkedAt: "" }));
+    expect(s.running).toBe(true);
+    await p;
+    expect(s.running).toBe(false);
+  });
   it("a new agent: the file stays until the restarted app has nothing more to get", async () => {
     writeFileSync(file, "x");
     expect(await new FirstSetup(dir).run(checker(available, { kind: "applied", items: [{ component: "agent", version: "2.0.0" }] }))).toBe(true);

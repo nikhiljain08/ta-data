@@ -10,6 +10,8 @@ const MAX_AGE_MS = 60 * 60 * 1000;
  */
 export class FirstSetup {
   readonly active: boolean;
+  /** From the first step until everything is ready, or until the app restarts. */
+  running = false;
   private readonly path: string;
 
   constructor(dir: string, now: number = Date.now()) {
@@ -44,6 +46,7 @@ export class FirstSetup {
 
   /** Whoever installs asked for the newest version, so it is applied without another click. True = the app restarts now and goes on after that. */
   async run(checker: Pick<ComponentChecker, "checkNow" | "apply" | "getState">): Promise<boolean> {
+    this.running = true;
     this.step("Looking for the newest website");
     await checker.checkNow();
     if (checker.getState().kind === "available") await checker.apply();
@@ -53,6 +56,7 @@ export class FirstSetup {
       return true;
     }
     this.done();
+    this.running = false;
     return false;
   }
 }

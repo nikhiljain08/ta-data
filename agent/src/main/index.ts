@@ -63,7 +63,7 @@ async function start(): Promise<void> {
   const pruneTimer = setInterval(() => void local.pruneSyncRuns(), 6 * 60 * 60 * 1000);
   const selectionPath = join(dir, "companies.json");
   const firstRun = !existsSync(selectionPath);
-  const setup = new FirstSetup(dir);
+  let setup = new FirstSetup(dir);
   const activity = new ActivityLog();
   const governor = new Governor(DEFAULTS, realClock);
   const controller = new Controller({
@@ -238,7 +238,14 @@ async function start(): Promise<void> {
   createTray(controller, openDashboard, () => void closeAll().finally(() => app.exit(0)));
   controller.start();
   // A second copy of the app only opens the website. The first run (nothing chosen yet) opens it for setup.
-  app.on("second-instance", openDashboard);
+  app.on("second-instance", () => {
+    if (setup.running) return;
+    // The small installer was run while the app is open: it waits for an answer, and wants the newest version too.
+    const again = new FirstSetup(dir);
+    if (!again.active) return openDashboard();
+    setup = again;
+    void again.run(checker).then((restarts) => void (restarts || openDashboard()));
+  });
   if (firstRun && !setup.active) openDashboard();
   if (app.isPackaged) {
     // The startup entry is the only thing written outside the app folder (per-user Run key).

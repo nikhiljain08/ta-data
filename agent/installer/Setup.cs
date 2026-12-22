@@ -32,6 +32,8 @@ namespace TallySync.Setup
 
         private void Install(Release release)
         {
+            // Left behind when an earlier run was cut off. Only one copy of this program runs at a time.
+            foreach (string old in Directory.GetDirectories(Path.GetTempPath(), "TallySyncSetup-*")) Remove(old);
             string dir = Path.Combine(Path.GetTempPath(), "TallySyncSetup-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
             try
@@ -62,9 +64,20 @@ namespace TallySync.Setup
             catch (System.ComponentModel.Win32Exception) { throw new SetupException("Windows did not allow the installation to start. An antivirus program may have blocked it."); }
             finally
             {
-                try { Directory.Delete(dir, true); }
+                Remove(dir);
+            }
+        }
+
+        // Windows and antivirus programs can hold a file for a moment after its program has ended.
+        private static void Remove(string dir)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                try { Directory.Delete(dir, true); return; }
+                catch (DirectoryNotFoundException) { return; }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
+                Thread.Sleep(200);
             }
         }
 
