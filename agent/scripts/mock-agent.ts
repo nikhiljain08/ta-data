@@ -115,7 +115,7 @@ const front = await startWebServer({
   app: { port: () => NEXT_PORT, secret: proxySecret }, devApp: true,
 });
 
-let next: ChildProcess | null = spawn("npm", ["run", "dev", "--", "-p", String(NEXT_PORT), "-H", "127.0.0.1"], {
+let next: ChildProcess | null = spawn("npm", ["run", process.env["MOCK_PROD"] === "1" ? "start" : "dev", "--", "-p", String(NEXT_PORT), "-H", "127.0.0.1"], {
   cwd: WEB_DIR, stdio: "inherit", shell: true,
   env: { ...process.env, AGENT_API_URL: `http://127.0.0.1:${front.port}`, AGENT_API_TOKEN: bearer, TALLYSYNC_PROXY_SECRET: proxySecret, NEXT_TELEMETRY_DISABLED: "1" },
 });

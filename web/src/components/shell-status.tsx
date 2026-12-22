@@ -5,10 +5,11 @@ import { useAgentState } from "@/components/agent-panel";
 import { useSyncHealth } from "@/hooks/use-tally-data";
 import { deriveShellState, type ShellState } from "@/lib/shell-state";
 
-export function useShellState(): { state: ShellState | null; lastSyncAt: string | null } {
+export function useShellState(): { state: ShellState | null; lastSyncAt: string | null | undefined } {
   const { data: agent } = useAgentState();
   const { data: health } = useSyncHealth();
-  const lastSyncAt = health?.lastSyncAt ?? null;
+  // undefined = not read yet; null = read, and nothing has ever synced.
+  const lastSyncAt = health?.lastSyncAt;
   return { state: deriveShellState({ agentState: agent?.state, lastSyncAt }), lastSyncAt };
 }
 

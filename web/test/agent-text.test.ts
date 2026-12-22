@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityAdvice, agentHeadline, entityLabel, progressLabel, progressPercent, syncedCounts } from "@/lib/agent-text";
+import { activityAdvice, agentHeadline, entityLabel, progressLabel, progressPercent } from "@/lib/agent-text";
 
 describe("progressPercent", () => {
   it("rounds done over total", () => expect(progressPercent({ done: 1, total: 3 })).toBe(33));
@@ -33,11 +33,3 @@ describe("activityAdvice", () => {
   it("unknown is generic", () => expect(activityAdvice("zzz")).not.toBeNull());
 });
 
-describe("syncedCounts", () => {
-  it("sums per entity", () => {
-    expect(syncedCounts([
-      { entity_type: "ledger", records_synced: 5 }, { entity_type: "ledger", records_synced: 2 }, { entity_type: "voucher", records_synced: 9 },
-    ])).toEqual([{ label: "ledgers", count: 7 }, { label: "vouchers", count: 9 }]);
-  });
-  it("empty", () => expect(syncedCounts([])).toEqual([]));
-});

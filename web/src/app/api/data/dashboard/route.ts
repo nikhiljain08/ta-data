@@ -1,22 +1,21 @@
 export const dynamic = "force-dynamic";
 import type { NextRequest } from "next/server";
-import { num, str } from "@/lib/local/adapt";
-import { guard, json, listAll, scopeOf } from "@/lib/local/serve";
+import { str } from "@/lib/local/adapt";
+import { agentCall } from "@/lib/local/client";
+import { guard, json, scopeOf } from "@/lib/local/serve";
 import { syncData } from "@/lib/local/sync";
+import type { DashboardData, PartyBalance } from "@/lib/domain-types";
+import type { OutstandingResult, OutstandingSide } from "@/lib/reports/types";
 
 export const GET = guard(async (req: NextRequest) => {
-  const { scope, companies } = await scopeOf(req);
+  const { scope } = await scopeOf(req);
   if (scope === null) return json(null);
-  const s = await syncData(scope);
-  const top = async (q: string, key: string) =>
-    (await listAll("ledgers", scope, { q, sort: "balance", dir: "desc", cap: 200 }))
-      .filter((r) => str(r.parent).includes(key) && num(r.balance) > 0).slice(0, 5)
-      .map((r) => ({ name: str(r.name), balance: str(r.balance), state: str(r.state), gstin: str(r.gstin) }));
-  const c = s.counts;
-  return json({
-    syncHealth: s.health,
-    entityCounts: { companies: companies.length, ledgers: c.ledgers ?? 0, vouchers: c.vouchers ?? 0, purchase_orders: c.purchase_orders ?? 0, stock_items: c.stock_items ?? 0, stock_groups: c.stock_groups ?? 0, ledger_groups: c.ledger_groups ?? 0, godowns: c.godowns ?? 0, units: c.units ?? 0, voucher_types: c.voucher_types ?? 0 },
-    recentVersions: [], recentSyncRuns: s.runs.slice(0, 20),
-    topCustomers: await top("Sundry Debtors", "Debtors"), topSuppliers: await top("Sundry Creditors", "Creditors"),
-  });
+  // The Outstanding report knows the group tree, so a party in a sub-group of Sundry Debtors counts, as it does in the overview's total.
+  const top = async (side: OutstandingSide): Promise<PartyBalance[]> =>
+    (await agentCall<OutstandingResult>("report", { kind: "outstanding", company: scope, side, page: 0, pageSize: 5 })).rows
+      .filter((r) => r.is_advance !== true)
+      .map((r) => ({ id: Number(r.id), name: str(r.name), balance: str(r.balance), currency: str(r.currency) || "INR" }));
+  const [sync, topCustomers, topSuppliers] = await Promise.all([syncData(scope), top("receivable"), top("payable")]);
+  const data: DashboardData = { entityCounts: sync.counts, topCustomers, topSuppliers };
+  return json(data);
 });

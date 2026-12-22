@@ -84,18 +84,16 @@ export interface EntityCounts {
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 
 export interface PartyBalance {
+  /** Ledger id. */
+  id: number;
   name: string;
   /** Decimal text. */
   balance: string;
-  state: string;
-  gstin: string;
+  currency: string;
 }
 
 export interface DashboardData {
-  syncHealth: SyncHealth;
-  entityCounts: EntityCounts;
-  recentVersions: EntityVersion[];
-  recentSyncRuns: SyncRun[];
+  entityCounts: Record<string, number>;
   topCustomers: PartyBalance[];
   topSuppliers: PartyBalance[];
 }

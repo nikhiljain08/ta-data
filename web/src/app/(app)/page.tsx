@@ -12,27 +12,30 @@ import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { StateBlock } from "@/components/ui/state-block";
 import { CardGridSkeleton } from "@/components/ui/table-skeleton";
+import { AmountCell } from "@/components/data-list";
+import type { PartyBalance } from "@/lib/domain-types";
 import { useDashboard, useKpiGroups, useMonthlyRevenue, useSyncHealth } from "@/hooks/use-tally-data";
 import { needsAttention } from "@/lib/needs-attention";
 import { formatCompact } from "@/lib/format/money";
 import { cn } from "@/lib/utils";
 
-type Party = { name: string; balance: string; state: string };
 
-function PartyList({ title, rows, href }: { title: string; rows: Party[]; href: string }) {
+function PartyList({ title, rows, failed, href }: { title: string; rows: PartyBalance[] | undefined; failed: boolean; href: string }) {
   return (
     <section className="rounded-xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h2>
         <Link href={href} className="text-xs text-primary hover:underline">See all</Link>
       </div>
-      {rows.length === 0 ? (
+      {rows === undefined ? (
+        <p className="py-4 text-center text-xs text-muted-foreground">{failed ? "This list could not be read" : "Loading"}</p>
+      ) : rows.length === 0 ? (
         <p className="py-4 text-center text-xs text-muted-foreground">Nothing outstanding</p>
       ) : (
         rows.map((r) => (
-          <div key={r.name} className="flex items-center justify-between border-b border-border/50 py-2 text-xs last:border-0">
-            <Link href={`/ledgers?q=${encodeURIComponent(r.name)}`} className="truncate pr-3 text-foreground hover:text-primary">{r.name}</Link>
-            <Money value={r.balance} mode="compact" />
+          <div key={r.id} className="flex items-center justify-between border-b border-border/50 py-2 text-xs last:border-0">
+            <Link href={`/ledger/${r.id}`} className="truncate pr-3 text-foreground hover:text-primary">{r.name}</Link>
+            {r.currency === "INR" ? <Money value={r.balance} mode="compact" /> : <AmountCell value={r.balance} currency={r.currency} />}
           </div>
         ))
       )}
@@ -44,8 +47,8 @@ export default function DashboardPage() {
   const { data: kpi, isLoading, isError, refetch } = useKpiGroups();
   const reduced = useReducedMotion() === true;
   const { data: health } = useSyncHealth();
-  const { data: months = [] } = useMonthlyRevenue();
-  const { data: dash } = useDashboard();
+  const { data: months, isError: monthsError } = useMonthlyRevenue();
+  const { data: dash, isError: dashError } = useDashboard();
   const { state, lastSyncAt } = useShellState();
 
   const attention = kpi ? needsAttention({ companies: kpi.companies, health: health ?? null }) : [];
@@ -91,6 +94,10 @@ export default function DashboardPage() {
             <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sales and purchases by month</h2>
             {!singleCurrency ? (
               <StateBlock kind="empty" title="One currency at a time" hint="Pick a single company to see the monthly chart." />
+            ) : monthsError && !months ? (
+              <StateBlock kind="error" title="The months could not be read" />
+            ) : !months ? (
+              <StateBlock kind="loading" />
             ) : months.length === 0 ? (
               <StateBlock kind="empty" title="No vouchers yet" hint="Months appear after the first sync brings in vouchers." />
             ) : (
@@ -111,8 +118,8 @@ export default function DashboardPage() {
 
           {singleCurrency && (
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <PartyList title="Top customers by balance" rows={dash?.topCustomers ?? []} href="/customers" />
-              <PartyList title="Top suppliers by balance" rows={dash?.topSuppliers ?? []} href="/suppliers" />
+              <PartyList title="Top customers by balance" rows={dash?.topCustomers} failed={dashError} href="/reports/outstanding" />
+              <PartyList title="Top suppliers by balance" rows={dash?.topSuppliers} failed={dashError} href="/reports/outstanding?side=payable" />
             </div>
           )}
         </>

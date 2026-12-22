@@ -23,6 +23,7 @@ import {
   ShoppingCart,
   X,
 } from "lucide-react";
+import { PAGE_LABEL, isActiveNav } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { useCompanies } from "@/hooks/use-tally-data";
 import {
@@ -82,38 +83,38 @@ const navSections = [
   {
     label: "Overview",
     items: [
-      { href: "/", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/", label: PAGE_LABEL["/"], icon: LayoutDashboard },
+      { href: "/analytics", label: PAGE_LABEL["/analytics"], icon: BarChart3 },
     ],
   },
   {
     label: "Finance",
     items: [
-      { href: "/ledgers", label: "Ledgers", icon: BookOpen },
-      { href: "/vouchers", label: "Vouchers", icon: Receipt },
-      { href: "/reports", label: "Reports", icon: FileText },
+      { href: "/ledgers", label: PAGE_LABEL["/ledgers"], icon: BookOpen },
+      { href: "/vouchers", label: PAGE_LABEL["/vouchers"], icon: Receipt },
+      { href: "/reports", label: PAGE_LABEL["/reports"], icon: FileText },
     ],
   },
   {
     label: "Parties",
     items: [
-      { href: "/customers", label: "Customers", icon: Users },
-      { href: "/suppliers", label: "Suppliers", icon: Truck },
+      { href: "/customers", label: PAGE_LABEL["/customers"], icon: Users },
+      { href: "/suppliers", label: PAGE_LABEL["/suppliers"], icon: Truck },
     ],
   },
   {
     label: "Inventory",
     items: [
-      { href: "/stock", label: "Stock Items", icon: Package },
-      { href: "/purchase-orders", label: "Purchase Orders", icon: ShoppingCart },
+      { href: "/stock", label: PAGE_LABEL["/stock"], icon: Package },
+      { href: "/purchase-orders", label: PAGE_LABEL["/purchase-orders"], icon: ShoppingCart },
     ],
   },
   {
     label: "Platform",
     items: [
-      { href: "/sync", label: "Sync Center", icon: Activity },
-      { href: "/companies", label: "Companies", icon: Building2 },
-      { href: "/settings", label: "Settings", icon: Settings },
+      { href: "/sync", label: PAGE_LABEL["/sync"], icon: Activity },
+      { href: "/companies", label: PAGE_LABEL["/companies"], icon: Building2 },
+      { href: "/settings", label: PAGE_LABEL["/settings"], icon: Settings },
     ],
   },
 ];
@@ -321,9 +322,7 @@ export function AppShell({ children }: SidebarProps) {
                 </AnimatePresence>
                 {section.items.map((item) => {
                   const isActive =
-                    item.href === "/"
-                      ? pathname === "/"
-                      : pathname.startsWith(item.href);
+                    isActiveNav(item.href, pathname);
                   return (
                     <Link
                       key={item.href}

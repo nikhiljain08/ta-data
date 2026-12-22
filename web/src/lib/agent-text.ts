@@ -50,12 +50,6 @@ export function activityAdvice(outcome: string): { what: string; advice: string 
   return ADVICE[outcome] ?? ADVICE.error ?? null;
 }
 
-export function syncedCounts(runs: { entity_type: string; records_synced: number }[]): { label: string; count: number }[] {
-  const m = new Map<string, number>();
-  for (const r of runs) m.set(r.entity_type, (m.get(r.entity_type) ?? 0) + r.records_synced);
-  return [...m].map(([k, count]) => ({ label: entityLabel(k), count }));
-}
-
 const FAILURE: Record<string, { text: string; waiting: boolean }> = {
   TallyUnreachable: { text: "Tally was closed or could not be reached", waiting: true },
   TallyTimeout: { text: "Tally took too long to answer", waiting: true },

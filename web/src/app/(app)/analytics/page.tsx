@@ -10,7 +10,7 @@ import { useAnalyticsReport, useCompanies } from "@/hooks/use-tally-data";
 
 export default function AnalyticsPage() {
   const { companyName } = useCompanyContext();
-  const { data: companies, isLoading: companiesLoading } = useCompanies();
+  const { data: companies, isLoading: companiesLoading, isError: companiesError } = useCompanies();
   const scoped = (companies ?? []).filter((c) => companyName === null || c.name === companyName);
   const synced = scoped.filter((c) => c.hasData === true);
   const q = useAnalyticsReport();
@@ -27,6 +27,8 @@ export default function AnalyticsPage() {
       />
       {companiesLoading ? (
         <StateBlock kind="loading" />
+      ) : companiesError && !companies ? (
+        <StateBlock kind="error" title="The companies could not be read" hint="Is TallySync running? Check it, then reload the page." />
       ) : synced.length === 0 ? (
         <StateBlock kind="never-synced" hint="Analytics need synced data. Open Tally and start a sync from Sync Center." />
       ) : q.isError && !result ? (

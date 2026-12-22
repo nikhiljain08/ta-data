@@ -11,6 +11,8 @@ Then open **http://127.0.0.1:47651/open** (a fresh sign-in link; it redirects to
 
 Ports can be changed with `MOCK_PORT`, `MOCK_CONTROL_PORT`, `MOCK_NEXT_PORT`.
 
+`MOCK_PROD=1` serves a finished build (`npm run build` in `web/` first) instead of the dev server. Check accessibility with `node web/scripts/a11y-audit.mjs`.
+
 ## Switching the agent's state (the design needs every one of these)
 
 | URL on port 47651 | What the site sees |

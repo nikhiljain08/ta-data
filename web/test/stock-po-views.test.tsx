@@ -4,7 +4,7 @@ import { StockItemDetail } from "@/components/stock-item-detail";
 import { PoStatusChip } from "@/components/po-status-chip";
 import { PurchaseOrderDetail } from "@/components/purchase-order-detail";
 import { adaptPoRow, adaptPoDetail } from "@/lib/local/po-adapt";
-import { adaptStockDetail, adaptStockRow } from "@/lib/local/stock-adapt";
+import { adaptStockDetail } from "@/lib/local/stock-adapt";
 
 const sraw = { id: 4, company_name: "Acme (mock)", currency: "INR", name: "Cement", parent: "Materials", category: "", base_units: "Bag", hsn_code: "2523", closing_balance: "125000", closing_rate: "380.50", closing_value: "47562500.00" };
 
