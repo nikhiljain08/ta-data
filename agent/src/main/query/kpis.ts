@@ -6,9 +6,14 @@ import type { CompanyInfo, CompanyKpis, CurrencyGroup, KpiResult, KpiValues, Sco
 /** Companies with data: an ok sync of anything but the company header row. */
 export const DATA_RUN = "r.status = 'ok' AND r.entity <> 'companies'";
 
-/** When company `c` was last read without a failure; null = no data ever. A poll that found nothing new only moves its checkpoint's time. */
-export const LAST_SYNC = `(SELECT CASE WHEN max(r.finished_at) IS NULL THEN NULL ELSE max(max(r.finished_at),
-       coalesce((SELECT max(k.updated_at) FROM sync_checkpoints k WHERE k.company_id = c.id AND k.entity <> 'companies'), '')) END
+/**
+ * How fresh company `c`'s figures are; null = no data ever. A poll that found nothing new only moves its checkpoint's time.
+ * While something fails, the answer is the last good read of what fails: one good small read must not make old vouchers look new.
+ */
+export const LAST_SYNC = `(SELECT CASE WHEN max(r.finished_at) IS NULL THEN NULL ELSE coalesce(
+       (SELECT min(k.updated_at) FROM sync_checkpoints k WHERE k.company_id = c.id AND k.entity <> 'companies'
+          AND (SELECT f.status FROM sync_runs f WHERE f.company_id = c.id AND f.entity = k.entity ORDER BY f.id DESC LIMIT 1) = 'error'),
+       max(max(r.finished_at), coalesce((SELECT max(k.updated_at) FROM sync_checkpoints k WHERE k.company_id = c.id AND k.entity <> 'companies'), ''))) END
   FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN})`;
 
 export function listCompanies(sql: Sql): CompanyInfo[] {

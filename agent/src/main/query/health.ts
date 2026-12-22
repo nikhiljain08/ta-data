@@ -48,6 +48,7 @@ export function syncHealth(sql: Sql, now: Date, staleAfterMs: number): SyncHealt
       companyId: c.id, name: c.name, status, lastSyncAt: c.last_sync_at,
       lastError: failing === undefined ? null : { at: failing.run_at ?? "", entity: failing.entity, message: failing.error ?? "" },
       entities,
+      skipped: sql.all<{ entity: string; count: number }>("SELECT entity, count(*) AS count FROM skipped_records WHERE company_id = @c GROUP BY entity ORDER BY entity", { c: c.id }),
       counts: sql.get<Record<string, number>>(COUNTS, { c: c.id }) ?? {},
     };
   });

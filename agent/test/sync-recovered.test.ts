@@ -45,3 +45,32 @@ describe("a poll that found nothing new", () => {
   });
   it("an unknown company is ignored", () => expect(() => fx.store.recordChecked("nope", "ledgers")).not.toThrow());
 });
+
+describe("how fresh the figures are said to be", () => {
+  it("while vouchers fail, a good read of something else does not make them look new", () => {
+    fx.raw("UPDATE sync_checkpoints SET updated_at = '2026-12-01T00:00:00.000Z'");
+    fx.store.recordFailure("g-acme", "vouchers", "TallyTimeout");
+    fx.store.recordChecked("g-acme", "ledger_groups");
+    expect(acme()).toMatchObject({ status: "failing", lastSyncAt: "2026-12-01T00:00:00.000Z" });
+    fx.store.recordChecked("g-acme", "vouchers");
+    expect(Date.parse(acme().lastSyncAt ?? "")).toBeGreaterThan(Date.parse("2026-12-02"));
+  });
+  it("balances are their own part: a clean ledgers read does not clear their failure, a good refresh does", () => {
+    fx.store.recordFailure("g-acme", "balances", "TallyTimeout");
+    fx.store.recordChecked("g-acme", "ledgers");
+    expect(acme()).toMatchObject({ status: "failing", lastError: { entity: "balances" } });
+    fx.store.recordChecked("g-acme", "balances");
+    expect(acme().status).not.toBe("failing");
+  });
+});
+
+describe("records that could not be read", () => {
+  it("are counted once each, and go when the record is read well", () => {
+    fx.store.recordSkipped("g-acme", "units", ["Nos", "Kg", ""]);
+    fx.store.recordSkipped("g-acme", "units", ["Nos"]);
+    expect(acme().skipped).toEqual([{ entity: "units", count: 3 }]);
+    fx.store.writeBatch({ company_guid: "g-acme", entity: "units", records: [{ name: "Nos", guid: "u9", alter_id: 9 }], max_alter_id: 9 });
+    expect(acme().skipped).toEqual([{ entity: "units", count: 2 }]);
+  });
+  it("a company with none says so", () => expect(acme().skipped).toEqual([]));
+});

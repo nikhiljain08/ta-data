@@ -8,7 +8,7 @@ import type { TallyClient } from "../tally/client";
 import { parseEntity } from "../tally/parse";
 import { buildCollectionRequest } from "../tally/requests";
 import { planInitial, type Window } from "../sync/planner";
-import { Runner, type Batch, type BalanceRefresh } from "../sync/runner";
+import { Runner, type Batch, type BalanceRefresh, type SyncPart } from "../sync/runner";
 import type { SyncStore } from "../sync/store";
 
 export type AgentState = "tally-not-found" | "choose-companies" | "syncing" | "idle" | "paused" | "tally-busy";
@@ -22,15 +22,17 @@ export interface ControllerDeps {
   /** Where every batch goes (the local store). A window is marked done only after this resolved. */
   sink: (b: Batch) => Promise<void>;
   /** A window failed before its batches were stored (Tally down, timeout). Not called when the sink itself failed: the store records that. */
-  /** A window was read to its end, with or without new records. */
-  onChecked?: (companyGuid: string, entity: EntityName) => void;
-  onFailure?: (companyGuid: string, entity: EntityName, message: string) => void;
+  onFailure?: (companyGuid: string, entity: SyncPart, message: string) => void;
+  /** A window was read to its end, with or without new records, or balances were read and stored. */
+  onChecked?: (companyGuid: string, entity: SyncPart) => void;
+  /** Records that came but could not be read. */
+  onSkipped?: (companyGuid: string, entity: EntityName, keys: string[]) => void;
   /** Called with Tally's open companies each time they are read, before any batch of this cycle is sent. */
   onCompanies?: (companies: { guid: string; name: string; booksFrom: string }[]) => void;
   /** Which companies the user chose. Default: kept in memory only. */
   selection?: { load(): string[] | null; save(guids: string[]): void };
   /** Reads the ledger groups the store knows and writes refreshed balances back (closing columns only). */
-  balances?: { groups(companyGuid: string): string[]; groupsOf(companyGuid: string, ledgerNames: string[]): string[]; apply(companyGuid: string, data: BalanceRefresh): void };
+  balances?: { groups(companyGuid: string): string[]; groupsOf(companyGuid: string, ledgerNames: string[]): string[]; apply(companyGuid: string, data: BalanceRefresh): void; stockSynced?(companyGuid: string): boolean };
   /** Initial windows run only inside these local hours (wraps past midnight). Default: any time. */
   initialHours?: { fromHour: number; toHour: number } | null;
   /** Local hour of a timestamp. Default: the machine's local time. */
@@ -80,6 +82,10 @@ export class Controller {
       cfg: d.cfg,
       // A window is marked done only after its batches were stored, so the sink waits for the write.
       sink: (b) => this.write(b),
+      onSkipped: (guid, entity, keys) => {
+        log.warn("records could not be read", { entity, count: keys.length });
+        d.onSkipped?.(guid, entity, keys);
+      },
       guidOf: (name) => this.companies.find((c) => c.name === name)?.guid ?? "",
     });
   }
@@ -236,15 +242,34 @@ export class Controller {
       const finished = enabled.filter((c) => this.d.store.isInitialDone(c.name));
       const fresh = enabled.filter((c) => !this.d.store.isInitialDone(c.name));
       // Tally reads stay serial in the governor.
-      await Promise.all(finished.map((c) => this.runWindows(c, this.steadyPlan(c, today), "steady")));
-      for (const c of finished) await this.refreshBalances(c, today);
+      // One company's problem must not keep the others from being read. But when Tally itself is gone or does not answer, asking on for
+      // the next company would only add load (D65), so that ends the cycle.
+      let first: unknown;
+      const attempt = async (work: () => Promise<void>): Promise<boolean> => {
+        try {
+          await work();
+          return true;
+        } catch (e) {
+          if (e instanceof TallyUnreachable || e instanceof TallyTimeout || e instanceof GovernorDisposedError) throw e;
+          first ??= e;
+          return false;
+        }
+      };
+      const read = await Promise.allSettled(finished.map((c) => attempt(() => this.runWindows(c, this.steadyPlan(c, today), "steady"))));
+      const down = read.find((r) => r.status === "rejected");
+      if (down !== undefined) throw down.reason;
+      for (const c of finished) await attempt(() => this.refreshBalances(c, today));
       if (this.initialAllowed()) {
         for (const c of fresh) {
-          await this.runWindows(c, planInitial(c.name, c.booksFrom, today), "initial");
-          this.d.store.setInitialDone(c.name);
-          await this.refreshBalances(c, today);
+          await attempt(async () => {
+            await this.runWindows(c, planInitial(c.name, c.booksFrom, today), "initial");
+            if (this.stopped) return;
+            this.d.store.setInitialDone(c.name);
+            await this.refreshBalances(c, today);
+          });
         }
       }
+      if (first !== undefined) throw first;
       if (!this.paused) this.setState("idle");
     } catch (e) {
       this.classify(e, "idle");
@@ -262,6 +287,8 @@ export class Controller {
     if (b === undefined || this.stopped) return;
     const first = !this.d.store.isRefreshed(c.name);
     const dirty = this.d.store.dirty(c.name);
+    // Refreshed by a version that did not note it: read the Stock Summary once, or a true zero stock stays "Not available yet".
+    if (!first && b.stockSynced?.(c.guid) === false) dirty.stock = true;
     if (!first && dirty.ledgers.length === 0 && !dirty.stock) return;
     try {
       if (first) {
@@ -284,6 +311,7 @@ export class Controller {
         this.d.store.markRefreshed(c.name);
         this.d.store.clearRefreshParts(c.name);
         this.d.store.clearDirty(c.name, dirty);
+        this.d.onChecked?.(c.guid, "balances");
         return;
       }
       const groups = b.groupsOf(c.guid, dirty.ledgers);
@@ -291,9 +319,10 @@ export class Controller {
       const data = await this.runner.refreshBalances(c.name, c.booksFrom, today, groups, dirty.stock, "steady");
       b.apply(c.guid, data);
       this.d.store.clearDirty(c.name, dirty);
+      this.d.onChecked?.(c.guid, "balances");
     } catch (e) {
       log.warn("balance refresh failed", { error: e instanceof Error ? e.name : "unknown" });
-      this.recordFailure(c, "ledgers", e);
+      this.recordFailure(c, "balances", e);
       throw e;
     }
   }
@@ -317,7 +346,7 @@ export class Controller {
     }
   }
 
-  private recordFailure(c: Found, entity: EntityName, e: unknown): void {
+  private recordFailure(c: Found, entity: SyncPart, e: unknown): void {
     if (this.d.onFailure === undefined || e instanceof GovernorDisposedError) return;
     if (typeof e === "object" && e !== null && this.sinkErrors.has(e)) return;
     // The class name only: messages can carry paths or values.

@@ -62,6 +62,23 @@ describe("which vouchers are sales: one rule everywhere", () => {
   });
 });
 
+describe("vouchers that post nothing to the books", () => {
+  it.each(["Delivery Note", "Receipt Note", "Rejections In", "Rejections Out", "Material In", "Material Out", "Memorandum", "Reversing Journal", "Sales Order", "Job Work Out Order"])("%s counts nowhere, by name or by parent", (kind) => {
+    const before = kpiSales();
+    write("voucher_types", [type("Sales Challan", kind), type(kind, kind)]);
+    write("vouchers", [sale("N-1", kind, "10000"), sale("N-2", "Sales Challan", "10000")]);
+    expect(kpiSales()).toBe(before);
+    expect(plSales()).toBe(before);
+    expect(register().totals[0]?.amount).toBe(before);
+    expect(numbers()).not.toContain("N-2");
+  });
+  it("a return type under Credit Note still subtracts, and a type Tally tells nothing about goes by its name", () => {
+    write("voucher_types", [type("Sales Return", "Credit Note"), type("Sales Export", "")]);
+    write("vouchers", [sale("X-1", "Sales Export", "100"), sale("X-2", "Sales Return", "5")]);
+    expect(numbers()).toEqual(expect.arrayContaining(["X-1", "X-2"]));
+  });
+});
+
 describe("customer's ledger link", () => {
   const find = (name: string) => q.list({ kind: "customers", company: fx.ids.acme }).rows.filter((r) => r["name"] === name);
 

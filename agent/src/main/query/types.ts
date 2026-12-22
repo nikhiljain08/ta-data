@@ -148,6 +148,8 @@ export interface CompanySyncHealth {
   lastSyncAt: string | null;
   lastError: { at: string; entity: string; message: string } | null;
   entities: EntitySync[];
+  /** Records Tally sent that could not be read: they are missing from the figures. */
+  skipped: { entity: string; count: number }[];
   /** Row counts of what is stored. */
   counts: Record<string, number>;
 }

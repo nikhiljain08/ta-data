@@ -30,6 +30,8 @@ const num = (expr: string) => ({ expr });
 const VOUCHER_AMOUNT = "(SELECT coalesce(SUM(abs(e.amount)), 0) FROM voucher_ledger_entries e WHERE e.voucher_id = x.id AND e.is_deemed_positive = 1)";
 const PO_AMOUNT = "(SELECT coalesce(SUM(i.amount), 0) FROM purchase_order_items i WHERE i.purchase_order_id = x.id)";
 const PO_ORDERED = "(SELECT coalesce(SUM(i.quantity), 0) FROM purchase_order_items i WHERE i.purchase_order_id = x.id)";
+// Item by item: one item billed twice over must not hide another that was never billed.
+const PO_PENDING = "(SELECT coalesce(SUM(max(i.quantity - i.billed_qty, 0)), 0) FROM purchase_order_items i WHERE i.purchase_order_id = x.id)";
 const PO_BILLED = "(SELECT coalesce(SUM(i.billed_qty), 0) FROM purchase_order_items i WHERE i.purchase_order_id = x.id)";
 // A ledger's balance on its own side: positive = normal side, negative = the opposite side (an advance, an overdraft).
 // Tally exports a debit balance as negative (checked on live TallyPrime 7, Plan 0), so a debit-side ledger is -closing.
@@ -71,7 +73,7 @@ function partySpec(family: "Sales" | "Purchase"): ListSpec {
 }
 
 // Same rules as the website's status chip: fully billed = something billed and nothing left to bill.
-const PO_FULLY_BILLED = `(${PO_BILLED} <> 0 AND ${PO_ORDERED} - ${PO_BILLED} <= 0)`;
+const PO_FULLY_BILLED = `(${PO_BILLED} <> 0 AND ${PO_PENDING} <= 0)`;
 const PO_STATUS_SQL: Readonly<Record<PoStatusFilter, string>> = {
   pending: `(x.is_cancelled = 0 AND x.is_optional = 0 AND NOT ${PO_FULLY_BILLED})`,
   billed: `(x.is_cancelled = 0 AND x.is_optional = 0 AND ${PO_FULLY_BILLED})`,
@@ -123,7 +125,7 @@ const SPECS: Readonly<Record<ListKind, ListSpec>> = {
     from: `purchase_orders x ${JOIN_CO}`,
     columns: `x.voucher_number AS voucher_number, x.date AS date, x.party_ledger AS party_ledger, x.narration AS narration, x.order_due_date AS order_due_date,
       CAST(${PO_AMOUNT} AS TEXT) AS amount, CAST(${PO_ORDERED} AS TEXT) AS ordered_qty, CAST(${PO_BILLED} AS TEXT) AS billed_qty,
-      CAST(${PO_ORDERED} - ${PO_BILLED} AS TEXT) AS pending_qty,
+      CAST(${PO_PENDING} AS TEXT) AS pending_qty,
       (SELECT count(*) FROM purchase_order_items i WHERE i.purchase_order_id = x.id) AS item_count,
       x.is_cancelled AS is_cancelled, x.is_optional AS is_optional`,
     moneyCols: ["amount", "ordered_qty", "billed_qty", "pending_qty"],
@@ -131,7 +133,7 @@ const SPECS: Readonly<Record<ListKind, ListSpec>> = {
     searchCols: ["x.voucher_number", "x.party_ledger", "x.narration"],
     sorts: {
       date: num("x.date"), voucher_number: txt("x.voucher_number"), party_ledger: txt("x.party_ledger"), order_due_date: txt("x.order_due_date"),
-      amount: num(PO_AMOUNT), pending_qty: num(`(${PO_ORDERED} - ${PO_BILLED})`),
+      amount: num(PO_AMOUNT), pending_qty: num(PO_PENDING),
     },
     defaultSort: "date",
     defaultDir: "desc",

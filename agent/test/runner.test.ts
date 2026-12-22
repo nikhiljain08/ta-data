@@ -41,8 +41,9 @@ function setup(o: Partial<AgentConfig> & { now?: () => number } = {}, respond: (
     }
     batches.push(b);
   };
-  const runner = new Runner({ tally, governor: new Governor(c, new FakeClock()), store, sink, cfg: c, guidOf: (n) => `guid-of-${n}`, now });
-  return { runner, store, batches, sent, state, w };
+  const skipped: string[][] = [];
+  const runner = new Runner({ onSkipped: (_g, _e, keys) => void skipped.push(keys), tally, governor: new Governor(c, new FakeClock()), store, sink, cfg: c, guidOf: (n) => `guid-of-${n}`, now });
+  return { runner, skipped, store, batches, sent, state, w };
 }
 
 describe("Runner.runWindow", () => {
@@ -260,5 +261,26 @@ describe("cool-off after a very slow answer", () => {
     await t.runner.runWindow(t.w, "initial");
     expect(t.sent[0]).toContain(`>= ${resumedAt + 1}`);
     expect(t.store.checkpoint("Acme", "units")).toBe(20);
+  });
+});
+
+describe("records that cannot be read", () => {
+  const xml = `<ENVELOPE><BODY><DATA><COLLECTION><UNIT NAME="good"><GUID>g1</GUID><ALTERID>1</ALTERID></UNIT><UNIT NAME="bad"><GUID>g2</GUID><ALTERID>two</ALTERID></UNIT></COLLECTION></DATA></BODY></ENVELOPE>`;
+  it("are told by key, and the rest is stored", async () => {
+    const t = setup({}, () => xml);
+    await t.runner.runWindow(t.w, "initial");
+    expect(t.batches.flatMap((b) => b.records.map((r) => r["name"]))).toEqual(["good"]);
+    expect(t.skipped).toEqual([["bad"]]);
+  });
+  it("are told also when storing the window fails", async () => {
+    const t = setup({}, () => xml);
+    t.state.failAt = 1;
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toThrow("cloud down");
+    expect(t.skipped).toEqual([["bad"]]);
+  });
+  it("a clean window tells nothing", async () => {
+    const t = setup();
+    await t.runner.runWindow(t.w, "initial");
+    expect(t.skipped).toEqual([]);
   });
 });

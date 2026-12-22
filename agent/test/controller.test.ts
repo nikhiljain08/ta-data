@@ -312,4 +312,38 @@ describe("balance refresh", () => {
     expect(t.sent.some((x) => x.includes("<ID>Stock Summary</ID>"))).toBe(true);
     t.ctl.stop();
   });
+
+  it("one company's failed balances do not stop the next company's", async () => {
+    const applied: string[] = [];
+    const t = setup({
+      respond: (xml) => (xml.includes("<TYPE>Company</TYPE>") ? wrap(company("Acme", "g-acme") + company("Beta", "g-beta")) : EMPTY),
+      balances: { groups: () => [], groupsOf: () => [], apply: (g) => {
+        if (g === "g-acme") throw new Error("cannot store");
+        applied.push(g);
+      } },
+    });
+    t.ctl.start();
+    await t.clock.advance(1000);
+    await t.ctl.chooseCompanies(["g-acme", "g-beta"]);
+    await t.clock.advance(1000);
+    expect(applied).toContain("g-beta");
+    expect(t.checked).toContainEqual({ guid: "g-beta", entity: "balances" });
+    expect(t.checked).not.toContainEqual({ guid: "g-acme", entity: "balances" });
+    expect(t.failures).toContainEqual({ guid: "g-acme", entity: "balances", message: "Error" });
+    t.ctl.stop();
+  });
+
+  it("reads the Stock Summary once more when it was never noted as read", async () => {
+    let synced = false;
+    const t = setup({ balances: { groups: () => [], groupsOf: () => [], stockSynced: () => synced, apply: () => {} } });
+    t.store.setInitialDone("Acme");
+    t.store.markRefreshed("Acme");
+    t.setSelection(["g-acme"]);
+    t.ctl.start();
+    await t.ctl.chooseCompanies(["g-acme"]);
+    await t.clock.advance(1000);
+    const n = t.sent.filter((x) => x.includes("<ID>Stock Summary</ID>")).length;
+    expect(n).toBeGreaterThanOrEqual(1);
+    t.ctl.stop();
+  });
 });

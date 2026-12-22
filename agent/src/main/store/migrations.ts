@@ -287,4 +287,18 @@ UPDATE companies SET stock_synced_at = (
 );
 `,
   },
+  {
+    version: 6,
+    // Records Tally sent that could not be read (a bad amount, no number). They are missing from every figure, and the checkpoint has moved
+    // past them, so without this list the site would say all is well. A row goes away when the same record is read properly later.
+    sql: `
+CREATE TABLE skipped_records (
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  entity TEXT NOT NULL,
+  record_key TEXT NOT NULL,
+  first_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (company_id, entity, record_key)
+) WITHOUT ROWID;
+`,
+  },
 ];
