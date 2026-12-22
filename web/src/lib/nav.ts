@@ -8,7 +8,7 @@ export interface Crumb {
 
 /** The one place that names the pages: the sidebar and the breadcrumb both use it, so they cannot disagree. */
 export const PAGE_LABEL = {
-  "/": "Dashboard", "/analytics": "Analytics", "/ledgers": "Ledgers", "/vouchers": "Vouchers", "/reports": "Reports",
+  "/": "Dashboard", "/analytics": "Analytics", "/ledgers": "Ledgers", "/vouchers": "Vouchers", "/reports": "Reports", "/import": "Import",
   "/customers": "Customers", "/suppliers": "Suppliers", "/stock": "Stock items", "/purchase-orders": "Purchase orders",
   "/sync": "Sync Center", "/companies": "Companies", "/settings": "Settings",
 } as const;

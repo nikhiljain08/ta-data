@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vitest";
-import { listCompanies, readState } from "../src/state";
-import { TallyNoReply, TallyOff, tallyClient } from "../src/tally";
+import { listCompanies, readState } from "../../src/import/state";
+import { TallyNoReply, TallyOff, importClient } from "../../src/import/client";
 import { startFakeTally, type FakeOptions } from "./fake-tally";
 
 let close: (() => Promise<void>) | undefined;
@@ -8,7 +8,7 @@ afterEach(async () => { await close?.(); close = undefined; });
 async function fake(o: FakeOptions = {}) {
   const f = await startFakeTally(o);
   close = f.close;
-  return { f, t: tallyClient(f.port, 500) };
+  return { f, t: importClient(f.port, 500) };
 }
 
 test("refused port is TallyOff", async () => {

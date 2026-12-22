@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { expect, test } from "vitest";
-import { readWorkbook, resultWorkbook, sampleWorkbook, templateWorkbook } from "../src/excel";
+import { readWorkbook, resultWorkbook, sampleWorkbook, templateWorkbook } from "../../src/import/excel";
 import { book, sale } from "./helpers";
 
 test("groups rows with the same Ref into one voucher", async () => {

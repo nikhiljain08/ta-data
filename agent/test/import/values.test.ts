@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { escapeXml, money, norm, toDate, toPaise } from "../src/values";
+import { escapeXml, money, norm, toDate, toPaise } from "../../src/import/values";
 
 test("money is read as exact paise", () => {
   expect(toPaise("1,180.00")).toBe(118000);

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Voucher } from "../src/types";
-import { ledgerXml, parseReply, voucherXml } from "../src/xml";
+import type { Voucher } from "../../src/import/types";
+import { ledgerXml, parseReply, voucherXml } from "../../src/import/xml";
 
 const v: Voucher = { row: 2, ref: "1", date: "20261201", type: "Sales", number: "S-1", narration: "a <b>", lines: [
   { row: 2, ledger: "A & Co", paise: 118000, debit: true }, { row: 3, ledger: "Sales", paise: 118000, debit: false }] };

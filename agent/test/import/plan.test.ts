@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { readWorkbook, sampleWorkbook } from "../src/excel";
-import { buildPlan, partyOf, voucherKey } from "../src/plan";
-import type { Ledger, TallyState, Voucher, VType } from "../src/types";
+import { readWorkbook, sampleWorkbook } from "../../src/import/excel";
+import { buildPlan, partyOf, voucherKey } from "../../src/import/plan";
+import type { Ledger, TallyState, Voucher, VType } from "../../src/import/types";
 
 const state = (o: Partial<TallyState> = {}): TallyState => ({
   company: "Demo",

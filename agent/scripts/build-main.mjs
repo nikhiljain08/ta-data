@@ -20,7 +20,7 @@ for (const name of ["index"]) {
     format: "cjs",
     target: "node22",
     // Runtime deps stay in node_modules, which electron-builder packs from package.json.
-    external: ["electron", "electron-updater", "saxes", "better-sqlite3-multiple-ciphers"],
+    external: ["electron", "electron-updater", "saxes", "better-sqlite3-multiple-ciphers", "exceljs"],
     // Source is ESM; these two are the only import.meta uses (store.ts, index.ts).
     define: {
       "import.meta.url": "__importMetaUrl",

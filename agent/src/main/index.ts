@@ -20,6 +20,9 @@ import { openStore } from "./store/local-store";
 import { createTray } from "./tray";
 import { startNextApp, type NextApp } from "./web/next-app";
 import { PinStore } from "./web/pin";
+import { createImportApi } from "../import/api";
+import { importClient } from "../import/client";
+import { openRunLog } from "../import/runlog";
 import { startWebServer, type WebServer } from "./web/server";
 import { ComponentChecker, defaultFetch } from "./components/check";
 import { applyPlan, ComponentStore } from "./components/install";
@@ -108,6 +111,14 @@ async function start(): Promise<void> {
   });
   checker.start();
 
+  // Excel import shares the governor, so sync and import never talk to Tally at the same time.
+  const importTally = importClient(9000);
+  const importer = createImportApi({
+    tally: { post: (xml) => governor.run(() => importTally.post(xml), "steady") },
+    log: openRunLog(join(dir, "import-run.jsonl")),
+    blocked: () => (controller.state === "paused" ? "Sync is paused. Press Resume, then import." : null),
+  });
+
   let web: WebServer | null = null;
   let nextApp: NextApp | null = null;
   const backups: BackupLike = {
@@ -162,7 +173,7 @@ async function start(): Promise<void> {
     // The charts and lists are a separate Next.js app on a private port; it reads through this agent with a one-run token (D66).
     const bearer = randomBytes(24).toString("hex");
     const proxySecret = randomBytes(24).toString("hex");
-    web = await startWebServer({ queries: reader, agent, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => nextApp?.port() ?? null, secret: proxySecret } });
+    web = await startWebServer({ queries: reader, agent, importer, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => nextApp?.port() ?? null, secret: proxySecret } });
     const front = web;
     try {
       nextApp = await startNextApp({ dir: app.isPackaged ? join(process.resourcesPath, "web-app") : join(import.meta.dirname, "../web-app"), execPath: process.execPath, agentUrl: () => `http://127.0.0.1:${front.port}`, token: bearer, secret: proxySecret });

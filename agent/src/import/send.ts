@@ -1,5 +1,5 @@
 import type { RunLog } from "./runlog";
-import { TallyOff } from "./tally";
+import { TallyOff } from "./client";
 import type { Item, Ledger, Plan, Result, Tally, Voucher } from "./types";
 import { norm } from "./values";
 import { ledgerXml, parseReply, voucherXml } from "./xml";

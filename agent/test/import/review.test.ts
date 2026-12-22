@@ -1,35 +1,35 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
 import { expect, test } from "vitest";
-import { readWorkbook } from "../src/excel";
-import { buildPlan, voucherKey } from "../src/plan";
-import { openRunLog } from "../src/runlog";
-import { startServer } from "../src/server";
-import { readState } from "../src/state";
-import { tallyClient } from "../src/tally";
-import type { TallyState, Voucher } from "../src/types";
-import { toPaise } from "../src/values";
-import { parseReply } from "../src/xml";
+import { readWorkbook } from "../../src/import/excel";
+import { buildPlan, voucherKey } from "../../src/import/plan";
+import { openRunLog } from "../../src/import/runlog";
+import { createImportApi } from "../../src/import/api";
+import { readState } from "../../src/import/state";
+import { importClient } from "../../src/import/client";
+import type { TallyState, Voucher } from "../../src/import/types";
+import { toPaise } from "../../src/import/values";
+import { parseReply } from "../../src/import/xml";
 import { startFakeTally } from "./fake-tally";
 import { book, sale } from "./helpers";
 
 test("C1: a second tab cannot change what the first tab sends", async () => {
   const fake = await startFakeTally({ ledgers: ["Cash", "ABC Traders", "Sales", "CGST", "SGST"].map((name) => ({ name })) });
-  const dir = mkdtempSync(join(tmpdir(), "imp-"));
-  writeFileSync(join(dir, "p.html"), "__TOKEN__");
-  const s = await startServer({ tally: tallyClient(fake.port, 500), log: openRunLog(join(dir, "r")), port: 0, page: join(dir, "p.html") });
-  const token = await (await fetch(s.url)).text();
-  const post = (path: string, body: Buffer | object) => fetch(s.url + path, { method: "POST", headers: { "x-token": token }, body: Buffer.isBuffer(body) ? new Uint8Array(body) : JSON.stringify(body) });
-  const a = await (await post("api/check?company=Demo", await book([], sale("A", "A-1")))).json() as any;
-  const b = await (await post("api/check?company=Demo", await book([], sale("B", "B-1")))).json() as any;
+  const api = createImportApi({ tally: importClient(fake.port, 500), log: openRunLog(join(mkdtempSync(join(tmpdir(), "imp-")), "r")) });
+  const post = async (action: string, body: Buffer | object) => {
+    const out = await api.post(action, new URLSearchParams("company=Demo"), Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body)));
+    return out as { status: number; json: any };
+  };
+  const a = (await post("check", await book([], sale("A", "A-1")))).json;
+  const b = (await post("check", await book([], sale("B", "B-1")))).json;
   expect(a.id).not.toBe(b.id);
-  expect((await post("api/plan", { id: a.id, sendAnyway: [] })).status).toBe(409);
-  expect((await post("api/send", { id: a.id, confirm: "Demo", sendAnyway: [] })).status).toBe(409);
-  expect((await post("api/send", { confirm: "Demo", sendAnyway: [] })).status).toBe(409);
+  expect((await post("plan", { id: a.id, sendAnyway: [] })).status).toBe(409);
+  expect((await post("send", { id: a.id, confirm: "Demo", sendAnyway: [] })).status).toBe(409);
+  expect((await post("send", { confirm: "Demo", sendAnyway: [] })).status).toBe(409);
   expect(fake.requests.filter((x) => x.includes("Import Data"))).toHaveLength(0);
-  await s.close(); await fake.close();
+  await fake.close();
 });
 
 test("C2: only a clear refusal is 'failed'; anything unclear is not sure", () => {
@@ -82,13 +82,13 @@ test("I5: the same number twice in one file is an error, except for automatic ty
 test("I6, I7: numbering methods, FETCH of amounts and aliases, and a failed amount read", async () => {
   const methods = ["Manual", "Automatic", "Automatic (Manual Override)", "Multi-user Auto", "None"];
   const fake = await startFakeTally({ ledgers: [{ name: "ABC Traders", aliases: ["ABC"] }], voucherTypes: methods.map((m) => ({ name: m, method: m })) });
-  const s = await readState(tallyClient(fake.port, 500), "Demo", "20260401", "20270331");
+  const s = await readState(importClient(fake.port, 500), "Demo", "20260401", "20270331");
   expect(s.voucherTypes.map((t) => t.automatic)).toEqual([false, true, false, true, true]);
   expect(s.mainNames!.abc).toBe("ABC Traders");
   expect(fake.requests.find((x) => x.includes("TIVouchers"))).toContain("<FETCH>AllLedgerEntries.Amount</FETCH>");
   expect(fake.requests.find((x) => x.includes("TILedgers"))).toContain("<FETCH>LanguageName</FETCH>");
   fake.options.vouchers = [{ date: "20261201", type: "Sales", number: "1", party: "x", paise: 0, noAmounts: true }];
-  await expect(readState(tallyClient(fake.port, 500), "Demo", "20260401", "20270331")).rejects.toThrow("amounts");
+  await expect(readState(importClient(fake.port, 500), "Demo", "20260401", "20270331")).rejects.toThrow("amounts");
   await fake.close();
 });
 

@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { escapeXml, money } from "../src/values";
+import { escapeXml, money } from "../../src/import/values";
 
 export interface FakeOptions {
   companies?: string[];

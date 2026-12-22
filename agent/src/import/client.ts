@@ -13,7 +13,7 @@ function decode(b: Buffer): string {
 }
 
 /** Loopback only. One request at a time, never retried. */
-export function tallyClient(port = 9000, timeoutMs = 30_000): Tally {
+export function importClient(port = 9000, timeoutMs = 30_000): Tally {
   let queue: Promise<unknown> = Promise.resolve();
   const send = (xml: string) =>
     new Promise<string>((resolve, reject) => {

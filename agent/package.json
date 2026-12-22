@@ -45,6 +45,7 @@
   "dependencies": {
     "better-sqlite3-multiple-ciphers": "13.2.0",
     "electron-updater": "^6.8.11",
+    "exceljs": "^4.4.0",
     "saxes": "^6.0.0"
   },
   "main": "dist/main/index.js"

@@ -2,10 +2,10 @@ import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { openRunLog } from "../src/runlog";
-import { samePlan, send } from "../src/send";
-import { TallyNoReply, TallyOff } from "../src/tally";
-import type { Item, Result, Tally, Voucher } from "../src/types";
+import { openRunLog } from "../../src/import/runlog";
+import { samePlan, send } from "../../src/import/send";
+import { TallyNoReply, TallyOff } from "../../src/import/client";
+import type { Item, Result, Tally, Voucher } from "../../src/import/types";
 
 const file = () => join(mkdtempSync(join(tmpdir(), "imp-")), "run.jsonl");
 const ok = "<RESPONSE><CREATED>1</CREATED><ERRORS>0</ERRORS></RESPONSE>";
