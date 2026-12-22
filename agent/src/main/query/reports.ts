@@ -1,14 +1,22 @@
 import type { Sql } from "./db";
 import { isFamily } from "./voucher-family";
 import { formatScaled, money, parseScaledText } from "./money";
+import { analytics } from "./analytics";
+import { balanceSheet, profitLoss } from "./statements";
 import type { ParsedReport } from "./validate";
 import type {
   OutstandingResult, OutstandingTotal, RegisterResult, RegisterTotal, ReportResult, Row, TrialBalanceResult, TrialBalanceRow, TrialBalanceTotal,
   VoucherTypeTotal,
 } from "./types";
 
-export function report(sql: Sql, p: ParsedReport): ReportResult {
+export function report(sql: Sql, p: ParsedReport, now: Date = new Date()): ReportResult {
   switch (p.kind) {
+    case "profit-loss":
+      return profitLoss(sql, p);
+    case "balance-sheet":
+      return balanceSheet(sql, p);
+    case "analytics":
+      return analytics(sql, p, now);
     case "trial-balance":
       return trialBalance(sql, p);
     case "outstanding":

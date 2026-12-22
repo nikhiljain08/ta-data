@@ -105,7 +105,7 @@ export function parseDetailRequest(v: unknown): DetailRequest {
   return { kind: kind as DetailKind, company: parseScope(v["company"]), id: int("id", v["id"], 1, Number.MAX_SAFE_INTEGER) };
 }
 
-const REPORT_KINDS: readonly ReportKind[] = ["trial-balance", "day-book", "sales-register", "purchase-register", "outstanding"];
+const REPORT_KINDS: readonly ReportKind[] = ["trial-balance", "day-book", "sales-register", "purchase-register", "outstanding", "profit-loss", "balance-sheet", "analytics"];
 
 export interface ParsedReport {
   kind: ReportKind;
@@ -138,8 +138,8 @@ export function parseReportRequest(v: unknown): ParsedReport {
     dateTo: date("dateTo"),
     side: (side ?? "receivable") as OutstandingSide,
   };
-  const ranged = out.kind === "day-book" || out.kind === "sales-register" || out.kind === "purchase-register";
-  if ((out.dateFrom !== null || out.dateTo !== null) && !ranged) bad("dates only apply to the day book and the registers");
+  const ranged = out.kind === "day-book" || out.kind === "sales-register" || out.kind === "purchase-register" || out.kind === "profit-loss";
+  if ((out.dateFrom !== null || out.dateTo !== null) && !ranged) bad("dates only apply to the day book, the registers and the profit and loss");
   if (side !== undefined && side !== null && out.kind !== "outstanding") bad("side only applies to outstanding");
   if (out.dateFrom !== null && out.dateTo !== null && out.dateFrom > out.dateTo) bad("the end date is before the start date");
   return out;

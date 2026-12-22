@@ -12,6 +12,7 @@ import { Freshness } from "@/components/ui/freshness";
 import { PageHeader } from "@/components/ui/page-header";
 import { StateBlock } from "@/components/ui/state-block";
 import { OutstandingTable, Pager, RegisterTable, TrialBalanceTable } from "@/components/reports/report-tables";
+import { BalanceSheetTable, ProfitLossTable } from "@/components/reports/statement-tables";
 import { reportBySlug } from "@/lib/reports/catalog";
 import { reportApiUrl, REPORT_PAGE_SIZE } from "@/lib/reports/params";
 import { isoToTally, PERIOD_KEYS, resolvePeriod, tallyToIso, type Period, type PeriodKey } from "@/lib/reports/period";
@@ -62,7 +63,10 @@ function Inner({ slug }: { slug: ReportKind }) {
   const q = useQuery({ queryKey: ["report", url], queryFn: () => load(url), enabled: canLoad, staleTime: 30_000, placeholderData: (prev) => prev });
   const csvUrl = `/w${reportApiUrl(slug, { company, period, side, format: "csv" })}`;
   const result = q.data;
-  const empty = result !== undefined && (result.kind === "trial-balance" ? result.rows.length === 0 : result.total === 0);
+  // A statement with no figures still shows its zeros; only the row reports have an empty state.
+  const empty =
+    result !== undefined &&
+    (result.kind === "trial-balance" ? result.rows.length === 0 : result.kind === "profit-loss" || result.kind === "balance-sheet" ? result.statements.length === 0 : result.total === 0);
   const showCompany = all && inScope.length > 1;
   const scopeLabel = all ? "All companies" : (companyName ?? "");
   const lastSync = synced.map((c) => c.lastSyncAt ?? "").sort().at(-1) || null;
@@ -173,6 +177,8 @@ function Inner({ slug }: { slug: ReportKind }) {
       ) : (
         <div aria-busy={q.isFetching} className={q.isFetching ? "opacity-70 transition-opacity" : "transition-opacity"}>
           {result.kind === "trial-balance" && <TrialBalanceTable result={result} showCompany={showCompany} />}
+          {result.kind === "profit-loss" && <ProfitLossTable result={result} />}
+          {result.kind === "balance-sheet" && <BalanceSheetTable result={result} />}
           {(result.kind === "day-book" || result.kind === "sales-register" || result.kind === "purchase-register") && (
             <div className="space-y-3">
               <RegisterTable result={result} showCompany={showCompany} />

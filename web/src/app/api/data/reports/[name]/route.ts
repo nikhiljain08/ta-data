@@ -7,17 +7,22 @@ import { reportBySlug } from "@/lib/reports/catalog";
 import { reportCsv, totalsMatch } from "@/lib/reports/csv";
 import { resolvePeriod } from "@/lib/reports/period";
 import { REPORT_PAGE_SIZE, reportQuery } from "@/lib/reports/params";
-import type { OutstandingSide, RegisterResult, OutstandingResult, ReportResult } from "@/lib/reports/types";
+import type { AnalyticsResult, OutstandingSide, RegisterResult, OutstandingResult, ReportResult } from "@/lib/reports/types";
 
 const EXPORT_PAGE = 200;
 const EXPORT_MAX_ROWS = 100_000;
 
+const paged = (r: ReportResult): r is RegisterResult | OutstandingResult => r.kind !== "trial-balance" && r.kind !== "profit-loss" && r.kind !== "balance-sheet";
+
 // Reports are computed by the agent's query layer. This route only passes the request through and, for a file, pages through the rows.
 export const GET = guard(async (req: NextRequest, { params }: { params: Promise<{ name: string }> }) => {
-  const info = reportBySlug((await params).name);
-  if (!info) return json({ error: "Unknown report" }, 404);
+  const name = (await params).name;
+  const info = reportBySlug(name);
+  // Analytics is a page's data feed, not a catalog report: no period, no file.
+  if (!info && name !== "analytics") return json({ error: "Unknown report" }, 404);
   const { scope } = await scopeOf(req);
   if (scope === null) return json({ error: "Unknown company" }, 404);
+  if (!info) return json(await agentCall<AnalyticsResult>("report", reportQuery("analytics", { scope, period: resolvePeriod({ period: "all" }) })));
   const sp = req.nextUrl.searchParams;
   const period = info.hasPeriod ? resolvePeriod({ period: "custom", from: sp.get("from"), to: sp.get("to") }) : resolvePeriod({ period: "all" });
   if (period.error) return json({ error: period.error }, 400);
@@ -31,11 +36,11 @@ export const GET = guard(async (req: NextRequest, { params }: { params: Promise<
   }
 
   const first = await agentCall<ReportResult>("report", reportQuery(info.slug, { scope, period, page: 0, pageSize: EXPORT_PAGE, side }));
-  if (first.kind !== "trial-balance" && first.total > EXPORT_MAX_ROWS) {
+  if (paged(first) && first.total > EXPORT_MAX_ROWS) {
     return json({ error: `Too many rows for one file (${first.total}). Narrow the period or pick one company.` }, 413);
   }
   let full: ReportResult = first;
-  if (first.kind !== "trial-balance") {
+  if (paged(first)) {
     const rows = [...first.rows];
     for (let p = 1; rows.length < first.total; p++) {
       const next = (await agentCall<ReportResult>("report", reportQuery(info.slug, { scope, period, page: p, pageSize: EXPORT_PAGE, side }))) as RegisterResult | OutstandingResult;

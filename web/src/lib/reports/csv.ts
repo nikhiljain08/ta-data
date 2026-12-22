@@ -1,6 +1,6 @@
 import { toCsv, type Decimal } from "@/lib/csv";
 import { tallyToIso } from "./period";
-import type { OutstandingResult, RegisterResult, ReportResult, ReportRow, TrialBalanceResult } from "./types";
+import type { BalanceSheetResult, OutstandingResult, ProfitLossResult, ProfitLossSectionKey, RegisterResult, ReportResult, ReportRow, StatementSection, TrialBalanceResult } from "./types";
 
 const dec = (v: unknown): Decimal => ({ decimal: String(v ?? "0") });
 const text = (v: unknown): string => (v === null || v === undefined ? "" : String(v));
@@ -40,8 +40,53 @@ export function outstandingCsv(r: OutstandingResult): string {
   return toCsv(["Party", "Group", "Company", "Currency", "Balance", "Side", "Kind"], rows);
 }
 
+const abs = (v: string): string => v.replace(/^-/, "");
+const PL_SIDE: Record<ProfitLossSectionKey, string> = { sales: "Cr", "direct-income": "Cr", purchases: "Dr", "direct-expense": "Dr", "indirect-income": "Cr", "indirect-expense": "Dr" };
+
+export function profitLossCsv(r: ProfitLossResult): string {
+  const rows: (string | Decimal)[][] = [];
+  for (const s of r.statements) {
+    for (const sec of s.sections) {
+      for (const x of sec.rows) rows.push([s.currency, sec.label, x.group, x.path.join(" > "), dec(x.amount), PL_SIDE[sec.key]]);
+      rows.push([s.currency, sec.label, "Total", "", dec(sec.total), PL_SIDE[sec.key]]);
+    }
+    const gross = s.grossProfit.startsWith("-");
+    rows.push([s.currency, gross ? "Gross loss" : "Gross profit", "", "", dec(abs(s.grossProfit)), gross ? "Dr" : "Cr"]);
+    rows.push([s.currency, s.netIsLoss ? "Net loss" : "Net profit", "", "", dec(abs(s.netProfit)), s.netIsLoss ? "Dr" : "Cr"]);
+  }
+  return toCsv(["Currency", "Section", "Group", "Group path", "Amount", "Side"], rows);
+}
+
+export function balanceSheetCsv(r: BalanceSheetResult): string {
+  const rows: (string | Decimal)[][] = [];
+  for (const s of r.statements) {
+    const side = (list: StatementSection[], name: string, drcr: string, total: string) => {
+      for (const sec of list) {
+        for (const x of sec.rows) rows.push([s.currency, name, sec.label, x.group, x.path.join(" > "), dec(x.amount), drcr]);
+        rows.push([s.currency, name, sec.label, "Total", "", dec(sec.total), drcr]);
+      }
+      rows.push([s.currency, name, `Total ${name.toLowerCase()}`, "", "", dec(total), drcr]);
+    };
+    side(s.assets, "Assets", "Dr", s.totalAssets);
+    side(s.liabilities, "Liabilities", "Cr", s.totalLiabilities);
+    if (!s.balanced) rows.push([s.currency, "Difference", "Assets less liabilities", "", "", dec(s.difference), ""]);
+  }
+  return toCsv(["Currency", "Side", "Section", "Group", "Group path", "Amount", "Dr/Cr"], rows);
+}
+
 export function reportCsv(r: ReportResult): string {
-  return r.kind === "trial-balance" ? trialBalanceCsv(r) : r.kind === "outstanding" ? outstandingCsv(r) : registerCsv(r);
+  switch (r.kind) {
+    case "trial-balance":
+      return trialBalanceCsv(r);
+    case "outstanding":
+      return outstandingCsv(r);
+    case "profit-loss":
+      return profitLossCsv(r);
+    case "balance-sheet":
+      return balanceSheetCsv(r);
+    default:
+      return registerCsv(r);
+  }
 }
 
 const SCALE = 10_000n;
@@ -64,8 +109,28 @@ function sumBy(rows: ReportRow[], col: string): Map<string, bigint> {
  * A guard for exports: the exact decimal sum of the rows being written must equal the totals the query layer returned for them.
  * A sync landing between page reads, or a cut-off list, makes this false and the export is refused instead of mislabelled.
  */
+const sumRows = (sec: StatementSection): bigint => sec.rows.reduce((t, x) => t + scaled(x.amount), 0n);
+
 export function totalsMatch(r: ReportResult): boolean {
   try {
+    if (r.kind === "profit-loss") {
+      return r.statements.every((s) => {
+        if (!s.sections.every((sec) => sumRows(sec) === scaled(sec.total))) return false;
+        const t = (k: ProfitLossSectionKey): bigint => scaled(s.sections.find((x) => x.key === k)?.total ?? "0");
+        const gross = t("sales") + t("direct-income") - t("purchases") - t("direct-expense");
+        const net = gross + t("indirect-income") - t("indirect-expense");
+        return gross === scaled(s.grossProfit) && net === scaled(s.netProfit) && s.netIsLoss === net < 0n;
+      });
+    }
+    if (r.kind === "balance-sheet") {
+      return r.statements.every((s) => {
+        const all = [...s.assets, ...s.liabilities];
+        if (!all.every((sec) => sumRows(sec) === scaled(sec.total))) return false;
+        const ta = s.assets.reduce((t, x) => t + scaled(x.total), 0n);
+        const tl = s.liabilities.reduce((t, x) => t + scaled(x.total), 0n);
+        return ta === scaled(s.totalAssets) && tl === scaled(s.totalLiabilities) && ta - tl === scaled(s.difference) && s.balanced === (ta === tl);
+      });
+    }
     if (r.kind === "trial-balance") {
       const d = new Map<string, bigint>();
       const c = new Map<string, bigint>();

@@ -30,7 +30,13 @@ export function reportApiUrl(kind: ReportKind, o: UrlInput): string {
 
 /** The query-layer request for a report, from an already-resolved scope. */
 export function reportQuery(kind: ReportKind, o: { scope: Scope; period: Period; page?: number; pageSize?: number; side?: OutstandingSide }): ReportRequest {
-  if (kind === "trial-balance") return { kind, company: o.scope };
+  if (kind === "trial-balance" || kind === "balance-sheet" || kind === "analytics") return { kind, company: o.scope };
+  if (kind === "profit-loss") {
+    const r: ReportRequest = { kind, company: o.scope };
+    if (o.period.from) r.dateFrom = o.period.from;
+    if (o.period.to) r.dateTo = o.period.to;
+    return r;
+  }
   const req: ReportRequest = { kind, company: o.scope, page: o.page ?? 0, pageSize: o.pageSize ?? REPORT_PAGE_SIZE };
   if (kind === "outstanding") return { ...req, side: o.side ?? "receivable" };
   if (o.period.from) req.dateFrom = o.period.from;

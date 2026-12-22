@@ -51,6 +51,22 @@ export const REPORTS: readonly ReportInfo[] = [
       "Ledgers under Sundry Debtors (receivable) or Sundry Creditors (payable), by their current closing balance. There is no ageing: Tally data synced here has no bill dates. A balance on the opposite side is an advance; it is listed but not netted into the outstanding total.",
     hasPeriod: false,
   },
+  {
+    slug: "profit-loss",
+    title: "Profit and loss",
+    summary: "Income and expense by group, with gross and net profit.",
+    definition:
+      "Vouchers dated in the period (not cancelled, not optional), added up per group with sub-groups rolled into their main group: Sales Accounts, Direct Incomes, Purchase Accounts, Direct Expenses, Indirect Incomes and Indirect Expenses. Gross profit is sales and direct income less purchases and direct expenses; net profit also takes indirect income and expense. Closing stock is not synced, so gross profit and net profit can differ from Tally's. One statement per currency.",
+    hasPeriod: true,
+  },
+  {
+    slug: "balance-sheet",
+    title: "Balance sheet",
+    summary: "Assets and liabilities from current balances.",
+    definition:
+      "Closing balances of all ledgers as of the last sync, added up per group under the main asset and liability groups. There is no period. If assets and liabilities differ, the difference is shown and never forced to zero: profit for the period is not carried into capital here. One statement per currency.",
+    hasPeriod: false,
+  },
 ];
 
 export function reportBySlug(slug: string): ReportInfo | undefined {

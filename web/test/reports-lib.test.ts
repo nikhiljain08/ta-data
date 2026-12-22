@@ -8,8 +8,8 @@ import type { OutstandingResult, RegisterResult, TrialBalanceResult } from "@/li
 const now = new Date(2026, 11, 22); // 22 Dec 2026 local
 
 describe("catalog", () => {
-  it("lists the five reports with unique slugs and a definition each", () => {
-    expect(REPORTS.map((r) => r.slug)).toEqual(["trial-balance", "day-book", "sales-register", "purchase-register", "outstanding"]);
+  it("lists the seven reports with unique slugs and a definition each", () => {
+    expect(REPORTS.map((r) => r.slug)).toEqual(["trial-balance", "day-book", "sales-register", "purchase-register", "outstanding", "profit-loss", "balance-sheet"]);
     for (const r of REPORTS) {
       expect(r.title.length).toBeGreaterThan(3);
       expect(r.definition.length).toBeGreaterThan(20);
@@ -19,7 +19,7 @@ describe("catalog", () => {
     expect(reportBySlug("__proto__")).toBeUndefined();
   });
   it("only the date-based reports take a period", () => {
-    expect(REPORTS.filter((r) => r.hasPeriod).map((r) => r.slug)).toEqual(["day-book", "sales-register", "purchase-register"]);
+    expect(REPORTS.filter((r) => r.hasPeriod).map((r) => r.slug)).toEqual(["day-book", "sales-register", "purchase-register", "profit-loss"]);
   });
 });
 
