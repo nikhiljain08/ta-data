@@ -8,7 +8,7 @@ export function progressPercent(p: Progress): number {
 }
 
 const ENTITY: Record<string, string> = {
-  companies: "company details", ledger_groups: "ledger groups", stock_groups: "stock groups", voucher_types: "voucher types", stock_items: "stock items", purchase_orders: "purchase orders",
+  companies: "company details", ledger_groups: "ledger groups", stock_groups: "stock groups", voucher_types: "voucher types", stock_items: "stock items", purchase_orders: "purchase orders", deleted_vouchers: "deleted vouchers",
   company: "company details", ledger_group: "ledger groups", unit: "units", stock_group: "stock groups", godown: "godowns",
   voucher_type: "voucher types", stock_item: "stock items", ledger: "ledgers", voucher: "vouchers",
 };
@@ -57,6 +57,7 @@ const FAILURE: Record<string, { text: string; waiting: boolean }> = {
   TallyEmptyResponse: { text: "Tally sent an empty reply", waiting: true },
   TallyResponseTooLarge: { text: "Tally's reply was too large", waiting: false },
   TallyParseError: { text: "Tally's reply could not be read", waiting: false },
+  TooManyMissing: { text: "Many vouchers are missing in Tally, so nothing was removed here. Check that the right company is open in Tally", waiting: false },
   TallyAppError: { text: "Tally refused the request", waiting: false },
 };
 

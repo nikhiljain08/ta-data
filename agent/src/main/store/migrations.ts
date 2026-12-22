@@ -334,4 +334,80 @@ CREATE TRIGGER stock_values_item_changed AFTER UPDATE OF alter_id ON stock_items
 END;
 `,
   },
+  {
+    version: 8,
+    rebuild: true,
+    // A voucher is known by its GUID, not by its number and type (D86, D87). Numbers start again every April in many books, so the new year's
+    // "Sales 1" replaced the old year's; and a voucher whose number or type changed was stored twice. The double rows go here (the highest
+    // AlterID is how the voucher is now); the replaced ones are read from Tally again (Controller.readLost). Rows without a GUID keep the old key.
+    sql: `
+DROP TRIGGER stock_values_line_added;
+DROP TRIGGER stock_values_line_removed;
+DROP TRIGGER stock_values_voucher_moved;
+CREATE INDEX tmp_vouchers_guid ON vouchers (company_id, guid);
+CREATE INDEX tmp_orders_guid ON purchase_orders (company_id, guid);
+DELETE FROM vouchers WHERE guid <> '' AND EXISTS (SELECT 1 FROM vouchers n WHERE n.company_id = vouchers.company_id AND n.guid = vouchers.guid AND (n.alter_id > vouchers.alter_id OR (n.alter_id = vouchers.alter_id AND n.id > vouchers.id)));
+DELETE FROM purchase_orders WHERE guid <> '' AND EXISTS (SELECT 1 FROM purchase_orders n WHERE n.company_id = purchase_orders.company_id AND n.guid = purchase_orders.guid AND (n.alter_id > purchase_orders.alter_id OR (n.alter_id = purchase_orders.alter_id AND n.id > purchase_orders.id)));
+DELETE FROM voucher_ledger_entries WHERE voucher_id NOT IN (SELECT id FROM vouchers);
+DELETE FROM voucher_inventory_entries WHERE voucher_id NOT IN (SELECT id FROM vouchers);
+DELETE FROM gst_details WHERE voucher_id NOT IN (SELECT id FROM vouchers);
+DELETE FROM purchase_order_items WHERE purchase_order_id NOT IN (SELECT id FROM purchase_orders);
+
+CREATE TABLE vouchers_new (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  voucher_number TEXT NOT NULL,
+  voucher_type TEXT NOT NULL,
+  date TEXT NOT NULL DEFAULT '',
+  party_ledger TEXT NOT NULL DEFAULT '',
+  narration TEXT NOT NULL DEFAULT '',
+  is_invoice INTEGER NOT NULL DEFAULT 0,
+  is_cancelled INTEGER NOT NULL DEFAULT 0,
+  is_optional INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO vouchers_new (id, company_id, guid, alter_id, synced_at, voucher_number, voucher_type, date, party_ledger, narration, is_invoice, is_cancelled, is_optional) SELECT id, company_id, guid, alter_id, synced_at, voucher_number, voucher_type, date, party_ledger, narration, is_invoice, is_cancelled, is_optional FROM vouchers;
+DROP TABLE vouchers;
+ALTER TABLE vouchers_new RENAME TO vouchers;
+CREATE UNIQUE INDEX vouchers_guid_key ON vouchers (company_id, guid) WHERE guid <> '';
+CREATE UNIQUE INDEX vouchers_number_key ON vouchers (company_id, voucher_number, voucher_type) WHERE guid = '';
+CREATE INDEX vouchers_company_idx ON vouchers (company_id);
+CREATE INDEX vouchers_company_date_idx ON vouchers (company_id, date);
+CREATE INDEX vouchers_flags_idx ON vouchers (company_id, is_cancelled, is_optional);
+
+CREATE TABLE purchase_orders_new (
+  id INTEGER PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  guid TEXT NOT NULL DEFAULT '',
+  alter_id INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  voucher_number TEXT NOT NULL,
+  date TEXT NOT NULL DEFAULT '',
+  party_ledger TEXT NOT NULL DEFAULT '',
+  narration TEXT NOT NULL DEFAULT '',
+  order_due_date TEXT NOT NULL DEFAULT '',
+  is_cancelled INTEGER NOT NULL DEFAULT 0,
+  is_optional INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO purchase_orders_new (id, company_id, guid, alter_id, synced_at, voucher_number, date, party_ledger, narration, order_due_date, is_cancelled, is_optional) SELECT id, company_id, guid, alter_id, synced_at, voucher_number, date, party_ledger, narration, order_due_date, is_cancelled, is_optional FROM purchase_orders;
+DROP TABLE purchase_orders;
+ALTER TABLE purchase_orders_new RENAME TO purchase_orders;
+CREATE UNIQUE INDEX purchase_orders_guid_key ON purchase_orders (company_id, guid) WHERE guid <> '';
+CREATE UNIQUE INDEX purchase_orders_number_key ON purchase_orders (company_id, voucher_number) WHERE guid = '';
+CREATE INDEX purchase_orders_company_idx ON purchase_orders (company_id);
+
+CREATE TRIGGER stock_values_line_added AFTER INSERT ON voucher_inventory_entries BEGIN
+  UPDATE stock_values SET stale = 1 WHERE company_id = NEW.company_id AND stale = 0 AND date >= (SELECT date FROM vouchers WHERE id = NEW.voucher_id);
+END;
+CREATE TRIGGER stock_values_line_removed AFTER DELETE ON voucher_inventory_entries BEGIN
+  UPDATE stock_values SET stale = 1 WHERE company_id = OLD.company_id AND stale = 0 AND date >= (SELECT date FROM vouchers WHERE id = OLD.voucher_id);
+END;
+CREATE TRIGGER stock_values_voucher_moved AFTER UPDATE OF date ON vouchers
+WHEN OLD.date <> NEW.date AND EXISTS (SELECT 1 FROM voucher_inventory_entries WHERE voucher_id = OLD.id) BEGIN
+  UPDATE stock_values SET stale = 1 WHERE company_id = OLD.company_id AND stale = 0 AND date >= min(OLD.date, NEW.date);
+END;
+`,
+  },
 ];

@@ -305,7 +305,7 @@ describe("writeBatch: vouchers and purchase orders", () => {
   it("the same number under two voucher types is two vouchers", () => {
     const s = open();
     acme(s);
-    s.writeBatch(batch("vouchers", [voucher("1", "Sales"), voucher("1", "Receipt")]));
+    s.writeBatch(batch("vouchers", [voucher("1", "Sales", { guid: "a" }), voucher("1", "Receipt", { guid: "b" })]));
     expect(count(s, "vouchers")).toBe(2);
   });
 

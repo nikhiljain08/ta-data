@@ -3,14 +3,14 @@ import { log } from "../log";
 import type { Clock } from "../sched/clock";
 import { GovernorDisposedError, type Governor, type Mode } from "../sched/governor";
 import { ENTITY_ORDER, type EntityName } from "../tally/entities";
-import { TallyQuarantined, TallyTimeout, TallyUnreachable } from "../tally/errors";
+import { TallyQuarantined, TallyTimeout, TallyUnreachable, TooManyMissing } from "../tally/errors";
 import type { TallyClient } from "../tally/client";
 import { parseEntity } from "../tally/parse";
 import { buildCollectionRequest } from "../tally/requests";
 import { planInitial, type Window } from "../sync/planner";
 import { stockDates } from "../sync/stock-dates";
 import type { StockClosing } from "../tally/balances";
-import { Runner, type Batch, type BalanceRefresh, type SyncPart } from "../sync/runner";
+import { Runner, type Batch, type BalanceRefresh, type SyncPart, type VoucherList } from "../sync/runner";
 import type { SyncStore } from "../sync/store";
 
 export type AgentState = "tally-not-found" | "choose-companies" | "syncing" | "idle" | "paused" | "tally-busy";
@@ -37,6 +37,13 @@ export interface ControllerDeps {
   balances?: { groups(companyGuid: string): string[]; groupsOf(companyGuid: string, ledgerNames: string[]): string[]; apply(companyGuid: string, data: BalanceRefresh): void; stockSynced?(companyGuid: string): boolean };
   /** Stock value at past month ends, for opening and closing stock in profit and loss (D85). */
   stockHistory?: { needed(companyGuid: string): boolean; have(companyGuid: string): string[]; save(companyGuid: string, date: string, stock: ReadonlyMap<string, StockClosing>): void };
+  /** Finds and removes vouchers that were deleted in Tally (D86) and finds those we lost (D87). Only ever changes our own copy. */
+  deletions?: {
+    /** Ledgers and stock the stored vouchers with these GUIDs touch. */
+    touches(companyGuid: string, guids: string[]): { ledgers: string[]; stock: boolean };
+    missing(companyGuid: string, list: VoucherList): { missing: string[]; judged: number; lost: number[] };
+    remove(companyGuid: string, guids: string[]): void;
+  };
   /** Initial windows run only inside these local hours (wraps past midnight). Default: any time. */
   initialHours?: { fromHour: number; toHour: number } | null;
   /** Local hour of a timestamp. Default: the machine's local time. */
@@ -61,6 +68,19 @@ const ymd = (ms: number): string => {
 
 /** Groups read between saves in the first refresh. A stop loses at most this many. */
 const REFRESH_CHUNK = 10;
+/**
+ * The voucher list is one request over the whole books, so a Tally that needs longer for it is asked less often: at most 1/3600 of its time
+ * goes into it (1 s: every hour, 24 s or more: once a day).
+ */
+const LIST_REST_FACTOR = 3600;
+const LIST_MIN_MS = 3_600_000;
+const LIST_MAX_MS = 24 * 3_600_000;
+const LIST_RETRY_MS = 6 * 3_600_000;
+/** More missing vouchers than both of these: the list is more likely wrong (another company, a damaged answer) than the vouchers deleted. */
+const MISSING_MAX = 20;
+const MISSING_MAX_SHARE = 0.2;
+/** Lost vouchers read again per company and cycle, so new ones never wait long behind them. */
+const LOST_PER_CYCLE = 600;
 /** Past stock values read per company and cycle; two years of books are complete in about nine cycles. */
 const STOCK_DATES_PER_CYCLE = 3;
 
@@ -76,6 +96,8 @@ export class Controller {
   private wakeFn: (() => void) | null = null;
   private pendingWake = false;
   private misses = 0;
+  /** "Sync now" was pressed: a light look for deleted vouchers may come before its time. */
+  private asked = false;
   private writing = 0;
   private readonly sinkErrors = new WeakSet<object>();
 
@@ -143,6 +165,7 @@ export class Controller {
   }
 
   syncNow(): void {
+    this.asked = true;
     this.wake();
   }
 
@@ -198,6 +221,12 @@ export class Controller {
   private async write(b: Batch): Promise<void> {
     this.writing++;
     try {
+      // A changed voucher also moves the balances of the ledgers it named before the change.
+      if (b.entity === "vouchers" && this.d.deletions !== undefined) {
+        const company = this.companies.find((x) => x.guid === b.company_guid)?.name;
+        const before = this.d.deletions.touches(b.company_guid, b.records.map((r) => (typeof r["guid"] === "string" ? r["guid"] : "")));
+        if (company !== undefined) this.d.store.markDirty(company, before.ledgers, before.stock);
+      }
       await this.d.sink(b);
       if (b.entity === "vouchers") this.noteVouchers(b);
     } catch (e) {
@@ -242,6 +271,8 @@ export class Controller {
       return;
     }
     this.running = true;
+    const asked = this.asked;
+    this.asked = false;
     if (!this.paused) this.setState("syncing");
     try {
       const today = ymd(this.d.clock.now());
@@ -265,6 +296,8 @@ export class Controller {
       const down = read.find((r) => r.status === "rejected");
       if (down !== undefined) throw down.reason;
       for (const c of finished) await attempt(() => this.refreshBalances(c, today));
+      for (const c of finished) await attempt(() => this.removeDeleted(c, today, asked));
+      for (const c of finished) await attempt(() => this.readLost(c));
       for (const c of finished) await attempt(() => this.readStockHistory(c, today));
       if (this.initialAllowed()) {
         for (const c of fresh) {
@@ -336,12 +369,75 @@ export class Controller {
   }
 
   /**
+   * Tally's changes come by AlterID, and a deleted voucher has none, so the list of what Tally still has is compared with ours (D86).
+   * Runs after the balances, which matter more; what it removes moved balances too, so those are read once more.
+   */
+  private async removeDeleted(c: Found, today: string, asked: boolean): Promise<void> {
+    const d = this.d.deletions;
+    const now = this.d.clock.now();
+    const next = this.d.store.nextVoucherList(c.name);
+    if (d === undefined || this.stopped || (now < next.at && !(asked && next.light))) return;
+    // Noted before asking: if Tally does not get over it, a restart does not ask again at once.
+    this.d.store.setNextVoucherList(c.name, now + LIST_RETRY_MS, false);
+    let removed = false;
+    try {
+      const list = await this.runner.voucherList(c.name, "steady");
+      this.d.store.setNextVoucherList(c.name, now + Math.min(LIST_MAX_MS, Math.max(LIST_MIN_MS, list.ms * LIST_REST_FACTOR)), list.ms <= this.d.cfg.fastMs);
+      const { missing, judged, lost } = d.missing(c.guid, list);
+      if (missing.length > Math.max(MISSING_MAX, judged * MISSING_MAX_SHARE) || (missing.length > 1 && missing.length === judged)) {
+        throw new TooManyMissing(`${missing.length} of ${judged} vouchers are not in Tally's list`);
+      }
+      // Anything newer than the checkpoint is not lost, only not read yet.
+      const read = this.d.store.checkpoint(c.name, "vouchers");
+      this.d.store.addLost(c.name, lost.filter((a) => a <= read));
+      if (missing.length > 0) {
+        // Marked first: a stop between the two then only costs one needless balance read, never a stale balance.
+        const t = d.touches(c.guid, missing);
+        this.d.store.markDirty(c.name, t.ledgers, t.stock);
+        d.remove(c.guid, missing);
+        removed = true;
+        log.warn("vouchers deleted in Tally removed", { count: missing.length });
+      }
+      this.d.onChecked?.(c.guid, "deleted_vouchers");
+    } catch (e) {
+      log.warn("look for deleted vouchers failed", { error: e instanceof Error ? e.name : "unknown" });
+      this.recordFailure(c, "deleted_vouchers", e);
+      throw e;
+    }
+    if (removed) await this.refreshBalances(c, today);
+  }
+
+  /** Reads the vouchers Tally has and we do not (D87). Tally's balances already count them, so no balance is read again. */
+  private async readLost(c: Found): Promise<void> {
+    const ids = this.d.deletions === undefined || this.stopped ? [] : this.d.store.lost(c.name, LOST_PER_CYCLE);
+    if (ids.length === 0) return;
+    try {
+      await this.runner.readVouchers(c.name, ids, async (parts, done) => {
+        this.writing++;
+        try {
+          for (const p of parts) if (p.records.length > 0) await this.d.sink({ company_guid: c.guid, entity: p.entity, records: p.records, max_alter_id: 0 });
+          this.d.store.lostDone(c.name, done);
+        } finally {
+          this.writing--;
+        }
+      }, "steady");
+    } catch (e) {
+      log.warn("reading lost vouchers", { error: e instanceof Error ? e.name : "unknown" });
+      if (e instanceof TallyQuarantined) return;
+      this.recordFailure(c, "vouchers", e);
+      throw e;
+    }
+  }
+
+  /**
    * A few past stock values per cycle, never all at once: each is a report over the whole books (D68). Runs after the vouchers and the
    * balances, which matter more. What is missing is told on the profit and loss page, so a pause here is not a sync failure.
    */
   private async readStockHistory(c: Found, today: string): Promise<void> {
     const h = this.d.stockHistory;
     if (h === undefined || this.stopped || !h.needed(c.guid)) return;
+    // Each voucher read again marks the stock values after it stale, so reading them now would be for nothing.
+    if (this.d.store.lost(c.name, 1).length > 0) return;
     const have = new Set(h.have(c.guid));
     const todo = stockDates(c.booksFrom, today).filter((d) => !have.has(d)).slice(0, STOCK_DATES_PER_CYCLE);
     try {

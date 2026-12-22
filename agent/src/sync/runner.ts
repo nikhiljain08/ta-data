@@ -3,15 +3,16 @@ import type { Governor, Mode } from "../sched/governor";
 import type { TallyClient } from "../tally/client";
 import type { EntityName } from "../tally/entities";
 import { parseGroupSummary, parseStockSummary, type StockClosing } from "../tally/balances";
-import { TallyQuarantined, TallyTimeout } from "../tally/errors";
+import { TallyParseError, TallyQuarantined, TallyTimeout } from "../tally/errors";
 import { parseEntity, type EntityRecord } from "../tally/parse";
 import { buildCollectionRequest, buildReportRequest } from "../tally/requests";
+import { parseDate } from "../tally/values";
 import { windowKey, type Window } from "./planner";
 import { dayBefore } from "./stock-dates";
 import type { SyncStore } from "./store";
 
-/** What a sync run is about: one kind of record, or the balances read from Tally's reports. */
-export type SyncPart = EntityName | "balances";
+/** What a sync run is about: one kind of record, the balances read from Tally's reports, or the look for vouchers deleted in Tally. */
+export type SyncPart = EntityName | "balances" | "deleted_vouchers";
 export type Batch = { company_guid: string; entity: EntityName; records: EntityRecord[]; max_alter_id: number };
 
 export interface BalanceRefresh {
@@ -21,6 +22,16 @@ export interface BalanceRefresh {
   groups: string[];
   /** null: stock was not part of this refresh. */
   stock: Map<string, StockClosing> | null;
+}
+
+/** Every voucher Tally answered with, and the days they span: Tally serves the period loaded in it, so nothing is known about other days. */
+export interface VoucherList {
+  /** GUID to AlterID. */
+  guids: ReadonlyMap<string, number>;
+  /** YYYYMMDD, both included. null: no voucher at all, so nothing can be said about any day. */
+  span: { from: string; to: string } | null;
+  /** How long Tally took. */
+  ms: number;
 }
 
 export interface RunnerDeps {
@@ -289,6 +300,85 @@ export class Runner {
     } catch (e) {
       if (e instanceof TallyTimeout) this.strike(key, e);
       throw e;
+    }
+  }
+
+  /**
+   * GUID, AlterID and date of every voucher Tally has now (D86). A GUID stays when a voucher is changed, renumbered or moved, so one that is not
+   * listed is deleted. An answer that is cut off or has a voucher without one of them is refused whole: a gap would look like a deletion.
+   */
+  async voucherList(company: string, mode: Mode): Promise<VoucherList> {
+    const key = `${company}|voucher_list`;
+    this.checkQuarantine(key);
+    let text: string;
+    let ms: number;
+    try {
+      [text, ms] = await this.send(buildCollectionRequest("vouchers", { company, listOnly: true }), mode);
+    } catch (e) {
+      if (e instanceof TallyTimeout) this.strike(key, e);
+      throw e;
+    }
+    if (!/<\/ENVELOPE\s*>\s*$/i.test(text)) throw new TallyParseError("the voucher list is cut off");
+    const guids = new Map<string, number>();
+    let from = "";
+    let to = "";
+    for (const m of text.matchAll(/<VOUCHER(?:\s[^>]*)?>([\s\S]*?)<\/VOUCHER\s*>/gi)) {
+      const body = m[1] as string;
+      const guid = /<GUID\b[^>]*>([^<]*)</i.exec(body)?.[1]?.trim() ?? "";
+      const day = /<DATE\b[^>]*>([^<]*)</i.exec(body)?.[1] ?? "";
+      const alter = /<ALTERID\b[^>]*>\s*(\d+)\s*</i.exec(body)?.[1];
+      if (guid === "" || day.trim() === "" || alter === undefined) throw new TallyParseError("a voucher in the list has no GUID, AlterID or date");
+      const d = parseDate(day);
+      guids.set(guid, Number(alter));
+      if (from === "" || d < from) from = d;
+      if (d > to) to = d;
+    }
+    if (guids.size === 0 && /<VOUCHER\b/i.test(text)) throw new TallyParseError("the voucher list could not be read");
+    return { guids, span: from === "" ? null : { from, to }, ms };
+  }
+
+  /**
+   * Reads single vouchers again by AlterID (D87), a small slice at a time. A slice never spans more AlterIDs than a slice may have records,
+   * so a few wanted vouchers far apart never bring the thousands between them. `store` gets the records of one slice and the ids it covers.
+   */
+  async readVouchers(company: string, ids: readonly number[], store: (part: { entity: EntityName; records: EntityRecord[] }[], ids: number[]) => Promise<void>, mode: Mode): Promise<void> {
+    const { fastMs, slowMs, maxRecords, coolOffMs, coolOffWaitMs } = this.d.cfg;
+    const key = `${company}|lost_vouchers`;
+    this.checkQuarantine(key);
+    const wanted = [...ids].sort((a, b) => a - b);
+    let size = Math.max(1, this.d.cfg.sliceStart);
+    for (let i = 0; i < wanted.length; ) {
+      const from = wanted[i] as number;
+      let end = i + 1;
+      while (end < wanted.length && end - i < size && (wanted[end] as number) - from < maxRecords) end++;
+      const part = wanted.slice(i, end);
+      const alter = { from, to: part[part.length - 1] as number };
+      const read = async (entity: EntityName): Promise<[EntityRecord[], number]> => {
+        this.dropped.set(key, new Set());
+        try {
+          const [text, ms] = await this.send(buildCollectionRequest(entity, { company, alter }), mode);
+          const got: EntityRecord[] = [];
+          for await (const r of this.parse(entity, text, key)) if (typeof r["alter_id"] === "number" && part.includes(r["alter_id"])) got.push(r);
+          const bad = [...(this.dropped.get(key) ?? [])];
+          if (bad.length > 0) this.d.onSkipped?.(this.d.guidOf(company), entity, bad);
+          return [got, ms];
+        } catch (e) {
+          if (e instanceof TallyTimeout) this.strike(key, e);
+          throw e;
+        } finally {
+          this.dropped.delete(key);
+        }
+      };
+      const [vouchers, ms] = await read("vouchers");
+      const out: { entity: EntityName; records: EntityRecord[] }[] = [{ entity: "vouchers", records: vouchers }];
+      if (vouchers.some((r) => r["voucher_type"] === "Purchase Order")) out.push({ entity: "purchase_orders", records: (await read("purchase_orders"))[0] });
+      await store(out, part);
+      if (ms >= coolOffMs) {
+        this.quarantine.set(key, this.now() + coolOffWaitMs);
+        return;
+      }
+      i = end;
+      size = ms <= fastMs ? Math.min(size * 2, maxRecords) : ms >= slowMs ? Math.max(Math.floor(size / 2), 1) : size;
     }
   }
 

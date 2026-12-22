@@ -147,7 +147,18 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - **Unverified on live Tally:** (1) Stock Summary for a past day gives that day's value; (2) asked for the day before the books start, it gives the typed opening stock (if Tally answers with nothing, opening stock would show 0 and profit would be too high); (3) an item's changed valuation method is only noticed when it changes the opening value.
 - To check: open Profit and loss in Tally for last year and for this year to date, compare Opening Stock, Closing Stock and Gross Profit.
 - Fixed on the way: the pickers on every report page (period, dates, all companies, payable) did nothing, because several `useUrlState` setters in one handler overwrite each other. Use `useUrlPatch` for more than one key (`web/test/report-pickers.test.tsx`).
-- Not covered: a voucher deleted in Tally does not mark anything stale (deletions are not synced at all).
+
+## Vouchers deleted in Tally (D86, 2026-12-22)
+- Built: `Runner.voucherList`, `Controller.removeDeleted`, `LocalStore.missingVouchers`/`removeVouchers`/`voucherTouches`, `Runner.readVouchers`, `Controller.readLost`, migration 8 (tables rebuilt, double rows removed). Tests: `agent/test/deleted-vouchers.test.ts`.
+- **Unverified on live Tally:** the list request (`FETCH GUID, AlterID, Date`) and how long it takes on a big company.
+- Not covered: ledgers, stock items and other masters deleted in Tally stay in our copy.
+- Vouchers are keyed by GUID now (D87); the old key (number, type) lost last year's vouchers where numbers start again in April. After the update the lost ones come back by themselves, 600 per sync cycle, so past figures rise for a while.
+
+## "Matched with Tally" check (approved 2026-12-22, not built yet)
+- Plan: compare GUID and AlterID of every voucher, and per ledger opening + our vouchers = Tally's closing; keep a full copy of a voucher before it is removed; Sync Center shows matched / not matched / not checked. Green only when proven.
+- First run `npm run tally:watch` (`agent/scripts/plan0/watch.ts`, read-only, dummy company): it shows what Tally changes on edit, delete, rename, period change and restore. Tested only against a fake Tally.
+- Seen in other people's public Tally sync projects, **not verified by us**: a deletion is never reported by AlterID, so they compare full GUID lists; after a restored backup the highest AlterID can go down, and a new voucher can get the GUID and AlterID of a lost one (then GUID + AlterID is not enough, date, number and amount must be compared too); a ledger's AlterID does not move when only its vouchers change.
+- To find out with the tool: does renaming a ledger change the AlterID of its vouchers? If not, our vouchers keep the old name.
 
 ## Excel importer (Dec 2026)
 - D81/D83: Rule 0 has one exception, the Excel import. It is the website page Import (`web/src/app/(app)/import`), served by the agent (`agent/src/import/`, `/api/import/*`). The separate `importer/` app is gone. Tested only against a fake Tally; final review findings all fixed. Real-Tally trial (`docs/import-trial.md`) NOT done; dummy company only until it passes. Import XML tags, `LanguageName` alias read and voucher amount FETCH are unverified on TallyPrime 7.
