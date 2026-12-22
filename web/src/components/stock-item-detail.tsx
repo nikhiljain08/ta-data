@@ -6,18 +6,21 @@ import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { StateBlock } from "@/components/ui/state-block";
 import { formatQty } from "@/lib/format/quantity";
-import type { StockDetail } from "@/lib/local/stock-adapt";
+import { stockHasData, type StockDetail } from "@/lib/local/stock-adapt";
 
 const th = "px-4 py-2 text-[10px] font-medium uppercase text-muted-foreground";
 const NA = <span className="text-muted-foreground">Not available yet</span>;
+const NOT_READ = <span className="text-muted-foreground">Not read from Tally</span>;
 
 export function StockItemDetail({ item: s }: { item: StockDetail }) {
   const qty = (v: string) => (s.hasData ? <span className="num">{formatQty(v)}{s.unit ? ` ${s.unit}` : ""}</span> : NA);
   const money = (v: string) => <Money value={v} hasData={s.hasData} />;
+  // The Stock Summary gives closing figures only, so an all-zero opening is unknown, not zero.
+  const hasOpening = stockHasData({ balance: s.openingBalance, rate: s.openingRate, value: s.openingValue });
   const levels: [string, React.ReactNode][] = [
-    ["Opening quantity", qty(s.openingBalance)],
-    ["Opening rate", money(s.openingRate)],
-    ["Opening value", money(s.openingValue)],
+    ["Opening quantity", hasOpening ? qty(s.openingBalance) : NOT_READ],
+    ["Opening rate", hasOpening ? money(s.openingRate) : NOT_READ],
+    ["Opening value", hasOpening ? money(s.openingValue) : NOT_READ],
     ["Closing quantity", qty(s.closingBalance)],
     ["Closing rate", money(s.closingRate)],
     ["Closing value", money(s.closingValue)],

@@ -19,6 +19,14 @@ describe("real migrations", () => {
 });
 
 describe("stock summary flag migration", () => {
+  it("a company whose stock was already filled before the update counts as read; one with only zeros does not", () => {
+    const db = new Database(":memory:");
+    migrate(db, MIGRATIONS.slice(0, 4));
+    db.exec(`INSERT INTO companies (id, guid, name, books_from) VALUES (1, 'a', 'Filled', '20240401'), (2, 'b', 'Zeros', '20240401');
+      INSERT INTO stock_items (company_id, name, closing_value, synced_at) VALUES (1, 'Pipe', 5, '2026-12-01T00:00:00.000Z'), (1, 'Bolt', 0, '2026-12-02T00:00:00.000Z'), (2, 'Nut', 0, '2026-12-02T00:00:00.000Z')`);
+    migrate(db, MIGRATIONS);
+    expect(db.prepare("SELECT name, stock_synced_at AS t FROM companies ORDER BY id").all()).toEqual([{ name: "Filled", t: "2026-12-01T00:00:00.000Z" }, { name: "Zeros", t: null }]);
+  });
   it("adds a nullable stock_synced_at to companies, null for existing companies, without touching rows", () => {
     const db = new Database(":memory:");
     migrate(db, MIGRATIONS.slice(0, 4));

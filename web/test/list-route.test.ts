@@ -147,6 +147,14 @@ describe("csvChunks", () => {
     await expect(csvChunks(boom, "vouchers", "all", sp("")).next()).rejects.toThrow("down");
   });
 
+describe("CSV stock", () => {
+  const stock = (synced: boolean) => (async () => ({ rows: [{ id: 1, name: "Pipe", base_units: "Nos", closing_balance: "0", closing_rate: "0", closing_value: "0", stock_synced: synced, currency: "INR", company_name: "Co" }], total: 1, page: 0, pageSize: 200, totals: [], sortable: [] })) as never;
+  it("leaves stock that was never read blank, and writes a real zero as 0", async () => {
+    expect(await collect(csvChunks(stock(false), "stock-items", 1, sp("")))).toContain("Nos,,,,,INR");
+    expect(await collect(csvChunks(stock(true), "stock-items", 1, sp("")))).toContain("Nos,,0,0,0,INR");
+  });
+});
+
 describe("CSV size", () => {
   it("refuses an export larger than the limit before sending any row", async () => {
     const call = (async () => ({ rows: [], total: CSV_ROW_LIMIT + 1, page: 0, pageSize: 200, totals: [], sortable: [] })) as never;

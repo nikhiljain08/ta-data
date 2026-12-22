@@ -278,9 +278,13 @@ CREATE INDEX vouchers_flags_idx ON vouchers (company_id, is_cancelled, is_option
   {
     version: 5,
     // When the agent last read Tally's Stock Summary for the company (null = never). Without it the site cannot tell a
-    // real zero stock from a stock that was never filled (D64). Additive and nullable: existing rows stay as they are.
+    // real zero stock from a stock that was never filled (D64). Additive and nullable. A company that already has stock
+    // figures can only have got them from a Stock Summary, so it counts as read.
     sql: `
 ALTER TABLE companies ADD COLUMN stock_synced_at TEXT;
+UPDATE companies SET stock_synced_at = (
+  SELECT max(s.synced_at) FROM stock_items s WHERE s.company_id = companies.id AND (s.closing_balance <> 0 OR s.closing_value <> 0)
+);
 `,
   },
 ];

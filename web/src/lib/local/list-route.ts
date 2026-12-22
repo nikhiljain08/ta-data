@@ -1,4 +1,5 @@
 import { isoDate, str, type AgentRow } from "./adapt";
+import { stockCellState } from "./stock-adapt";
 import { parseListState, type ListState } from "../url-state";
 import { toCsvRows } from "../csv";
 import { PO_STATUS_LABEL, adaptPoRow } from "./po-adapt";
@@ -70,6 +71,12 @@ export const LEDGER_TYPE_KEYS = Object.keys(LEDGER_TYPES);
 
 const flag = (r: AgentRow) => (r["is_cancelled"] === true ? "Cancelled" : r["is_optional"] === true ? "Optional" : "");
 
+// Stock that was never read from Tally is unknown, not 0, so its cells stay empty.
+const stockCells = (r: AgentRow): string[] => {
+  const v = { balance: str(r["closing_balance"]), rate: str(r["closing_rate"]), value: str(r["closing_value"]) };
+  return stockCellState(v, r["stock_synced"] === true) === "na" ? ["", "", ""] : [v.balance, v.rate, v.value];
+};
+
 export const KINDS: Record<ListKindName, KindSpec> = {
   vouchers: {
     agentKind: "vouchers",
@@ -104,7 +111,7 @@ export const KINDS: Record<ListKindName, KindSpec> = {
     defaultDir: "asc",
     fields: ["id", "company_name", "currency", "name", "parent", "category", "base_units", "hsn_code", "closing_balance", "closing_rate", "closing_value", "stock_synced"],
     csvHeaders: ["Name", "Group", "Category", "Unit", "HSN", "Closing quantity", "Closing rate", "Closing value", "Currency", "Company"],
-    csv: (r) => [str(r["name"]), str(r["parent"]), str(r["category"]), str(r["base_units"]), str(r["hsn_code"]), str(r["closing_balance"]), str(r["closing_rate"]), str(r["closing_value"]), str(r["currency"]), str(r["company_name"])],
+    csv: (r) => [str(r["name"]), str(r["parent"]), str(r["category"]), str(r["base_units"]), str(r["hsn_code"]), ...stockCells(r), str(r["currency"]), str(r["company_name"])],
   },
   "purchase-orders": {
     agentKind: "purchase-orders",

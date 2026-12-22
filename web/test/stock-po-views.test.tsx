@@ -31,6 +31,12 @@ describe("StockItemDetail", () => {
     expect(out).toContain("Not available yet");
     expect(out).toContain("No vouchers yet");
   });
+  it("opening levels are never read from Tally: not shown as a real zero, even once stock is synced", () => {
+    const item = adaptStockDetail({ row: { ...sraw, stock_synced: true, opening_balance: "0", opening_rate: "0", opening_value: "0" }, lists: {}, voucherCount: 0 });
+    const out = html(<StockItemDetail item={item} />);
+    expect(out.match(/Not read from Tally/g)).toHaveLength(3);
+    expect(out).toContain("₹4,75,62,500.00");
+  });
   it("has no write controls", () => {
     expect(html(<StockItemDetail item={d} />)).not.toMatch(/<form|Edit|Delete|Create/);
   });
