@@ -236,3 +236,20 @@ describe("sign-in page", () => {
     expect(bad.headers["referrer-policy"]).toBe("same-origin");
   });
 });
+
+describe("clear-pin", () => {
+  it("needs the current PIN, then removes it", async () => {
+    const { PinStore } = await import("../src/main/web/pin");
+    const pin = new PinStore(join(mkdtempSync(join(tmpdir(), "pin-")), "web.pin"));
+    pin.set("4321");
+    const s = await startWebServer({ queries, agent, secret: SECRET, port: 0, pin });
+    servers.push(s);
+    const cookie = await signIn(s);
+    const bad = await postO(s.port, "clear-pin", cookie, JSON.stringify({ current: "0000" }));
+    expect(JSON.parse(bad.body)).toMatchObject({ ok: false });
+    expect(pin.has()).toBe(true);
+    const ok = await postO(s.port, "clear-pin", cookie, JSON.stringify({ current: "4321" }));
+    expect(JSON.parse(ok.body)).toMatchObject({ ok: true });
+    expect(pin.has()).toBe(false);
+  });
+});

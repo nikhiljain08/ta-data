@@ -20,6 +20,7 @@ import {
   Settings,
   Building2,
   Home,
+  Activity,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSyncHealth } from "@/hooks/use-tally-data";
@@ -40,6 +41,8 @@ const routeConfig: Record<string, { label: string; icon: React.ElementType }> = 
   "/stock": { label: "Stock", icon: Package },
   "/reports": { label: "Reports", icon: FileText },
   "/companies": { label: "Companies", icon: Building2 },
+  "/sync": { label: "Sync Center", icon: Activity },
+  "/settings": { label: "Settings", icon: Settings },
 };
 
 function ThemeToggle() {

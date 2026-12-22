@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Activity, Database, RefreshCw, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
+import { Database, RefreshCw, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import { useSyncHealth, useSyncRuns } from "@/hooks/use-tally-data";
 import { SyncRunStatusBadge, SyncHealthIndicator } from "@/components/ui/sync-status-badge";
 import { StatCard } from "@/components/ui/stat-card";
 import { ListRowsSkeleton } from "@/components/ui/table-skeleton";
 import { cn } from "@/lib/utils";
-import { AgentStatus, AgentSettings } from "@/components/agent-panel";
+import { SyncAgentSection } from "@/components/agent/sync-panels";
+import { PageHeader } from "@/components/ui/page-header";
+import { ReadOnlyBadge } from "@/components/ui/read-only-badge";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
@@ -75,25 +77,14 @@ export default function SyncCenterPage() {
 
   return (
     <div className="min-h-full px-4 py-6 md:px-6 lg:px-8">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground tracking-tight flex items-center gap-2">
-            <Activity className="h-5 w-5 text-primary" /> Sync Center
-          </h1>
-          <div className="mt-1">
-            {health && <SyncHealthIndicator status={health.status} />}
-          </div>
-        </div>
-        {health?.latestRun && (
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">Last run</p>
-            <p className="text-sm font-medium text-foreground">{formatDateTime(health.latestRun.started_at)}</p>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        title="Sync Center"
+        subtitle="What TallySync is reading from Tally, and whether it is going well."
+        freshness={health && <SyncHealthIndicator status={health.status} />}
+        actions={<ReadOnlyBadge />}
+      />
 
-      <div className="mb-6"><AgentStatus /></div>
+      <div className="mb-6"><SyncAgentSection /></div>
 
       {/* Summary cards */}
       <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
@@ -166,7 +157,7 @@ export default function SyncCenterPage() {
       {/* Sync runs table */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border gap-2">
-          <p className="text-sm font-semibold text-foreground">Sync Runs</p>
+          <p className="text-sm font-semibold text-foreground">Health: recent sync runs</p>
           <div className="flex gap-2">
             <select
               value={entityFilter}
@@ -234,7 +225,6 @@ export default function SyncCenterPage() {
           </table>
         </div>
       </div>
-      <div className="mt-8"><AgentSettings /></div>
     </div>
   );
 }

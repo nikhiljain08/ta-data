@@ -172,6 +172,13 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
         o.pin.set(x.pin);
         return null;
       },
+      "clear-pin": (b) => {
+        const x = b as { current?: unknown } | undefined;
+        if (o.pin === undefined) throw new ActionInputError("PIN sign-in is not available.");
+        if (o.pin.has() && !o.pin.verify(x?.current)) throw new ActionInputError(o.pin.lockedFor() > 0 ? `Too many tries. Wait ${o.pin.lockedFor()} seconds.` : "The current PIN is not right.");
+        o.pin.clear();
+        return null;
+      },
       backup: (b) => a.backup(pass(b)),
       restore: (b) => a.restore(pass(b)),
     };
