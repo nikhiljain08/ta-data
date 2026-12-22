@@ -73,6 +73,54 @@ describe("ledgers list", () => {
     expect(qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Creditors' OR 1=1 --"] }).total).toBe(0);
   });
 
+  describe("parents expand to sub-groups", () => {
+    const grp = (name: string, parent: string) => ({ name, parent, guid: `grp-${name}`, alter_id: 5 }) as never;
+    const led = (name: string, parent: string) => ({ name, parent, guid: `l-${name}`, alter_id: 5, is_deemed_positive: false, closing_balance: "10", opening_balance: "0" }) as never;
+    const write = (entity: "ledger_groups" | "ledgers", records: never[]) =>
+      fx.store.writeBatch({ company_guid: "g-acme", entity, records, max_alter_id: 20 });
+
+    it("a ledger one level below a given group is included, an unrelated group is not", () => {
+      const qq = open();
+      const r = qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Sundry Debtors"] });
+      expect(names(r.rows)).toEqual(["Cust A", "Cust Adv", "Cust B", "Cust C"]);
+      expect(r.total).toBe(4);
+      expect(names(r.rows)).not.toContain("Supp A");
+    });
+
+    it("two levels of nesting, and the old direct-group result is unchanged for a leaf group", () => {
+      const qq = open();
+      write("ledger_groups", [grp("North Debtors", "Retail Debtors")]);
+      write("ledgers", [led("Cust N", "North Debtors")]);
+      const r = qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Sundry Debtors"] });
+      expect(names(r.rows)).toEqual(["Cust A", "Cust Adv", "Cust B", "Cust C", "Cust N"]);
+      expect(r.total).toBe(5);
+      expect(names(qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Retail Debtors"] }).rows)).toEqual(["Cust B", "Cust N"]);
+      expect(names(qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Sundry Creditors"] }).rows)).toEqual(["Supp A", "Supp B"]);
+    });
+
+    it("works across companies and paging counts the expanded set", () => {
+      const qq = open();
+      const r = qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Debtors"], pageSize: 2 });
+      expect(r.total).toBe(6);
+      expect(r.rows).toHaveLength(2);
+    });
+
+    it("a group may sit under a given group in one company only; another company's tree does not leak", () => {
+      const qq = open();
+      fx.store.writeBatch({ company_guid: "g-beta", entity: "ledgers", records: [led("B Retail", "Retail Debtors")], max_alter_id: 20 });
+      const beta = qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Debtors"], pageSize: 200 });
+      expect(names(beta.rows)).not.toContain("B Retail");
+    });
+
+    it("a cycle in the group tree ends and still matches", () => {
+      const qq = open();
+      write("ledger_groups", [grp("Loop A", "Loop B"), grp("Loop B", "Loop A")]);
+      write("ledgers", [led("Looped", "Loop B")]);
+      const r = qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Loop A"] });
+      expect(names(r.rows)).toEqual(["Looped"]);
+    });
+  });
+
   it("sorts by balance in both directions", () => {
     const qq = open();
     const desc = qq.list({ kind: "ledgers", company: fx.ids.acme, sort: "balance", dir: "desc" });
