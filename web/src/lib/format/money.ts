@@ -61,7 +61,7 @@ export function formatCompact(value: MoneyInput): string {
   const int = BigInt(p.int);
   const sign = p.neg && !isZero({ int: p.int, frac: p.frac }) ? "-" : "";
   const unit = (div: bigint, places: number, label: string) => {
-    const scaled = (int * 10n ** BigInt(places)) / div;
+    const scaled = (int * 10n ** BigInt(places) + div / 2n) / div;
     const s = scaled.toString().padStart(places + 1, "0");
     const whole = group(s.slice(0, -places));
     const frac = s.slice(-places).replace(/0+$/, "");

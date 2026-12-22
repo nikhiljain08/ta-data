@@ -16,11 +16,6 @@ async function get<T>(url: string): Promise<T> {
 
 const scoped = (path: string, company: string | null) => (company ? `${path}?company=${encodeURIComponent(company)}` : path);
 
-export function useStockItems() {
-  const { companyName } = useCompanyContext();
-  return useQuery({ queryKey: ["stock-items", companyName], queryFn: () => get<StockRow[]>(scoped("/api/data/stock-items", companyName)), staleTime: 60_000 });
-}
-
 export function usePurchaseOrderRows() {
   const { companyName } = useCompanyContext();
   return useQuery({ queryKey: ["purchase-order-rows", companyName], queryFn: () => get<PoRow[]>(scoped("/api/data/purchase-order-rows", companyName)), staleTime: 60_000 });

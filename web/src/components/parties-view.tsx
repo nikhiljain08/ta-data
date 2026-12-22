@@ -35,7 +35,7 @@ export function PartiesView({ kind }: { kind: "customers" | "suppliers" }) {
     <div className="page-enter flex h-full flex-col">
       <PageHeader title={customers ? "Customers" : "Suppliers"} subtitle={customers ? "Parties on sales vouchers" : "Parties on purchase vouchers"} className="px-4 pt-4 md:px-6" />
       <p className="mx-4 mb-2 text-xs text-muted-foreground md:mx-6">
-        Found from vouchers, not from ledger groups, so totals here can differ from the Dashboard {customers ? "Receivable" : "Payable"}.
+        Found from vouchers, not from ledger groups, so totals here can differ from the Dashboard {customers ? "Receivable" : "Payable"}. Credit and debit notes are not netted off the {customers ? "sales" : "purchase"} figure.
       </p>
       <Suspense fallback={null}>
         <DataList<PartyRow> kind={kind} noun={customers ? "customers" : "suppliers"} columns={columns} rowHref={(r) => (r.ledger_id === null ? "" : `/ledger/${r.ledger_id}`)} rowKey={(r) => `${r.company_name}-${r.name}`} />

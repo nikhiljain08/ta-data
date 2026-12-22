@@ -111,7 +111,11 @@ function register(sql: Sql, p: ParsedReport): RegisterResult {
     scope.push("x.date <= @dt");
     params["dt"] = p.dateTo;
   }
-  if (spec !== null) scope.push(`substr(x.voucher_type, 1, ${spec.prefix.length}) = '${spec.prefix}'`);
+  if (spec !== null) {
+    scope.push(`substr(x.voucher_type, 1, ${spec.prefix.length}) = '${spec.prefix}'`);
+    // Orders carry no sales or purchase ledger entries: counting them would add empty rows.
+    scope.push("lower(x.voucher_type) NOT LIKE '% order%'");
+  }
   const net =
     spec === null
       ? VOUCHER_AMOUNT

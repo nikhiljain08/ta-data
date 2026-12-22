@@ -195,15 +195,6 @@ export function useVouchers() {
   });
 }
 
-export function useStock() {
-  const { companyName } = useCompanyContext();
-  return useQuery({
-    queryKey: ["stock", companyName],
-    queryFn: () => fetcher<StockItem[]>(withCompany("/api/data/stock", companyName)),
-    staleTime: 30_000,
-  });
-}
-
 export function useLedgers() {
   const { companyName } = useCompanyContext();
   return useQuery({
@@ -218,15 +209,6 @@ export function useKpis() {
   return useQuery({
     queryKey: ["kpis", companyName],
     queryFn: () => fetcher<Kpis>(withCompany("/api/data/kpis", companyName)),
-    staleTime: 60_000,
-  });
-}
-
-export function useParties(kind: "customers" | "suppliers") {
-  const { companyName } = useCompanyContext();
-  return useQuery({
-    queryKey: ["parties", kind, companyName],
-    queryFn: () => fetcher<import("@/lib/local/party-adapt").PartyRow[]>(`/api/data/parties?kind=${kind}${companyName ? `&company=${encodeURIComponent(companyName)}` : ""}`),
     staleTime: 60_000,
   });
 }
@@ -346,11 +328,3 @@ export function useUnits() {
   });
 }
 
-export function usePurchaseOrders() {
-  const { companyName } = useCompanyContext();
-  return useQuery({
-    queryKey: ["purchase-orders", companyName],
-    queryFn: () => fetcher<import("@/lib/domain-types").PurchaseOrder[]>(withCompany("/api/data/purchase-orders", companyName)),
-    staleTime: 30_000, // matches server-side cache window in /api/data/purchase-orders
-  });
-}

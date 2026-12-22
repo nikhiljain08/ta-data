@@ -10,8 +10,8 @@ function cell(v: Cell): string {
   if (v === null || v === undefined) return "";
   if (typeof v === "object") return DECIMAL.test(v.decimal) ? v.decimal : cell(v.decimal);
   let s = String(v);
-  // Excel runs text that starts with these as a formula.
-  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // Excel runs text that starts with these as a formula. A plain decimal like -5000.00 is a number, not a formula: keep it summable.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !DECIMAL.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

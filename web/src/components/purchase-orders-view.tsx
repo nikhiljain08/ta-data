@@ -14,7 +14,7 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { csvFileName, downloadCsv, toCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { pickOne } from "@/lib/url-state";
-import { PO_FILTERS, PO_SORTS, PO_STATUS_LABEL, filterPo, sortPo, type PoFilter, type PoRow, type PoSort, type PoStatus } from "@/lib/local/po-adapt";
+import { PO_ROW_CAP, PO_FILTERS, PO_SORTS, PO_STATUS_LABEL, filterPo, sortPo, type PoFilter, type PoRow, type PoSort, type PoStatus } from "@/lib/local/po-adapt";
 
 const th = "px-4 py-2 text-[10px] font-medium uppercase text-muted-foreground";
 
@@ -121,6 +121,11 @@ function Inner() {
         ))}
         <span className="num ml-auto text-xs text-muted-foreground">{rows.length.toLocaleString("en-IN")} {rows.length === 1 ? "order" : "orders"}</span>
       </div>
+      {data.length >= PO_ROW_CAP && (
+        <p className="mb-4 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+          Only the latest {PO_ROW_CAP.toLocaleString("en-IN")} orders are loaded, so search, filters and the export cover those only.
+        </p>
+      )}
       {isLoading ? (
         <StateBlock kind="loading" />
       ) : isError ? (

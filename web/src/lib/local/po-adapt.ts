@@ -152,3 +152,6 @@ export function adaptPoDetail(d: { row: AgentRow; lists: Record<string, AgentRow
     items,
   };
 }
+
+/** The Purchase orders list loads this many latest orders; the page says so when it is reached. */
+export const PO_ROW_CAP = 5000;

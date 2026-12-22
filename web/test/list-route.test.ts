@@ -116,4 +116,17 @@ describe("csvChunks", () => {
     const boom = (async () => { throw new Error("down"); }) as AgentCaller;
     await expect(csvChunks(boom, "vouchers", "all", sp("")).next()).rejects.toThrow("down");
   });
+
+describe("CSV money", () => {
+  it("keeps a negative (debit) balance a number, not text with an apostrophe", async () => {
+    const call = (async () => ({ rows: [{ id: 1, name: "A", parent: "Sundry Debtors", opening_balance: "-5000.00", closing_balance: "-120.50", currency: "INR", company_name: "Co" }], total: 1, page: 0, pageSize: 200, totals: [], sortable: [] })) as never;
+    const csv = await collect(csvChunks(call, "ledgers", 1, sp("")));
+    expect(csv).toContain(",-5000.00,-120.50,");
+    expect(csv).not.toContain("'-5000.00");
+  });
+  it("still neutralises a formula in a text cell", async () => {
+    const call = (async () => ({ rows: [{ id: 1, name: "=SUM(1)", parent: "", currency: "INR", company_name: "Co" }], total: 1, page: 0, pageSize: 200, totals: [], sortable: [] })) as never;
+    expect(await collect(csvChunks(call, "ledgers", 1, sp("")))).toContain("'=SUM(1)");
+  });
+});
 });

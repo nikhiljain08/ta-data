@@ -52,7 +52,7 @@ function partySpec(family: "Sales" | "Purchase"): ListSpec {
                     OR v.voucher_type IN (SELECT t.name FROM voucher_types t WHERE t.company_id = v.company_id AND t.parent = '${family}'))
              GROUP BY v.company_id, v.party_ledger) x
             ${JOIN_CO}
-            LEFT JOIN ledgers l ON l.company_id = x.company_id AND l.name = x.name`,
+            LEFT JOIN ledgers l ON l.company_id = x.company_id AND l.name = x.name COLLATE NOCASE`,
     columns: `x.name AS name, x.voucher_count AS voucher_count, x.last_date AS last_date, CAST(x.billed AS TEXT) AS billed,
       l.id AS ledger_id, l.parent AS parent, CAST(${balance} AS TEXT) AS balance, CAST(l.closing_balance AS TEXT) AS closing_balance, l.gstin AS gstin, l.state AS state`,
     moneyCols: ["billed", "balance", "closing_balance"],
