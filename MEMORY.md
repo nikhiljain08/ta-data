@@ -121,3 +121,10 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## Web redesign Phase 5a done (Dec 2026)
 - D73: Customers/Suppliers are defined by usage (party on a live Sales/Purchase voucher; custom types count via parent). Agent: new read-only list kinds `customers`/`suppliers` (`agent/src/main/query/lists.ts`, tests in `agent/test/query-lists.test.ts`; 1003 agent tests pass, 1 pre-existing failure: `build.test.ts` needs the web build). Web: `/api/data/parties?kind=`, `useParties`, `PartiesView`; pages show billed total, Tally-signed balance with Dr/Cr, voucher count, last voucher, URL search, CSV. They do not tie to Dashboard Receivable/Payable (group based); the page says so. Old `customers`/`suppliers` routes and hooks stay until Reports (Phase 6). Next: 5b Stock and Purchase orders pages. Plan: `docs/superpowers/plans/2026-12-21-web-phase5-parties.md`. 97 web tests pass.
+
+## Web redesign Phases 2b, 5b, 6, 7, 8 done (Dec 2026)
+- Lists are paged, sorted, searched, totalled and exported (CSV) by the agent; a CSV over the size limit answers 413. Stock, purchase orders and their detail pages. Seven reports (D74, D75), Analytics from the agent, Companies page, command palette, Sync Center and Settings split, breadcrumb from `web/src/lib/nav.ts`. Unused v1 routes, hooks and components were removed.
+- One voucher rule everywhere (D76), sync health rules (D77), purchase-order billing (D78). Agent migrations 4 (voucher flags index), 5 (`stock_synced_at`), 6 (`skipped_records`).
+- Final review: 12 findings, all fixed with tests. Speed on 100,000 vouchers: worst voucher list 199 ms, customers 275 ms (limit 300).
+- Accessibility check: `web/scripts/a11y-audit.mjs` (24 screens, light and dark, two widths); result in `docs/superpowers/notes/phase-8-audit.md`.
+- Known limits: closing stock is not in P&L; rows can shift between CSV pages if a sync writes during an export; stock and statements are checked on invented books only, the owner must compare one real company with Tally; the Windows install and update flow is not designed and needs a real Windows PC.
