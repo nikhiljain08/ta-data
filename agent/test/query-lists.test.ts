@@ -128,6 +128,16 @@ describe("vouchers list", () => {
     expect(names(qq.list({ kind: "vouchers", company: "all", q: "B Cust" }).rows)).toEqual(["B-1"]);
   });
 
+  it("totals: false skips the totals (a full export does not need them) and changes nothing else", () => {
+    const qq = open();
+    const withT = qq.list({ kind: "vouchers", company: fx.ids.acme });
+    const without = qq.list({ kind: "vouchers", company: fx.ids.acme, totals: false });
+    expect(withT.totals.length).toBeGreaterThan(0);
+    expect(without.totals).toEqual([]);
+    expect({ ...without, totals: withT.totals }).toEqual(withT);
+    expect(() => qq.list({ kind: "vouchers", company: fx.ids.acme, totals: "no" as unknown as boolean })).toThrow(QueryInputError);
+  });
+
   it("totals per currency leave out cancelled and optional vouchers", () => {
     const qq = open();
     // Acme debit totals: 1180 + 590 + 100 + 777 + 555 + 400 + 1000 (S-3 and S-4 are cancelled/optional).

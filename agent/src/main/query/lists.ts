@@ -157,7 +157,7 @@ export function list(sql: Sql, p: ParsedList): ListResult {
   });
 
   let totals: ListResult["totals"] = [];
-  if (spec.total !== null) {
+  if (spec.total !== null && p.totals) {
     const t = sql.all<{ currency: string; amount: string }>(
       `SELECT c.currency AS currency, CAST(SUM(CASE WHEN ${spec.total.live} THEN ${spec.total.expr} ELSE 0 END) AS TEXT) AS amount
          FROM ${spec.from} ${w} GROUP BY c.currency ORDER BY c.currency`,

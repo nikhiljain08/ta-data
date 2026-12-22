@@ -78,6 +78,8 @@ export interface ListRequest {
   voucherType?: string;
   /** ledgers only: keep ledgers whose group (parent) is one of these, at most PARENTS_MAX of them */
   parents?: string[];
+  /** false skips the totals query (a full export pages through thousands of rows and needs no totals). Default true. */
+  totals?: boolean;
   /** vouchers and purchase orders: inclusive YYYYMMDD bounds */
   dateFrom?: string;
   dateTo?: string;

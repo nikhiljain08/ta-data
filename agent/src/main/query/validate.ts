@@ -41,6 +41,7 @@ export interface ParsedList {
   dir: SortDir | null;
   voucherType: string | null;
   parents: string[] | null;
+  totals: boolean;
   dateFrom: string | null;
   dateTo: string | null;
 }
@@ -70,6 +71,8 @@ export function parseListRequest(v: unknown): ParsedList {
     if (!Array.isArray(parentsRaw) || parentsRaw.length > PARENTS_MAX) bad(`parents must be a list of at most ${PARENTS_MAX} names`);
     parents = (parentsRaw as unknown[]).map((x) => (typeof x === "string" && x.length <= 100 ? x : bad("parents must be names of up to 100 characters")));
   }
+  const totalsRaw = v["totals"];
+  if (totalsRaw !== undefined && typeof totalsRaw !== "boolean") bad("totals must be true or false");
   const out: ParsedList = {
     kind: kind as ListKind,
     company: parseScope(v["company"]),
@@ -80,6 +83,7 @@ export function parseListRequest(v: unknown): ParsedList {
     dir: (dir ?? null) as SortDir | null,
     voucherType: text("voucherType", 100),
     parents,
+    totals: totalsRaw !== false,
     dateFrom: date("dateFrom"),
     dateTo: date("dateTo"),
   };
