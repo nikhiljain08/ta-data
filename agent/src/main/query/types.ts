@@ -167,6 +167,104 @@ export interface MonthlyRow {
   purchases: string;
 }
 
+export type ReportKind = "trial-balance" | "day-book" | "sales-register" | "purchase-register" | "outstanding";
+export type OutstandingSide = "receivable" | "payable";
+
+export interface ReportRequest {
+  kind: ReportKind;
+  company: Scope;
+  /** 0-based; registers, day book and outstanding only. */
+  page?: number;
+  pageSize?: number;
+  /** Day book and registers only: inclusive YYYYMMDD bounds. */
+  dateFrom?: string;
+  dateTo?: string;
+  /** Outstanding only; default receivable. */
+  side?: OutstandingSide;
+}
+
+export interface TrialBalanceRow {
+  companyId: number;
+  companyName: string;
+  currency: string;
+  /** The ledgers' own group. */
+  group: string;
+  /** Group chain from the top, as far as the synced group tree knows it; ends with `group`. */
+  path: string[];
+  ledgerCount: number;
+  /** The group's net closing balance, on the debit side or the credit side (never both). */
+  debit: string;
+  credit: string;
+}
+
+export interface TrialBalanceTotal {
+  currency: string;
+  debit: string;
+  credit: string;
+  /** debit - credit; "0.00" when the books balance. */
+  difference: string;
+  balanced: boolean;
+}
+
+export interface TrialBalanceResult {
+  kind: "trial-balance";
+  rows: TrialBalanceRow[];
+  totals: TrialBalanceTotal[];
+}
+
+export interface RegisterTotal {
+  currency: string;
+  /** Vouchers matching, over ALL pages. */
+  count: number;
+  amount: string;
+  /** Sales and purchase registers only: the vouchers' full amounts (tax and party side). */
+  voucherTotal?: string;
+}
+
+export interface VoucherTypeTotal {
+  currency: string;
+  voucherType: string;
+  count: number;
+  amount: string;
+}
+
+export interface RegisterResult {
+  kind: "day-book" | "sales-register" | "purchase-register";
+  rows: Row[];
+  /** Vouchers matching, across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
+  period: { from: string | null; to: string | null };
+  totals: RegisterTotal[];
+  /** Day book only; empty for the registers. */
+  byType: VoucherTypeTotal[];
+  /** Vouchers in the period that are left out of rows and totals. */
+  excluded: { cancelled: number; optional: number };
+}
+
+export interface OutstandingTotal {
+  currency: string;
+  count: number;
+  /** Balances on the ledger's normal side, summed. Same rule as the overview's receivable and payable. */
+  outstanding: string;
+  /** Balances on the opposite side (advances), as a positive number. Listed apart, never netted into `outstanding`. */
+  advances: string;
+  net: string;
+}
+
+export interface OutstandingResult {
+  kind: "outstanding";
+  side: OutstandingSide;
+  rows: Row[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totals: OutstandingTotal[];
+}
+
+export type ReportResult = TrialBalanceResult | RegisterResult | OutstandingResult;
+
 /** Everything the window may ask. Each method validates its input again (the IPC layer is not trusted to have). */
 export interface QueryApi {
   companies(): CompanyInfo[];
@@ -176,4 +274,5 @@ export interface QueryApi {
   syncHealth(req?: { staleAfterMs?: number }): SyncHealth;
   groupSums(req: { company: Scope }): GroupSum[];
   monthly(req: { company: Scope }): MonthlyRow[];
+  report(req: ReportRequest): ReportResult;
 }

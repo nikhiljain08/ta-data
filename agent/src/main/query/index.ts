@@ -4,9 +4,10 @@ import { detail } from "./details";
 import { STALE_AFTER_MS_DEFAULT, syncHealth } from "./health";
 import { kpis, listCompanies } from "./kpis";
 import { list } from "./lists";
+import { report } from "./reports";
 import { groupSums, monthly } from "./summary";
-import type { CompanyInfo, Detail, DetailRequest, GroupSum, KpiResult, MonthlyRow, ListRequest, ListResult, QueryApi, Scope, SyncHealth } from "./types";
-import { parseDetailRequest, parseKpiRequest, parseListRequest, parseStaleAfter } from "./validate";
+import type { CompanyInfo, Detail, DetailRequest, GroupSum, KpiResult, MonthlyRow, ListRequest, ListResult, QueryApi, ReportRequest, ReportResult, Scope, SyncHealth } from "./types";
+import { parseDetailRequest, parseKpiRequest, parseListRequest, parseReportRequest, parseStaleAfter } from "./validate";
 
 export { QueryInputError } from "./validate";
 export { openReadOnlyDb } from "./db";
@@ -59,6 +60,10 @@ class Queries implements QueryApi {
 
   monthly(req: { company: Scope }): MonthlyRow[] {
     return monthly(this.#sql, this.#now(), parseKpiRequest(req).company);
+  }
+
+  report(req: ReportRequest): ReportResult {
+    return report(this.#sql, parseReportRequest(req));
   }
 
   close(): void {

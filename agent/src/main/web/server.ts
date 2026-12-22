@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AgentApi } from "../agent-api";
 import { reply } from "../agent-api";
-import type { DetailRequest, ListRequest, QueryApi, Scope } from "../query/types";
+import type { DetailRequest, ListRequest, QueryApi, ReportRequest, Scope } from "../query/types";
 
 /**
  * The agent's website, served to this computer only (D61, D62): setup, sync control, status, backup and the dashboard.
@@ -52,7 +52,7 @@ const SECURITY_HEADERS = {
 
 const DEV_APP_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const APP_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
-const DATA_ROUTES = new Set(["companies", "kpis", "list", "detail", "sync-health", "group-sums", "monthly"]);
+const DATA_ROUTES = new Set(["companies", "kpis", "list", "detail", "sync-health", "group-sums", "monthly", "report"]);
 
 const same = (a: string, b: string): boolean => {
   const x = Buffer.from(a);
@@ -183,6 +183,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
       "sync-health": () => q.syncHealth(body as { staleAfterMs?: number } | undefined),
       "group-sums": () => q.groupSums(body as { company: Scope }),
       monthly: () => q.monthly(body as { company: Scope }),
+      report: () => q.report(body as ReportRequest),
     };
     const fn = Object.hasOwn(run, name) ? run[name] : undefined;
     if (fn !== undefined) return send(res, 200, "application/json; charset=utf-8", JSON.stringify(reply(fn)));
