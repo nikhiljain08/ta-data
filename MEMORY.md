@@ -154,6 +154,12 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Not covered: ledgers, stock items and other masters deleted in Tally stay in our copy.
 - Vouchers are keyed by GUID now (D87); the old key (number, type) lost last year's vouchers where numbers start again in April. After the update the lost ones come back by themselves, 600 per sync cycle, so past figures rise for a while.
 
+## "Matched with Tally" check (approved 2026-12-22, not built yet)
+- Plan: compare GUID and AlterID of every voucher, and per ledger opening + our vouchers = Tally's closing; keep a full copy of a voucher before it is removed; Sync Center shows matched / not matched / not checked. Green only when proven.
+- First run `npm run tally:watch` (`agent/scripts/plan0/watch.ts`, read-only, dummy company): it shows what Tally changes on edit, delete, rename, period change and restore. Tested only against a fake Tally.
+- Seen in other people's public Tally sync projects, **not verified by us**: a deletion is never reported by AlterID, so they compare full GUID lists; after a restored backup the highest AlterID can go down, and a new voucher can get the GUID and AlterID of a lost one (then GUID + AlterID is not enough, date, number and amount must be compared too); a ledger's AlterID does not move when only its vouchers change.
+- To find out with the tool: does renaming a ledger change the AlterID of its vouchers? If not, our vouchers keep the old name.
+
 ## Excel importer (Dec 2026)
 - D81/D83: Rule 0 has one exception, the Excel import. It is the website page Import (`web/src/app/(app)/import`), served by the agent (`agent/src/import/`, `/api/import/*`). The separate `importer/` app is gone. Tested only against a fake Tally; final review findings all fixed. Real-Tally trial (`docs/import-trial.md`) NOT done; dummy company only until it passes. Import XML tags, `LanguageName` alias read and voucher amount FETCH are unverified on TallyPrime 7.
 - `agent/src/tally/guard.ts` still blocks all writes; the importer must not change it.
