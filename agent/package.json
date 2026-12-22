@@ -8,7 +8,7 @@
     "agentApi": 2
   },
   "scripts": {
-    "tally:watch": "vite-node scripts/plan0/watch.ts --",
+    "tally:monitor": "vite-node scripts/plan0/monitor.ts --",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "npm run build:main && npm run build:web",
