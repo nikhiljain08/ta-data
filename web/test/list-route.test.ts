@@ -92,6 +92,11 @@ describe("csvChunks", () => {
     await collect(csvChunks(fakeAgent(CSV_PAGE + 1, calls), "vouchers", "all", sp("")));
     expect(calls).toHaveLength(2);
   });
+  it("a total that is an exact multiple of the page needs no empty extra call", async () => {
+    const calls: Req[] = [];
+    await collect(csvChunks(fakeAgent(CSV_PAGE * 2, calls), "vouchers", "all", sp("")));
+    expect(calls).toHaveLength(2);
+  });
   it("has a BOM once, quotes and guards formulas, keeps money as the agent's string", async () => {
     const csv = await collect(csvChunks(fakeAgent(2), "vouchers", "all", sp("")));
     expect(csv.startsWith("\uFEFFVoucher No,")).toBe(true);
