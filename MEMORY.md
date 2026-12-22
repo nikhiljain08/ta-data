@@ -156,7 +156,7 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## "Matched with Tally" check (approved 2026-12-22, not built yet)
 - Plan: compare GUID and AlterID of every voucher, and per ledger opening + our vouchers = Tally's closing; keep a full copy of a voucher before it is removed; Sync Center shows matched / not matched / not checked. Green only when proven.
-- First run `npm run tally:watch` (`agent/scripts/plan0/watch.ts`, read-only, dummy company): it shows what Tally changes on edit, delete, rename, period change and restore. Tested only against a fake Tally.
+- First run `npm run tally:watch` (`agent/scripts/plan0/watch.ts`, read-only, dummy company or a separate copy; the owner uses a copy of H. S. CONTRACTS): it shows what Tally changes on edit, delete, rename, period change and restore. Tested only against a fake Tally.
 - Seen in other people's public Tally sync projects, **not verified by us**: a deletion is never reported by AlterID, so they compare full GUID lists; after a restored backup the highest AlterID can go down, and a new voucher can get the GUID and AlterID of a lost one (then GUID + AlterID is not enough, date, number and amount must be compared too); a ledger's AlterID does not move when only its vouchers change.
 - To find out with the tool: does renaming a ledger change the AlterID of its vouchers? If not, our vouchers keep the old name.
 
