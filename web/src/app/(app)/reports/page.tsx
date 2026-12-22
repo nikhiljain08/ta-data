@@ -7,7 +7,7 @@ import { REPORTS } from "@/lib/reports/catalog";
 export default function ReportsPage() {
   return (
     <div className="page-enter mx-auto w-full max-w-5xl p-4 md:p-6">
-      <PageHeader title="Reports" subtitle="Five fixed reports, worked out from the data synced from Tally." actions={<ReadOnlyBadge />} />
+      <PageHeader title="Reports" subtitle="Seven fixed reports, worked out from the data synced from Tally." actions={<ReadOnlyBadge />} />
       <ul className="grid gap-3 md:grid-cols-2">
         {REPORTS.map((r) => (
           <li key={r.slug}>
