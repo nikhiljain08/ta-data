@@ -10,6 +10,7 @@ export const PAGE_SIZE_DEFAULT = 50;
 export const PAGE_SIZE_MAX = 200;
 export const PAGE_MAX = 100_000;
 export const SEARCH_MAX = 100;
+export const PARENTS_MAX = 20;
 
 export interface CompanyInfo {
   id: number;
@@ -75,6 +76,8 @@ export interface ListRequest {
   dir?: SortDir;
   /** vouchers only */
   voucherType?: string;
+  /** ledgers only: keep ledgers whose group (parent) is one of these, at most PARENTS_MAX of them */
+  parents?: string[];
   /** vouchers and purchase orders: inclusive YYYYMMDD bounds */
   dateFrom?: string;
   dateTo?: string;

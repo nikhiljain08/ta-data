@@ -124,6 +124,13 @@ export function list(sql: Sql, p: ParsedList): ListResult {
     where.push("x.voucher_type = @vt");
     params["vt"] = p.voucherType;
   }
+  if (p.parents !== null) {
+    if (p.parents.length === 0) where.push("0 = 1");
+    else {
+      where.push(`x.parent IN (${p.parents.map((_, i) => `@pa${i}`).join(", ")})`);
+      p.parents.forEach((g, i) => (params[`pa${i}`] = g));
+    }
+  }
   if (spec.dateCol !== undefined) {
     if (p.dateFrom !== null) {
       where.push(`${spec.dateCol} >= @df`);

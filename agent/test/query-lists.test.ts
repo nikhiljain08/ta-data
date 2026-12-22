@@ -61,6 +61,18 @@ describe("ledgers list", () => {
     expect(qq.list({ kind: "ledgers", company: "all", q: "\\" }).total).toBe(0);
   });
 
+  it("filters by group names (parents); total counts only those", () => {
+    const qq = open();
+    const r = qq.list({ kind: "ledgers", company: fx.ids.acme, parents: ["Sundry Creditors"] });
+    expect(names(r.rows)).toEqual(["Supp A", "Supp B"]);
+    expect(r.total).toBe(2);
+    const two = qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Creditors", "Sales Accounts"], pageSize: 200 });
+    expect(two.total).toBe(two.rows.length);
+    expect(new Set(two.rows.map((x) => x.parent))).toEqual(new Set(["Sundry Creditors", "Sales Accounts"]));
+    expect(qq.list({ kind: "ledgers", company: "all", parents: [] }).total).toBe(0);
+    expect(qq.list({ kind: "ledgers", company: "all", parents: ["Sundry Creditors' OR 1=1 --"] }).total).toBe(0);
+  });
+
   it("sorts by balance in both directions", () => {
     const qq = open();
     const desc = qq.list({ kind: "ledgers", company: fx.ids.acme, sort: "balance", dir: "desc" });
@@ -187,6 +199,10 @@ describe("list input is validated", () => {
     ["bad company", { company: "everything" as "all" }],
     ["zero company", { company: 0 }],
     ["bad date", { kind: "vouchers", dateFrom: "2026-01-01" }],
+    ["parents on another list", { kind: "vouchers", parents: ["x"] }],
+    ["parents not a list", { parents: "Sundry Debtors" as unknown as string[] }],
+    ["parents with a non-text entry", { parents: [1] as unknown as string[] }],
+    ["too many parents", { parents: Array.from({ length: 21 }, (_, i) => `g${i}`) }],
     ["voucher type on another list", { kind: "ledgers", voucherType: "Sales" }],
     ["dates on a ledger list", { kind: "ledgers", dateFrom: "20260101" }],
   ];
