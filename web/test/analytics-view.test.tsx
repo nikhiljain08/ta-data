@@ -6,7 +6,7 @@ import type { AnalyticsResult } from "@/lib/reports/types";
 const none = { grossMarginPct: null, netMarginPct: null, receivableOfSalesPct: null, payableOfPurchasesPct: null };
 const result = (groups: AnalyticsResult["groups"]): AnalyticsResult => ({ kind: "analytics", fy: { label: "FY 2026-27", start: "20260401", end: "20261219" }, previousFy: { label: "FY 2025-26", start: "20250401", end: "20260331" }, groups });
 const empty = {
-  months: [], previousMonths: [], topCustomers: [], topItems: [], ratios: none,
+  months: [], previousMonths: [], topCustomers: [], topItems: [], ratios: none, stockIncluded: false,
   sales: { current: "0.00", previous: "0.00", changePct: null }, purchases: { current: "0.00", previous: "0.00", changePct: null },
 };
 const inr: AnalyticsResult["groups"][number] = {
@@ -18,6 +18,7 @@ const inr: AnalyticsResult["groups"][number] = {
   topCustomers: [{ companyId: 1, companyName: "A1 (mock)", name: "Cust A", id: 7, sales: "1234567.50", previous: "0.00", sharePct: "100.0" }],
   topItems: [{ companyId: 1, companyName: "A1 (mock)", name: "Pipe", id: null, sales: "500000.00", previous: "250000.00", sharePct: "40.5" }],
   ratios: { grossMarginPct: "32.5", netMarginPct: "-3.5", receivableOfSalesPct: "107.2", payableOfPurchasesPct: null },
+  stockIncluded: true,
 };
 
 describe("AnalyticsSections", () => {
@@ -34,6 +35,10 @@ describe("AnalyticsSections", () => {
     const m = html(<AnalyticsSections result={result([inr, { ...empty, currency: "USD" }])} />);
     expect(m).toContain('aria-label="Analytics (INR)"');
     expect(m).toContain('aria-label="Analytics (USD)"');
+  });
+  it("says whether the margins count stock", () => {
+    expect(html(<AnalyticsSections result={result([inr])} />)).toContain("Margins count opening and closing stock.");
+    expect(html(<AnalyticsSections result={result([inr, { ...empty, currency: "USD" }])} />)).toContain("Margins leave out opening and closing stock");
   });
   it("links to both statements", () => {
     const m = html(<AnalyticsSections result={result([inr])} />);

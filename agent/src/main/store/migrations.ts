@@ -301,4 +301,37 @@ CREATE TABLE skipped_records (
 ) WITHOUT ROWID;
 `,
   },
+  {
+    version: 7,
+    // Tally's stock value at the end of a day, for opening and closing stock in profit and loss (D85). Tally works a past value out again
+    // when a voucher is added, changed or moved before that day, so the triggers mark those values stale: they are not shown until read again.
+    // An item that changes may have a new opening stock, so only the oldest value (the opening one) is checked again; if that differs,
+    // saveStockValue marks all the others.
+    sql: `
+CREATE TABLE stock_values (
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  value INTEGER NOT NULL,
+  stale INTEGER NOT NULL DEFAULT 0,
+  synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (company_id, date)
+) WITHOUT ROWID;
+CREATE TRIGGER stock_values_line_added AFTER INSERT ON voucher_inventory_entries BEGIN
+  UPDATE stock_values SET stale = 1 WHERE company_id = NEW.company_id AND stale = 0 AND date >= (SELECT date FROM vouchers WHERE id = NEW.voucher_id);
+END;
+CREATE TRIGGER stock_values_line_removed AFTER DELETE ON voucher_inventory_entries BEGIN
+  UPDATE stock_values SET stale = 1 WHERE company_id = OLD.company_id AND stale = 0 AND date >= (SELECT date FROM vouchers WHERE id = OLD.voucher_id);
+END;
+CREATE TRIGGER stock_values_voucher_moved AFTER UPDATE OF date ON vouchers
+WHEN OLD.date <> NEW.date AND EXISTS (SELECT 1 FROM voucher_inventory_entries WHERE voucher_id = OLD.id) BEGIN
+  UPDATE stock_values SET stale = 1 WHERE company_id = OLD.company_id AND stale = 0 AND date >= min(OLD.date, NEW.date);
+END;
+CREATE TRIGGER stock_values_item_added AFTER INSERT ON stock_items BEGIN
+  UPDATE stock_values SET stale = 1 WHERE company_id = NEW.company_id AND stale = 0 AND date = (SELECT min(date) FROM stock_values WHERE company_id = NEW.company_id);
+END;
+CREATE TRIGGER stock_values_item_changed AFTER UPDATE OF alter_id ON stock_items WHEN OLD.alter_id <> NEW.alter_id BEGIN
+  UPDATE stock_values SET stale = 1 WHERE company_id = NEW.company_id AND stale = 0 AND date = (SELECT min(date) FROM stock_values WHERE company_id = NEW.company_id);
+END;
+`,
+  },
 ];

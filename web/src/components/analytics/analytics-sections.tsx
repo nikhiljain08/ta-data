@@ -178,7 +178,7 @@ export function AnalyticsSections({ result, showCompany = false }: { result: Ana
     <div className="space-y-6">
       {result.groups.map((g) => <Section key={g.currency} g={g} result={result} many={many} showCompany={showCompany} />)}
       <p className="text-xs text-muted-foreground">
-        Closing stock is not synced, so margins can differ from Tally&apos;s. See the full <Link href="/reports/profit-loss" className="text-primary hover:underline">profit and loss</Link> and <Link href="/reports/balance-sheet" className="text-primary hover:underline">balance sheet</Link>.
+        {result.groups.every((g) => g.stockIncluded) ? "Margins count opening and closing stock." : "Margins leave out opening and closing stock where Tally's stock value is not available, so they can differ from Tally's."} See the full <Link href="/reports/profit-loss" className="text-primary hover:underline">profit and loss</Link> and <Link href="/reports/balance-sheet" className="text-primary hover:underline">balance sheet</Link>.
       </p>
     </div>
   );

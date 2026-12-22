@@ -21,6 +21,7 @@ const inr = (net: string, over: Partial<ProfitLossStatement> = {}): ProfitLossSt
     sec("indirect-income", "Indirect Incomes", "0.00"),
     sec("indirect-expense", "Indirect Expenses", "0.00"),
   ],
+  stock: null, stockMissing: { reason: "reading", companies: ["Acme"] },
   grossProfit: "1234167.50", netProfit: net, netIsLoss: net.startsWith("-"), ...over,
 });
 const pl = (statements: ProfitLossStatement[]): ProfitLossResult => ({ kind: "profit-loss", period: { from: "20260401", to: "20270331" }, statements, cancelledCount: 2, optionalCount: 1 });
@@ -33,8 +34,22 @@ describe("ProfitLossTable", () => {
     expect(m).toContain("Gross profit");
     expect(m).toContain("Net profit");
     expect(m).not.toContain("Net loss");
-    expect(m).toContain("Closing stock is not synced, so gross profit and net profit can differ from Tally&#x27;s.");
+    expect(m).toContain("not counted, so profit can differ from Tally&#x27;s");
+    expect(m).toContain("has not been read from Tally yet");
+    expect(m).not.toContain(">Closing stock<");
     expect(m).toContain("2 cancelled");
+  });
+  it("with stock: an opening and a closing line and no warning; negative stock is marked Cr, never with a minus", () => {
+    const m = html(<ProfitLossTable result={pl([inr("1234667.50", { stock: { opening: "-500.00", closing: "150000.00" }, stockMissing: null })])} />);
+    expect(m).toContain("Opening stock");
+    expect(m).toContain("500.00 Cr");
+    expect(m).toContain("1,50,000.00");
+    expect(m).not.toContain("not counted");
+  });
+  it("names the company that has no stock value when several are added up", () => {
+    const m = html(<ProfitLossTable result={pl([inr("1.00", { companyIds: [1, 2], stockMissing: { reason: "by-hand", companies: ["Beta"] } })])} />);
+    expect(m).toContain("Stock-in-Hand");
+    expect(m).toContain("This is about Beta.");
   });
   it("labels a loss as a loss, with no bare minus on the amount", () => {
     const m = html(<ProfitLossTable result={pl([inr("-300.00", { grossProfit: "-100.00" })])} />);
@@ -91,6 +106,13 @@ describe("statement CSV and the export guard", () => {
     expect(csv).toContain("INR,Sales Accounts,Export Sales,Sales Accounts > Export Sales,234567.50");
     expect(csv).toContain("Net profit");
     expect(csv).toContain("1234167.50");
+  });
+  it("stock is in the file and in the check that the file adds up", () => {
+    const s = inr("1234267.50", { grossProfit: "1234267.50", stock: { opening: "50.00", closing: "150.00" }, stockMissing: null });
+    expect(totalsMatch(pl([s]))).toBe(true);
+    expect(totalsMatch(pl([{ ...s, stock: { opening: "50.00", closing: "151.00" } }]))).toBe(false);
+    expect(reportCsv(pl([s]))).toContain("INR,Closing stock,Total,,150.00,Cr");
+    expect(reportCsv(pl([inr("1.00")]))).toContain("Stock not counted");
   });
   it("a loss is written as a Net loss row, not a negative profit", () => {
     expect(reportCsv(pl([inr("-300.00")]))).toContain("Net loss");

@@ -133,6 +133,7 @@ export function analytics(sql: Sql, p: ParsedReport, now: Date): AnalyticsResult
   const statements = new Map(profitLoss(sql, { ...p, kind: "profit-loss", dateFrom: fy.start, dateTo: fy.end }).statements.map((s) => [s.currency, s]));
   const groups: AnalyticsGroup[] = k.groups.map((g) => {
     const was = kBefore.get(g.currency);
+    const st = statements.get(g.currency);
     const base = {
       currency: g.currency,
       months: months.get(g.currency) ?? [],
@@ -141,8 +142,8 @@ export function analytics(sql: Sql, p: ParsedReport, now: Date): AnalyticsResult
       purchases: compare(g.totals?.purchases ?? "0.00", was?.purchases ?? "0.00"),
       topCustomers: customers.get(g.currency) ?? [],
       topItems: items.get(g.currency) ?? [],
+      stockIncluded: st !== undefined && st.stock !== null,
     };
-    const st = statements.get(g.currency);
     if (g.totals === null || st === undefined) {
       return { ...base, ratios: { grossMarginPct: null, netMarginPct: null, receivableOfSalesPct: null, payableOfPurchasesPct: null } };
     }

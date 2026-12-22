@@ -297,11 +297,21 @@ export interface StatementSection<K extends string = string> {
   rows: StatementRow[];
 }
 
+/**
+ * Why a period has no stock value: "reading" = not read from Tally yet (it comes by itself), "date" = the period does not start and end
+ * where a value is kept (month ends, year ends for older years, today), "by-hand" = the stock is kept in ledgers under Stock-in-Hand.
+ */
+export type StockMissing = "reading" | "date" | "by-hand";
+
 export interface ProfitLossStatement {
   companyIds: number[];
   currency: string;
   sections: StatementSection<ProfitLossSectionKey>[];
-  /** sales + direct income - purchases - direct expense; negative = loss. */
+  /** Tally's stock value just before the period and at its end. null when any company has none: both profits then leave stock out. */
+  stock: { opening: string; closing: string } | null;
+  /** Set when `stock` is null: the reason and the companies it is about. */
+  stockMissing: { reason: StockMissing; companies: string[] } | null;
+  /** sales + direct income + closing stock - opening stock - purchases - direct expense; negative = loss. */
   grossProfit: string;
   /** gross + indirect income - indirect expense; negative = loss (then `netIsLoss`). */
   netProfit: string;
@@ -383,6 +393,8 @@ export interface AnalyticsGroup {
   topCustomers: AnalyticsTop[];
   topItems: AnalyticsTop[];
   ratios: AnalyticsRatios;
+  /** Whether the two margins count opening and closing stock (see ProfitLossStatement.stock). */
+  stockIncluded: boolean;
 }
 
 export interface AnalyticsResult {

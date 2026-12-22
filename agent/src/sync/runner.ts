@@ -7,6 +7,7 @@ import { TallyQuarantined, TallyTimeout } from "../tally/errors";
 import { parseEntity, type EntityRecord } from "../tally/parse";
 import { buildCollectionRequest, buildReportRequest } from "../tally/requests";
 import { windowKey, type Window } from "./planner";
+import { dayBefore } from "./stock-dates";
 import type { SyncStore } from "./store";
 
 /** What a sync run is about: one kind of record, or the balances read from Tally's reports. */
@@ -42,8 +43,6 @@ export const QUARANTINE_MS = 30 * 60 * 1000;
 
 const toDate = (s: string): Date => new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)));
 const fmt = (d: Date): string => d.toISOString().slice(0, 10).replaceAll("-", "");
-
-const dayBefore = (s: string): string => fmt(new Date(toDate(s).getTime() - 86_400_000));
 
 export class Runner {
   private readonly quarantine = new Map<string, number>();
@@ -274,6 +273,23 @@ export class Runner {
       throw e;
     }
     return { ledgers, groups, stock };
+  }
+
+  /**
+   * Tally's Stock Summary as it was at the end of a past day (D85). For the opening stock that is the day before the books start, asked
+   * for the way the ledgers' opening balances are. A very slow answer is still used; the next one then waits.
+   */
+  async stockAsOf(company: string, booksFrom: string, date: string, mode: Mode): Promise<Map<string, StockClosing>> {
+    const key = `${company}|stock_history`;
+    this.checkQuarantine(key);
+    try {
+      const [text, ms] = await this.send(buildReportRequest("Stock Summary", company, date < booksFrom ? date : booksFrom, date), mode);
+      if (ms >= this.d.cfg.coolOffMs) this.quarantine.set(key, this.now() + this.d.cfg.coolOffWaitMs);
+      return parseStockSummary(text);
+    } catch (e) {
+      if (e instanceof TallyTimeout) this.strike(key, e);
+      throw e;
+    }
   }
 
   /** Stock items get quantity, value and rate from Tally's Stock Summary report; a stock-item collection that asks for them crashes Tally (D64). */

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { formatDecimal } from "@/lib/format/money";
-import type { BalanceSheetResult, BalanceSheetStatement, ProfitLossResult, ProfitLossSectionKey, ProfitLossStatement, StatementSection } from "@/lib/reports/types";
+import type { BalanceSheetResult, BalanceSheetStatement, ProfitLossResult, ProfitLossSectionKey, ProfitLossStatement, StatementSection, StockMissing } from "@/lib/reports/types";
 
 const TD = "px-3 py-1.5 text-sm";
 const NUM = "num text-right whitespace-nowrap";
@@ -34,6 +34,31 @@ function SectionRows({ section, natural }: { section: StatementSection; natural:
   );
 }
 
+function StockLine({ label, amount }: { label: string; amount: string }) {
+  return (
+    <tr className="border-t border-border bg-muted/30 font-semibold print:bg-transparent">
+      <th scope="row" className={cn(TD, "text-left")}>{label}</th>
+      <td className={cn(TD, NUM)}>{sided(amount, "Dr")}</td>
+    </tr>
+  );
+}
+
+const STOCK_WHY: Record<StockMissing, string> = {
+  reading: "The stock value for this period has not been read from Tally yet. It comes in with the next syncs.",
+  date: "Stock values are kept for month ends, for 31 March in older years, and for today. Choose a period that starts on the first of a month and ends on one of those days.",
+  "by-hand": "Stock is entered by hand in ledgers under Stock-in-Hand, and those values are not read by date.",
+};
+
+/** Said next to the profit it changes, not in the small print: without stock the profit is not Tally's. */
+function StockNote({ missing, many }: { missing: NonNullable<ProfitLossStatement["stockMissing"]>; many: boolean }) {
+  return (
+    <p role="note" className="rounded-lg border border-border bg-warning/10 px-3 py-2 text-sm text-foreground">
+      <strong>Opening and closing stock are not counted, so profit can differ from Tally&apos;s.</strong> {STOCK_WHY[missing.reason]}
+      {many && ` This is about ${missing.companies.join(", ")}.`}
+    </p>
+  );
+}
+
 function ResultLine({ label, amount, loss, emphasis }: { label: string; amount: string; loss: boolean; emphasis?: boolean }) {
   return (
     <tr className={cn("border-t-2 border-border font-semibold", emphasis ? "bg-muted/50 print:bg-transparent" : "bg-muted/30 print:bg-transparent", loss && "text-[color:var(--danger)]")}>
@@ -44,7 +69,8 @@ function ResultLine({ label, amount, loss, emphasis }: { label: string; amount: 
 }
 
 function Statement({ s, many }: { s: ProfitLossStatement; many: boolean }) {
-  const trading = s.sections.filter((x) => x.key === "sales" || x.key === "direct-income" || x.key === "purchases" || x.key === "direct-expense");
+  const income = s.sections.filter((x) => x.key === "sales" || x.key === "direct-income");
+  const cost = s.sections.filter((x) => x.key === "purchases" || x.key === "direct-expense");
   const other = s.sections.filter((x) => x.key === "indirect-income" || x.key === "indirect-expense");
   const gross = s.grossProfit.startsWith("-");
   return (
@@ -53,13 +79,17 @@ function Statement({ s, many }: { s: ProfitLossStatement; many: boolean }) {
       <div className="overflow-x-auto rounded-xl border border-border bg-card print:border-0">
         <table aria-label={`Profit and loss, ${s.currency}`} className="w-full min-w-[420px] border-collapse text-left">
           <tbody>
-            {trading.map((sec) => <SectionRows key={sec.key} section={sec} natural={CREDIT.includes(sec.key) ? "Cr" : "Dr"} />)}
+            {income.map((sec) => <SectionRows key={sec.key} section={sec} natural="Cr" />)}
+            {s.stock !== null && <StockLine label="Closing stock" amount={s.stock.closing} />}
+            {s.stock !== null && <StockLine label="Opening stock" amount={s.stock.opening} />}
+            {cost.map((sec) => <SectionRows key={sec.key} section={sec} natural="Dr" />)}
             <ResultLine label={gross ? "Gross loss" : "Gross profit"} amount={s.grossProfit} loss={gross} />
             {other.map((sec) => <SectionRows key={sec.key} section={sec} natural={CREDIT.includes(sec.key) ? "Cr" : "Dr"} />)}
             <ResultLine label={s.netIsLoss ? "Net loss" : "Net profit"} amount={s.netProfit} loss={s.netIsLoss} emphasis />
           </tbody>
         </table>
       </div>
+      {s.stockMissing !== null && <StockNote missing={s.stockMissing} many={s.companyIds.length > 1} />}
     </section>
   );
 }
@@ -71,7 +101,6 @@ export function ProfitLossTable({ result }: { result: ProfitLossResult }) {
     <div className="space-y-4">
       {result.statements.map((s) => <Statement key={s.currency} s={s} many={many} />)}
       <div className="space-y-1 text-xs text-muted-foreground">
-        <p role="note">Closing stock is not synced, so gross profit and net profit can differ from Tally&apos;s.</p>
         <p>Income is shown as credit and expense as debit; an amount marked Dr or Cr is on the other side.</p>
         {left.length > 0 && <p>{left.join(" and ")} voucher{result.cancelledCount + result.optionalCount === 1 ? "" : "s"} in the period {result.cancelledCount + result.optionalCount === 1 ? "is" : "are"} left out of every figure.</p>}
       </div>
