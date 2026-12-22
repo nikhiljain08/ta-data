@@ -20,7 +20,7 @@ export type AgentSnapshot = {
   companies: { guid: string; name: string }[];
   selected: string[] | null;
   progress: Record<string, { done: number; total: number; entity?: string }>;
-  update?: { state: UpdateState; version: string; mode: string; components?: Components };
+  update?: { state: UpdateState; version: string; mode: string; components?: Components; layers?: { runtime: string; agent: string; web: string | null } };
   pinSet?: boolean | null;
 };
 type Activity = { at: string; id: string; detail: string; ms: number; bytesIn: number; outcome: string };
@@ -162,6 +162,9 @@ export function Backup() {
   );
 }
 
+/** What each separately updated part is called on screen (D67). */
+export const LAYER: Record<string, string> = { web: "website", agent: "sync and calculations", runtime: "app" };
+
 export function Updates({ u, act }: { u: NonNullable<AgentSnapshot["update"]>; act: (n: string) => Promise<Reply<unknown>> }) {
   const s = u.state;
   const c = u.components;
@@ -171,9 +174,11 @@ export function Updates({ u, act }: { u: NonNullable<AgentSnapshot["update"]>; a
       <span className="text-sm text-foreground">Version {u.version}</span>
       {s.kind === "available" && <Chip tone="info">Version {s.version} is available</Chip>}
       {text && <Chip tone="info">{text}</Chip>}
-      {c?.kind === "available" && <><Chip tone="info">Upgrade available: {(c as { plan: { component: string; version: string }[] }).plan.map((p) => `${p.component} ${p.version}`).join(", ")}</Chip><button className={btn} onClick={() => void act("components-apply")}>Apply upgrade</button></>}
+      {c?.kind === "available" && <><Chip tone="info">Upgrade available: {(c as { plan: { component: string; version: string }[] }).plan.map((p) => `${LAYER[p.component] ?? p.component} ${p.version}`).join(", ")}</Chip><button className={btn} onClick={() => void act("components-apply")}>Apply upgrade</button></>}
       {c?.kind === "applying" && <Chip tone="info">{(c as { step: string }).step}</Chip>}
-      {c?.kind === "applied" && <Chip tone="ok">Upgrade installed. It takes effect after a restart.</Chip>}
+      {c?.kind === "applied" && ((c as { items: { component: string }[] }).items.some((i) => i.component === "agent")
+        ? <Chip tone="ok">Upgrade installed. TallySync is restarting.</Chip>
+        : <><Chip tone="ok">Upgrade installed</Chip><button className={btn} onClick={() => window.location.reload()}>Reload to use it</button></>)}
       {c?.kind === "error" && <Chip tone="warn">{(c as { message: string }).message}</Chip>}
       {s.kind === "available" && <button className={btn} onClick={() => void act("update-download")}>Download update</button>}
       {s.kind === "ready" && u.mode !== "manual" && <button className={btn} onClick={() => void act("update-install")}>Restart and update</button>}

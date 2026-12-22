@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Developer-machine tool. Nothing secret lives in this file: keys and URLs come from the environment.
 //   keygen  --out <file.pem>                       make a signing key (keep it offline); prints the public key to put in the agent config
-//   publish --component web --version 1.2.0 --dir <folder> [--channel stable] [--platform win-x64]
+//   publish --dir <built layer folder> [--component web --version 1.2.0 when it has no layer.json] [--channel stable] [--platform win-x64]
 //           [--requires agent_api=>=3]... [--provides agent_api=3]... [--notes "text"] [--dry-run]
 //   yank    --component web --version 1.2.0 [--channel stable] [--platform win-x64] [--undo]
 // Environment: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RELEASE_SIGNING_KEY (path to the pem), RELEASE_KEY_ID, RELEASES_BUCKET (default releases)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { describePackage, newKeyPair, packDir, parsePairs, publicOf } from "./publish-lib.mjs";
+import { describePackage, newKeyPair, packDir, parsePairs, publicOf, readLayer } from "./publish-lib.mjs";
 
 const NAME = /^[a-z][a-z0-9_-]{1,31}$/;
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -43,10 +44,17 @@ async function main() {
     const k = newKeyPair();
     writeFileSync(v.out, k.privateKeyPem, { mode: 0o600 });
     console.log(`Private key written to ${v.out}. Keep it offline and never commit it.`);
-    console.log(`Public key (put in the agent's trust.publicKeys with an id of your choice):\n${k.publicKeyBase64}`);
+    console.log(`Public key (add it to SHIPPED_KEYS in agent/src/config/update-config.ts with an id of your choice):\n${k.publicKeyBase64}`);
     return;
   }
   if (cmd !== "publish" && cmd !== "yank") throw new Error("Use keygen, publish or yank.");
+  // A built layer says what it is; the command line only has to say so for a folder without layer.json.
+  const about = cmd === "publish" && v.dir && existsSync(join(v.dir, "layer.json")) ? readLayer(readFileSync(join(v.dir, "layer.json"), "utf8")) : null;
+  if (about !== null) {
+    if ((v.component && v.component !== about.component) || (v.version && v.version !== about.version)) throw new Error(`The folder holds ${about.component} ${about.version}.`);
+    v.component = about.component;
+    v.version = about.version;
+  }
   if (!v.component || !NAME.test(v.component) || !v.version || !VERSION.test(v.version) || !NAME.test(v.channel) || !NAME.test(v.platform)) throw new Error("Check --component, --version, --channel and --platform.");
   if (cmd === "yank") {
     const n = await rest("/rest/v1/rpc/release_yank", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_component: v.component, p_version: v.version, p_channel: v.channel, p_platform: v.platform, p_yanked: !v.undo }) });
@@ -57,8 +65,8 @@ async function main() {
   const privateKeyPem = readFileSync(need("RELEASE_SIGNING_KEY"), "utf8");
   const keyId = need("RELEASE_KEY_ID");
   const bucket = process.env.RELEASES_BUCKET || "releases";
-  const requires = parsePairs(v.requires, false);
-  const provides = parsePairs(v.provides, true);
+  const requires = { ...about?.requires, ...parsePairs(v.requires, false) };
+  const provides = { ...about?.provides, ...parsePairs(v.provides, true) };
   const { bytes, files } = packDir(v.dir);
   const info = describePackage(bytes, { component: v.component, version: v.version, platform: v.platform, privateKeyPem });
   const storagePath = `${v.component}/${v.platform}/${v.component}-${v.version}.tgz`;

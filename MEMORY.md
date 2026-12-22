@@ -135,7 +135,7 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Profit and loss reads only the income and expense ledgers' entries: all dates on 100,000 vouchers went from 916 to 142 ms; Analytics 400 ms.
 - CI: the `Agent (v2)` test job always failed because `build.test.ts` needs the built website; the job now builds it first and also runs the website's tests.
 
-## Layered install and update (D67): what is built and what is missing (checked in code, 2026-12-22)
-- Built and tested: `check-update` resolver, publish script with signing (`release-service/`), agent check, download, hash and signature check, unpack, version store, undo (`agent/src/main/components/`), Settings buttons.
-- Missing: (1) nothing starts the downloaded version: `index.ts` always runs the website shipped in the installer, and `installed()` never reads the store or reports `web`, so the same upgrade would be offered again; (2) no launcher that starts a downloaded `agent`; (3) no restart of only the changed layer, and no health check that triggers the rollback; (4) no trusted public key ships, so every upgrade is refused; (5) no small bootstrap installer, today's installer carries all three layers.
-- Only (5) and the final end-to-end try need a real Windows PC. Whether the live release service has any release is unverified.
+## Layered install and update (D67, D80), state on 2026-12-22
+- Built and tested with the real build under a stand-in for Electron (`agent/test/update-e2e.test.ts`): website switched without a restart, broken website undone, broken agent undone with its data, good agent takes over. Settings shows the version of each part.
+- Not done: the owner has to make the signing key and add the public half to `SHIPPED_KEYS` (`agent/src/config/update-config.ts`); until then updates are off. First release of each layer not published. No small bootstrap installer: today's installer carries all three layers. Nothing of this has run on a real Windows PC.
+- Installed copies from before the launcher cannot start downloaded parts: they need one new installer first.

@@ -45,6 +45,15 @@ export interface UpdatesLike {
   mode: UpdateMode;
   components?(): ComponentsState;
   applyComponents?(): void;
+  /** The version of each layer that is running (D67). */
+  layers?(): LayerVersions;
+}
+
+export interface LayerVersions {
+  runtime: string;
+  agent: string;
+  /** null while the website app is starting. */
+  web: string | null;
 }
 
 export interface UpdatePayload {
@@ -52,6 +61,7 @@ export interface UpdatePayload {
   version: string;
   mode: UpdateMode;
   components?: ComponentsState;
+  layers?: LayerVersions;
 }
 
 export type BackupReply = { ok: true; message: string } | { ok: false; error: string };
@@ -102,7 +112,7 @@ export function createAgentApi(c: ControllerLike, updates?: UpdatesLike, backups
       state: c.state,
       ...c.snapshot(),
       progress: { ...progress },
-      ...(updates === undefined ? {} : { update: { state: updates.getState(), version: updates.version, mode: updates.mode, ...(updates.components === undefined ? {} : { components: updates.components() }) } }),
+      ...(updates === undefined ? {} : { update: { state: updates.getState(), version: updates.version, mode: updates.mode, ...(updates.components === undefined ? {} : { components: updates.components() }), ...(updates.layers === undefined ? {} : { layers: updates.layers() }) } }),
     }),
     activity: () => activity?.recent() ?? [],
     chooseCompanies: (guids) => c.chooseCompanies(guids),

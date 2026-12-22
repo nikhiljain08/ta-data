@@ -19,7 +19,7 @@ beforeAll(() => {
 
 describe("main-process build", () => {
   it("package.json main points at a compiled file that exists", () => {
-    expect(pkg["main"]).toBe("dist/main/index.js");
+    expect(pkg["main"]).toBe("dist/main/launcher.js");
     expect(existsSync(join(AGENT, pkg["main"]))).toBe(true);
   });
   it("has no preload or desktop window: the agent is a tray icon plus a local website (D62)", () => {
@@ -35,7 +35,7 @@ describe("main-process build", () => {
     expect(pkg["scripts"]["package"]).toMatch(/npm run build.*electron-builder/);
   });
   it("both compiled files parse (node --check)", () => {
-    for (const f of ["index.js"]) {
+    for (const f of ["launcher.js", "index.js"]) {
       const r = spawnSync(process.execPath, ["--check", join(MAIN, f)], { encoding: "utf8" });
       expect(r.stderr).toBe("");
       expect(r.status).toBe(0);
@@ -66,7 +66,7 @@ describe("electron-builder files cover the real output", () => {
   const globs = (cfg["files"] as string[]).filter((g) => !g.startsWith("!"));
   const covered = (p: string): boolean => globs.some((g) => matchesGlob(p, g));
   it("main and main's package.json", () => {
-    for (const p of ["dist/main/index.js", "dist/main/package.json", "package.json"]) {
+    for (const p of ["dist/main/launcher.js", "dist/main/index.js", "dist/main/package.json", "package.json"]) {
       expect(covered(p), p).toBe(true);
     }
   });
@@ -91,7 +91,7 @@ describe("compiled main loads", () => {
       require(process.argv[1]);
       console.log(JSON.stringify(events));
     `;
-    const r = spawnSync(process.execPath, ["-e", script, join(MAIN, "index.js")], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, ["-e", script, join(MAIN, "launcher.js")], { encoding: "utf8" });
     // node:sqlite prints an experimental warning; anything else on stderr is a load failure.
     expect(r.stderr.replace(/.*ExperimentalWarning.*\n|.*trace-warnings.*\n/g, "")).toBe("");
     expect(r.stdout.trim()).toBe('["quit"]');
@@ -140,7 +140,7 @@ describe("compiled main loads", () => {
         }
       }, 50);
     `;
-    const r = spawnSync(process.execPath, ["-e", script, join(MAIN, "index.js")], { encoding: "utf8", env: { ...process.env, USER_DATA: userData } });
+    const r = spawnSync(process.execPath, ["-e", script, join(MAIN, "launcher.js")], { encoding: "utf8", env: { ...process.env, USER_DATA: userData } });
     expect(r.stderr.replace(/.*ExperimentalWarning.*\n|.*trace-warnings.*\n/g, "")).toBe("");
     // The controller logs its blocked Tally call first; the script's own result is the last line.
     expect(r.stdout.trim().split("\n").pop()).toBe("[]");

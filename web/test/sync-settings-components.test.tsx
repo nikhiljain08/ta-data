@@ -3,7 +3,7 @@ import { renderToStaticMarkup as html } from "react-dom/server";
 import { AgentCardView, ErrorsView, TallyHelpView } from "@/components/agent/sync-panels";
 import { CompanySyncList } from "@/components/agent/company-sync-list";
 import { AboutView, BackupWarning, LockNowView } from "@/components/agent/settings-panels";
-import type { AgentSnapshot } from "@/components/agent-panel";
+import { Updates, type AgentSnapshot } from "@/components/agent-panel";
 
 const base: AgentSnapshot = { state: "idle", companies: [{ guid: "g", name: "A1 Sample (mock)" }], selected: ["g"], progress: {} };
 const noop = () => undefined;
@@ -70,6 +70,18 @@ describe("Settings pieces", () => {
     expect(m).toContain("0.1.0");
     expect(m).toContain("port 47650");
     expect(m).toContain("Manual");
+  });
+  it("about: the three parts have their own versions", () => {
+    const m = html(<AboutView port="47650" mode="manual" layers={{ runtime: "0.1.0", agent: "0.2.0", web: null }} />);
+    expect(m).toContain("Sync and calculations");
+    expect(m).toContain("0.2.0");
+    expect(m).toContain("starting");
+  });
+  it("updates: says what an installed upgrade needs next", () => {
+    const u = (component: string) => html(<Updates act={async () => ({ ok: true, data: null })} u={{ version: "1", mode: "manual", state: { kind: "idle" }, components: { kind: "applied", items: [{ component, version: "2.0.0" }] } }} />);
+    expect(u("web")).toContain("Reload to use it");
+    expect(u("agent")).toContain("TallySync is restarting");
+    expect(html(<Updates act={async () => ({ ok: true, data: null })} u={{ version: "1", mode: "manual", state: { kind: "idle" }, components: { kind: "available", plan: [{ component: "agent", version: "2.0.0" }] } }} />)).toContain("sync and calculations 2.0.0");
   });
   it("lock now only with a PIN", () => {
     expect(html(<LockNowView pinSet onLock={noop} />)).toContain("Lock now</button>");

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "layers": { "runtimeApi": 1, "agentApi": 1 },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -47,5 +48,5 @@
     "electron-updater": "^6.8.11",
     "saxes": "^6.0.0"
   },
-  "main": "dist/main/index.js"
+  "main": "dist/main/launcher.js"
 }
