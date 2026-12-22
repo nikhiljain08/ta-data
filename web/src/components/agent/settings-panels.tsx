@@ -21,7 +21,7 @@ export function AboutView({ version, port, mode, layers }: { version?: string; p
         {row("App updates", mode === "manual" ? "Manual: you download the installer yourself" : mode ? "Automatic" : "unknown")}
         {row("This website runs on", port ? `127.0.0.1, port ${port}` : "127.0.0.1")}
         {row("Data folder", "Held in TallySync's own app-data folder on this computer, encrypted")}
-        {row("Tally", "Read only. TallySync never changes anything in Tally.")}
+        {row("Tally", "Sync only reads. Tally changes only when you import from Excel and confirm.")}
       </dl>
     </section>
   );

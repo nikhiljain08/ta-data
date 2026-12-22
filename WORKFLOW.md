@@ -66,7 +66,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Subagent-driven flow
 - Implementer -> reviewer -> fix loop, one task at a time.
 - Ledger in `.superpowers/sdd/` (git-excluded; not present in this repo yet, unverified).
-- Reviewer checks spec match and Rule 0 before approval.
+- Reviewer checks spec match and Rule 0 (exception: `agent/src/import/`, D81, D83) before approval.
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
@@ -92,3 +92,8 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - 2026-12-22: five pages redesigned (D79). Look at them on the mock: `/w/`, `/w/analytics`, `/w/reports`, `/w/settings`, `/w/sync`. `npm run mock:big` now also times profit and loss and Analytics. CI runs agent and website tests on changes in `agent/` or `web/`.
 - Release one layer (D67, D80), on the developer's computer. Once: `node release-service/scripts/publish.mjs keygen --out <outside the repo>/release-key.pem`, add the printed public key to `SHIPPED_KEYS` in `agent/src/config/update-config.ts`, ship one new installer. Then: raise the version (`web/package.json` or `agent/package.json`), `cd agent && npm run build`, `node release-service/scripts/publish.mjs publish --dir agent/dist/web-app` or `--dir agent/dist/agent-layer` (`--dry-run` first). Publish the agent layer of every installer too: the server only knows what an agent offers from its published row. Build `web` on Windows if it ever gets native modules.
 - `agent/test/update-e2e.test.ts` runs the whole update with the built app; it needs `npm run build:web` first.
+
+
+## Excel importer
+- Code: `agent/src/import/` (tests `cd agent && npx vitest run test/import`), page `web/src/app/(app)/import`, views `web/src/components/import/`. Trial: `docs/import-trial.md`. Spec, screens, plan (first, separate-app version): `docs/superpowers/`.
+- 2026-12-22 review fixes: preview id per tab; unclear replies are `unknown`; aliases, broken cells, date cells, commas, repeated numbers, numbering methods, amount FETCH.

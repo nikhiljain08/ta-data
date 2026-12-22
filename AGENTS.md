@@ -8,10 +8,20 @@ Standing rules. Read this file fully before touching anything.
 3. `DECISIONS.md` (D1-D17, do not revisit without the owner)
 4. `WORKFLOW.md` (how work runs, fixes log, commands)
 
-## Rule 0 — zero tolerance (Tally data is never touched)
-Nothing in this product may change, write to, or disturb the accountant's Tally data.
+## Rule 0 — zero tolerance (Tally data is never touched, one exception: Excel import)
+Nothing in this product may change, write to, or disturb the accountant's Tally data, except the Excel import, `agent/src/import/` (D81, D83).
+
+The Excel import (website page Import) may send `TALLYREQUEST=Import` only when:
+- it creates ledgers and vouchers from the user's Excel file; no alter or delete;
+- the user has seen a preview and typed the company name to confirm;
+- it has its own send code. `guard.ts` and `TallyClient` are not changed or used to write;
+- it goes through the same governor queue as sync, so Tally gets one request at a time;
+- it is asked for by a signed-in browser on this computer (never the bearer token, never a remote device);
+- it is developed and tested on a dummy company only.
+
+Everything else stays read-only:
 - The agent sends only `TALLYREQUEST=Export` (v1 templates in `app/xml/` use `Export Data`).
-- No commands table. No write-back (not approved, see D5). The AI feature is read-only and never touches Tally.
+- No commands table. No write-back outside `agent/src/import/` (D5, D81, D83). The AI feature is read-only and never touches Tally.
 - Never touch Tally files, `tally.ini` or the Tally folder.
 - Any new request type needs the owner's approval first.
 

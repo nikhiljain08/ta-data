@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "layers": { "runtimeApi": 1, "agentApi": 1 },
+  "layers": {
+    "runtimeApi": 1,
+    "agentApi": 1
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -32,6 +35,7 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.21.5",
+    "exceljs": "^4.4.0",
     "jsdom": "^31.3.0",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",

@@ -13,7 +13,8 @@ const walk = (dir: string): string[] =>
 const files = walk(SRC).map((p) => ({ rel: relative(SRC, p).split(sep).join("/"), text: readFileSync(p, "utf8") }));
 
 /** Only these files may open network connections. */
-const HTTP_ALLOWED = ["main/web/server.ts", "tally/client.ts"];
+// import/client.ts (D83) posts the Excel import to Tally on 127.0.0.1 (checked in no-write-source.test.ts).
+const HTTP_ALLOWED = ["import/client.ts", "main/web/server.ts", "tally/client.ts"];
 // main/web/next-app.ts (D66) starts the built website app as a child process (Electron's own binary as plain Node) and asks it for two pages on its private 127.0.0.1 port to see that it works; it opens no connection to anything else.
 const PROC_ALLOWED = ["main/web/next-app.ts"];
 const FETCH_ALLOWED: string[] = ["main/release-check.ts", "main/components/check.ts", "main/web/next-app.ts"];
@@ -26,7 +27,7 @@ const hits = (re: RegExp, allowed: string[] = []) => files.filter((f) => re.test
 
 describe("network access is confined to known files", () => {
   it("finds source files", () => expect(files.length).toBeGreaterThan(0));
-  it("node:http is imported only by tally/client.ts and the local dashboard server", () => {
+  it("node:http is imported only by the two Tally clients and the local dashboard server", () => {
     expect(hits(mod("http"), HTTP_ALLOWED)).toEqual([]);
     expect(files.filter((f) => mod("http").test(f.text)).map((f) => f.rel)).toEqual(HTTP_ALLOWED);
   });

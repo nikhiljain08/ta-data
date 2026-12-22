@@ -39,7 +39,7 @@ describe("StateBlock", () => {
     });
 });
 
-it("ReadOnlyBadge", () => expect(html(<ReadOnlyBadge />)).toContain("Read-only copy of Tally"));
+it("ReadOnlyBadge", () => expect(html(<ReadOnlyBadge />)).toContain("Copy of Tally books"));
 it("PageHeader h1", () => expect(html(<PageHeader title="Ledgers" />)).toContain("<h1"));
 it("KpiCard loading hides value", () => {
   const out = html(<KpiCard label="Sales" value="₹1" loading />);
