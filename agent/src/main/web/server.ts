@@ -246,6 +246,9 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
         const lines = Object.entries(r.headers).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v ?? ""}`);
         socket.write(`HTTP/1.1 101 Switching Protocols\r\n${lines.join("\r\n")}\r\n\r\n`);
         if (upHead.length > 0) socket.write(upHead);
+        // A browser that navigates away resets the HMR socket; without these handlers that error is uncaught and ends the process.
+        socket.on("error", () => upSocket.destroy());
+        upSocket.on("error", () => socket.destroy());
         upSocket.pipe(socket).pipe(upSocket);
       });
       up.on("error", () => socket.destroy());

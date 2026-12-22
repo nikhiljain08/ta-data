@@ -38,7 +38,8 @@ describe("period", () => {
   });
   it("custom takes YYYYMMDD from the URL, either end may be open", () => {
     expect(resolvePeriod({ period: "custom", from: "20260501", to: "20260630" }, now)).toMatchObject({ key: "custom", from: "20260501", to: "20260630" });
-    expect(resolvePeriod({ period: "custom", from: "20260501" }, now)).toMatchObject({ from: "20260501", to: null });
+    expect(resolvePeriod({ period: "custom", from: "20260501" }, now)).toMatchObject({ from: "20260501", to: null, label: "From 01 May 2026" });
+    expect(resolvePeriod({ period: "custom", from: "20260501", to: "20260630" }, now).label).toBe("01 May 2026 to 30 Jun 2026");
   });
   it("bad custom dates are flagged, not sent", () => {
     expect(resolvePeriod({ period: "custom", from: "20260631" }, now).error).toMatch(/date/i);

@@ -7,6 +7,7 @@ import type { OutstandingResult, RegisterResult, TrialBalanceResult } from "@/li
 const TH = "px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
 const TD = "px-3 py-2 text-sm";
 const NUM = "num text-right whitespace-nowrap";
+const n = (x: number): string => x.toLocaleString("en-IN");
 const str = (v: unknown): string => (v === null || v === undefined ? "" : String(v));
 
 function Table({ children, label }: { children: React.ReactNode; label: string }) {
@@ -44,7 +45,7 @@ export function TrialBalanceTable({ result, showCompany }: { result: TrialBalanc
                 <span className="font-medium text-foreground">{r.group}</span>
                 {r.path.length > 1 && <span className="block text-[11px] text-muted-foreground">{r.path.slice(0, -1).join(" › ")}</span>}
               </td>
-              <td className={cn(TD, NUM)}>{r.ledgerCount}</td>
+              <td className={cn(TD, NUM)}>{n(r.ledgerCount)}</td>
               {many && <td className={cn(TD, "text-xs text-muted-foreground")}>{r.currency}</td>}
               <td className={cn(TD, NUM)}>{r.debit === "0.00" ? "" : formatDecimal(r.debit)}</td>
               <td className={cn(TD, NUM)}>{r.credit === "0.00" ? "" : formatDecimal(r.credit)}</td>
@@ -123,7 +124,7 @@ export function RegisterTable({ result, showCompany }: { result: RegisterResult;
           {result.totals.map((t) => (
             <tr key={t.currency} className="border-t-2 border-border bg-muted/30 font-semibold print:bg-transparent">
               <th scope="row" colSpan={cols} className={cn(TD, "text-left")}>
-                Total{many ? ` (${t.currency})` : ""}, all {t.count} voucher{t.count === 1 ? "" : "s"}
+                Total{many ? ` (${t.currency})` : ""}, all {n(t.count)} voucher{t.count === 1 ? "" : "s"}
               </th>
               <td className={cn(TD, NUM)}>{formatDecimal(t.amount)}</td>
               {registered && <td className={cn(TD, NUM)}>{formatDecimal(t.voucherTotal)}</td>}
@@ -148,7 +149,7 @@ export function RegisterTable({ result, showCompany }: { result: RegisterResult;
                 <tr key={`${t.currency}-${t.voucherType}`} className="border-b border-border/60 last:border-0">
                   <td className={TD}>{t.voucherType}</td>
                   {many && <td className={cn(TD, "text-xs text-muted-foreground")}>{t.currency}</td>}
-                  <td className={cn(TD, NUM)}>{t.count}</td>
+                  <td className={cn(TD, NUM)}>{n(t.count)}</td>
                   <td className={cn(TD, NUM)}>{formatDecimal(t.amount)}</td>
                 </tr>
               ))}
@@ -215,7 +216,7 @@ function FootRows({ t, many, cols }: { t: OutstandingResult["totals"][number]; m
   return (
     <>
       <tr className={cn(row, "border-t-2 font-semibold")}>
-        <th scope="row" colSpan={cols} className={cn(TD, "text-left")}>Total outstanding{suffix}, {t.count} ledger{t.count === 1 ? "" : "s"}</th>
+        <th scope="row" colSpan={cols} className={cn(TD, "text-left")}>Total outstanding{suffix}, {n(t.count)} ledger{t.count === 1 ? "" : "s"}</th>
         <td className={cn(TD, NUM)}>{formatDecimal(t.outstanding)}</td>
       </tr>
       <tr className={row}>
@@ -239,7 +240,7 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   return (
     <nav aria-label="Pages" className="flex items-center justify-between gap-3 text-xs text-muted-foreground print:hidden">
       <span>
-        Rows {from}–{to} of {total}. Totals cover all {total}.
+        Rows {n(from)}–{n(to)} of {n(total)}. Totals cover all {n(total)}.
       </span>
       <span className="flex gap-2">
         <button type="button" className={btn} disabled={page <= 0} onClick={() => onPage?.(page - 1)}>Previous</button>

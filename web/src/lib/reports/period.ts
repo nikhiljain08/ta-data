@@ -1,4 +1,4 @@
-import { parseTallyDate } from "@/lib/format/date";
+import { formatTallyDate, parseTallyDate } from "@/lib/format/date";
 
 export type PeriodKey = "fy" | "last-fy" | "month" | "all" | "custom";
 export const PERIOD_KEYS: readonly PeriodKey[] = ["fy", "last-fy", "month", "all", "custom"];
@@ -35,7 +35,7 @@ export function resolvePeriod(input: { period?: string | null; from?: string | n
       const from = input.from || null;
       const to = input.to || null;
       const bad = [from, to].some((d) => d !== null && parseTallyDate(d) === null);
-      const label = `${from ?? "start"} to ${to ?? "end"}`;
+      const label = from && to ? `${formatTallyDate(from)} to ${formatTallyDate(to)}` : from ? `From ${formatTallyDate(from)}` : to ? `Up to ${formatTallyDate(to)}` : "All dates";
       if (bad) return { key: "custom", from: null, to: null, label, error: "Enter valid dates." };
       if (from !== null && to !== null && from > to) return { key: "custom", from: null, to: null, label, error: "The end date is before the start date." };
       return { key: "custom", from, to, label };
