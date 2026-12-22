@@ -45,6 +45,7 @@ const navItems: CommandItem[] = [
   { id: "stock", label: "Stock & Inventory", sublabel: "Item positions & movement", icon: Package, category: "Navigation", href: "/stock" },
   { id: "reports", label: "Reports", sublabel: "P&L, GST, aging reports", icon: FileText, category: "Navigation", href: "/reports" },
   { id: "companies", label: "Companies", sublabel: "Connected Tally companies", icon: Building2, category: "Navigation", href: "/companies" },
+  { id: "settings", label: "Settings", sublabel: "PIN, backup, updates, about", icon: Settings, category: "Navigation", href: "/settings" },
 ];
 
 const actionItems: CommandItem[] = [

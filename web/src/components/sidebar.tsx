@@ -123,6 +123,7 @@ const navSections = [
     items: [
       { href: "/sync", label: "Sync Center", icon: Activity },
       { href: "/companies", label: "Companies", icon: Building2 },
+      { href: "/settings", label: "Settings", icon: Settings },
     ],
   },
 ];
