@@ -294,3 +294,28 @@ export function DataList<Row extends Record<string, unknown> = ListOut["rows"][n
     />
   );
 }
+
+/** Filter chips bound to one URL key; "all" removes the key and resets to page 1. An unknown value in the URL counts as "all". */
+export function UrlChips({ param, options, label }: { param: string; options: readonly { key: string; label: string }[]; label: string }) {
+  const sp = useSearchParams();
+  const patch = useUrlPatch();
+  const current = options.find((o) => o.key !== "all" && o.key.toLowerCase() === (sp.get(param) ?? "").toLowerCase())?.key ?? "all";
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+      {options.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          aria-pressed={current === o.key}
+          onClick={() => patch({ [param]: o.key === "all" ? null : o.key, page: null })}
+          className={cn(
+            "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+            current === o.key ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
