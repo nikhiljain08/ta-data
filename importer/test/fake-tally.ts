@@ -6,8 +6,8 @@ export interface FakeOptions {
   companies?: string[];
   groups?: string[];
   ledgers?: { name: string; aliases?: string[] }[];
-  voucherTypes?: { name: string; automatic?: boolean }[];
-  vouchers?: { date: string; type: string; number: string; reference?: string; party: string; paise: number }[];
+  voucherTypes?: { name: string; automatic?: boolean; method?: string }[];
+  vouchers?: { date: string; type: string; number: string; reference?: string; party: string; paise: number; noAmounts?: boolean }[];
   /** Reply to an import. "hang" never answers. Default: one record created. */
   onImport?: (xml: string) => string | "hang";
   hangExports?: boolean;
@@ -36,8 +36,8 @@ export async function startFakeTally(o: FakeOptions = {}): Promise<{ port: numbe
         id === "TICompanies" ? companies.map((n) => `<COMPANY NAME="${escapeXml(n)}"/>`)
         : id === "TIGroups" ? (o.groups ?? ["Sundry Debtors", "Sundry Creditors", "Sales Accounts", "Purchase Accounts", "Indirect Expenses", "Duties &amp; Taxes"].map((g) => g.replace("&amp;", "&"))).map((n) => `<GROUP NAME="${escapeXml(n)}"/>`)
         : id === "TILedgers" ? (o.ledgers ?? [{ name: "Cash" }]).map((l) => `<LEDGER NAME="${escapeXml(l.name)}"><LANGUAGENAME.LIST><NAME.LIST>${[l.name, ...(l.aliases ?? [])].map((n) => t("NAME", n)).join("")}</NAME.LIST></LANGUAGENAME.LIST></LEDGER>`)
-        : id === "TIVoucherTypes" ? (o.voucherTypes ?? ["Sales", "Purchase", "Payment", "Receipt"].map((name) => ({ name }))).map((v) => `<VOUCHERTYPE NAME="${v.name}">${t("NUMBERINGMETHOD", "automatic" in v && v.automatic ? "Automatic" : "Manual")}</VOUCHERTYPE>`)
-        : (o.vouchers ?? []).map((v) => `<VOUCHER>${t("DATE", v.date)}${t("VOUCHERTYPENAME", v.type)}${t("VOUCHERNUMBER", v.number)}${t("REFERENCE", v.reference ?? "")}${t("PARTYLEDGERNAME", v.party)}<ALLLEDGERENTRIES.LIST>${t("AMOUNT", money(-v.paise))}</ALLLEDGERENTRIES.LIST><ALLLEDGERENTRIES.LIST>${t("AMOUNT", money(v.paise))}</ALLLEDGERENTRIES.LIST></VOUCHER>`);
+        : id === "TIVoucherTypes" ? (o.voucherTypes ?? ["Sales", "Purchase", "Payment", "Receipt"].map((name) => ({ name }))).map((v) => `<VOUCHERTYPE NAME="${v.name}">${t("NUMBERINGMETHOD", "method" in v && v.method ? String(v.method) : "automatic" in v && v.automatic ? "Automatic" : "Manual")}</VOUCHERTYPE>`)
+        : (o.vouchers ?? []).map((v) => `<VOUCHER>${t("DATE", v.date)}${t("VOUCHERTYPENAME", v.type)}${t("VOUCHERNUMBER", v.number)}${t("REFERENCE", v.reference ?? "")}${t("PARTYLEDGERNAME", v.party)}${v.noAmounts ? "" : `<ALLLEDGERENTRIES.LIST>${t("AMOUNT", money(-v.paise))}</ALLLEDGERENTRIES.LIST><ALLLEDGERENTRIES.LIST>${t("AMOUNT", money(v.paise))}</ALLLEDGERENTRIES.LIST>`}</VOUCHER>`);
       res.end(data(body.join("")));
     });
   });

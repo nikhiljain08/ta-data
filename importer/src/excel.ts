@@ -11,11 +11,16 @@ const MAX_LINES = 2000;
 
 export interface Read { ledgers: Ledger[]; vouchers: Voucher[]; errors: RowError[] }
 
+/** An error cell, or a formula Excel has not worked out: it must never pass for a blank cell. */
+const BROKEN = Symbol("broken");
+
 function plain(v: unknown): unknown {
   if (v === null || v === undefined) return "";
   if (v instanceof Date || typeof v !== "object") return typeof v === "string" ? v.trim() : v;
   const o = v as { result?: unknown; text?: unknown; richText?: { text: string }[] };
   if (o.richText) return o.richText.map((t) => t.text).join("").trim();
+  const f = v as { error?: unknown; formula?: unknown; sharedFormula?: unknown };
+  if (f.error !== undefined || ((f.formula ?? f.sharedFormula) !== undefined && o.result === undefined)) return BROKEN;
   return plain(o.result ?? o.text);
 }
 
@@ -38,7 +43,21 @@ function readSheet(wb: ExcelJS.Workbook, sheet: RowError["sheet"], cols: string[
   if (rows.length > max) return void bad(rows[max]!, "", `A${rows[max]}`, `Too many rows in ${sheet}: the limit is ${max}`);
   for (const n of rows) {
     const col = (c: string) => at.get(c.toLowerCase())!;
-    each(n, (c) => plain(ws.getRow(n).getCell(col(c)).value), (c, m) => bad(n, c, `${ws.getColumn(col(c)).letter}${n}`, m));
+    const fail: Fail = (c, m) => bad(n, c, `${ws.getColumn(col(c)).letter}${n}`, m);
+    let usable = true;
+    const values = new Map<string, unknown>();
+    for (const c of cols) {
+      let v = plain(ws.getRow(n).getCell(col(c)).value);
+      const problem = v === BROKEN ? "The cell has an Excel error or a formula with no value" : v instanceof Date && c !== "Date" ? "Excel made this a date. Format the cell as text and type it again" : "";
+      if (problem) {
+        fail(c, problem);
+        usable = false;
+        v = "";
+      }
+      values.set(c, v);
+    }
+    // A row with a broken cell is reported once and not read further.
+    if (usable) each(n, (c) => values.get(c), fail);
   }
 }
 

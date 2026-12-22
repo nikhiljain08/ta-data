@@ -22,7 +22,11 @@ async function setup(o: FakeOptions = {}) {
   const token = /content="([0-9a-f]{64})"/.exec(await (await fetch(s.url)).text())![1]!;
   const post = (path: string, body?: Buffer | object, headers: Record<string, string> = { "x-token": token }) =>
     fetch(s.url + path, { method: "POST", headers, body: Buffer.isBuffer(body) ? new Uint8Array(body) : JSON.stringify(body ?? {}) });
-  const check = async (rows = sale(), ledgers: unknown[][] = []) => post("api/check?company=Demo&file=a.xlsx", await book(ledgers, rows));
+  const check = async (rows = sale(), ledgers: unknown[][] = []) => {
+    const res = await post("api/check?company=Demo&file=a.xlsx", await book(ledgers, rows));
+    go = { ...go, id: ((await res.clone().json()) as any).id };
+    return res;
+  };
   const finish = async () => {
     for (;;) {
       const r = await (await fetch(s.url + "api/run")).json() as any;
@@ -33,7 +37,7 @@ async function setup(o: FakeOptions = {}) {
   const imports = () => fake.requests.filter((x) => x.includes("Import Data")).length;
   return { s, fake, token, post, check, finish, imports };
 }
-const go = { confirm: "Demo", sendAnyway: [] };
+let go = { id: "", confirm: "Demo", sendAnyway: [] };
 
 test("wrong Host is refused, POST needs the token, no CORS", async () => {
   const t = await setup();
@@ -65,7 +69,7 @@ test("full run: view, send, result file, and no second send", async () => {
   const view = await (await t.check()).json() as any;
   expect(view).toMatchObject({ company: "Demo", file: "a.xlsx", errors: [], canSend: 1, ledgers: 0, debit: 118000, credit: 118000 });
   expect(view.items[0]).toMatchObject({ label: "Sales S-1", party: "ABC Traders", amount: 118000, status: "new", lines: [{ ledger: "ABC Traders", paise: 118000, debit: true }, {}, {}, {}] });
-  expect((await t.post("api/send", { confirm: "demo", sendAnyway: [] })).status).toBe(400);
+  expect((await t.post("api/send", { ...go, confirm: "demo" })).status).toBe(400);
   expect((await t.post("api/send", go)).status).toBe(202);
   expect(await t.finish()).toMatchObject({ total: 1, counts: { created: 1 } });
   expect((await t.post("api/send", go)).status).toBe(409);

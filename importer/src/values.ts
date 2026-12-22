@@ -2,7 +2,7 @@
 export function toPaise(v: unknown): number | null {
   let n: number;
   if (typeof v === "number") n = v;
-  else if (typeof v === "string" && /^-?[\d,]+(\.\d{1,2})?$/.test(v.trim())) n = Number(v.trim().replace(/,/g, ""));
+  else if (typeof v === "string" && /^-?(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})*,\d{3})(\.\d{1,2})?$/.test(v.trim())) n = Number(v.trim().replace(/,/g, ""));
   else return null;
   const p = Math.round(n * 100);
   // Floats such as 0.1+0.2 are accepted; 1.005 is not.

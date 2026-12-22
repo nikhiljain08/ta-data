@@ -15,7 +15,7 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 class HttpError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
-interface Session { company: string; file: string; input: Read; state: TallyState; sendAnyway: string[]; sent: boolean }
+interface Session { id: string; company: string; file: string; input: Read; state: TallyState; sendAnyway: string[]; sent: boolean }
 
 export interface ServerDeps { tally: Tally; log: RunLog; port: number; page: string }
 
@@ -42,8 +42,9 @@ export async function startServer(d: ServerDeps): Promise<{ url: string; close()
   let session: Session | undefined;
   const run = { running: false, stop: false, total: 0, results: [] as Result[] };
 
-  const need = (): Session => {
-    if (!session) throw new HttpError(409, "Choose the file again");
+  /** `id` names the preview the user is looking at: another tab must not swap the file under them. */
+  const need = (id?: unknown): Session => {
+    if (!session || (id !== undefined && id !== session.id)) throw new HttpError(409, "Choose the file again");
     return session;
   };
   const plan = (s: Session, state = s.state): Plan => buildPlan(s.input, state, d.log.done(), new Set(s.sendAnyway), d.log.unknown());
@@ -53,13 +54,16 @@ export async function startServer(d: ServerDeps): Promise<{ url: string; close()
     const unknown = d.log.unknown();
     const sum = (debit: boolean) => s.input.vouchers.reduce((n, v) => n + v.lines.reduce((m, l) => m + (l.debit === debit ? l.paise : 0), 0), 0);
     return {
-      company: s.company, file: s.file, debit: sum(true), credit: sum(false),
+      id: s.id, company: s.company, file: s.file, debit: sum(true), credit: sum(false),
       errors: p.errors.map((e) => ({ cell: `${e.sheet} ${e.cell}`, message: e.message })),
       canSend: p.items.filter((i) => i.status !== "skip").length,
       ledgers: p.items.filter((i) => i.kind === "ledger" && i.status !== "skip").length,
       items: p.items.map((i) => {
         const head = { key: i.key, kind: i.kind, status: i.status, reason: i.reason ?? "", unknown: unknown.has(i.key) };
-        if (i.kind === "ledger") return { ...head, label: (i.record as Ledger).name, date: "", party: "", amount: 0, lines: [] };
+        if (i.kind === "ledger") {
+          const l = i.record as Ledger;
+          return { ...head, label: l.name, group: l.group, opening: l.openingPaise, date: "", party: "", amount: 0, lines: [] };
+        }
         const v = i.record as Voucher;
         return { ...head, label: `${v.type} ${v.number ?? v.ref}`, date: v.date, party: partyOf(v), amount: total(v),
           lines: v.lines.map(({ ledger, paise, debit }) => ({ ledger, paise, debit })) };
@@ -82,8 +86,8 @@ export async function startServer(d: ServerDeps): Promise<{ url: string; close()
     };
   }
 
-  async function startRun(confirm: unknown, sendAnyway: string[]): Promise<void> {
-    const s = need();
+  async function startRun(id: unknown, confirm: unknown, sendAnyway: string[]): Promise<void> {
+    const s = need(id ?? "");
     // Claimed before the first await, so a second click cannot start a second run.
     if (run.running || s.sent) throw new HttpError(409, "These entries were already sent. Choose the file again");
     if (confirm !== s.company) throw new HttpError(400, "Type the company name exactly");
@@ -129,14 +133,18 @@ export async function startServer(d: ServerDeps): Promise<{ url: string; close()
         if (run.running) throw new HttpError(409, "Entries are being sent");
         const input = await readWorkbook(data);
         const state = await readState(d.tally, company, ...readDates(input));
-        session = { company, file: url.searchParams.get("file") ?? "file.xlsx", input, state, sendAnyway: [], sent: false };
+        session = { id: randomBytes(16).toString("hex"), company, file: url.searchParams.get("file") ?? "file.xlsx", input, state, sendAnyway: [], sent: false };
         return view(session);
       }
-      const json = (data.length ? JSON.parse(data.toString("utf8")) : {}) as { sendAnyway?: unknown; confirm?: unknown; key?: unknown; inTally?: unknown };
+      const json = (data.length ? JSON.parse(data.toString("utf8")) : {}) as { id?: unknown; sendAnyway?: unknown; confirm?: unknown; key?: unknown; inTally?: unknown };
       const anyway = Array.isArray(json.sendAnyway) ? json.sendAnyway.map(String) : [];
-      if (url.pathname === "/api/plan") return (need().sendAnyway = anyway), view(need());
+      if (url.pathname === "/api/plan") {
+        const s = need(json.id ?? "");
+        s.sendAnyway = anyway;
+        return view(s);
+      }
       if (url.pathname === "/api/send") {
-        await startRun(json.confirm, anyway);
+        await startRun(json.id, json.confirm, anyway);
         res.statusCode = 202;
         return progress();
       }

@@ -23,7 +23,12 @@ export async function send(d: SendDeps): Promise<Result[]> {
     let result: Result;
     try {
       const reply = parseReply(await d.tally.post(xml));
-      result = reply.ok ? { item, outcome: "created" } : { item, outcome: "failed", reason: reply.reason };
+      if (reply.ok) result = { item, outcome: "created" };
+      else if (reply.sure) result = { item, outcome: "failed", reason: reply.reason };
+      else {
+        halt = "Stopped: an entry before this one is unknown";
+        result = { item, outcome: "unknown", reason: reply.reason };
+      }
     } catch (e) {
       if (e instanceof TallyOff) {
         halt = "Tally is not open";

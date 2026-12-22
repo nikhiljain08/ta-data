@@ -32,9 +32,9 @@ test("ledger XML", () => {
 const reply = (body: string) => parseReply(`<RESPONSE>${body}</RESPONSE>`);
 test("replies", () => {
   expect(reply("<CREATED>1</CREATED><ALTERED>0</ALTERED><ERRORS>0</ERRORS>")).toEqual({ ok: true });
-  expect(reply("<LINEERROR>No ledger &apos;X&apos;</LINEERROR><CREATED>0</CREATED><ERRORS>1</ERRORS>")).toEqual({ ok: false, reason: "No ledger 'X'" });
+  expect(reply("<LINEERROR>No ledger &apos;X&apos;</LINEERROR><CREATED>0</CREATED><ERRORS>1</ERRORS>")).toEqual({ ok: false, sure: true, reason: "No ledger 'X'" });
   expect(reply("<CREATED>1</CREATED><ERRORS>0</ERRORS><EXCEPTIONS>1</EXCEPTIONS>").ok).toBe(false);
-  expect(reply("<CREATED>0</CREATED><ALTERED>1</ALTERED><ERRORS>0</ERRORS>")).toEqual({ ok: false, reason: "Tally changed an existing record. Check it." });
+  expect(reply("<CREATED>0</CREATED><ALTERED>1</ALTERED><ERRORS>0</ERRORS>")).toEqual({ ok: false, sure: false, reason: "Tally changed an existing record. Check it." });
   expect(parseReply("").ok).toBe(false);
   expect(parseReply("hello").ok).toBe(false);
 });

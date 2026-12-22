@@ -12,6 +12,8 @@ Use a NEW DUMMY company. Turn on GST in it (F11) with a dummy GSTIN. Never a rea
 7. Upload a voucher with a ledger name that does not exist: expect an error before sending.
 8. Set Sales voucher numbering to Automatic. Send one Sales with a Number.
 9. Send one Purchase with a supplier invoice number. Upload it again.
+10. Send a voucher with no Number. Change nothing, delete `data/run.jsonl`, upload again: expect "Same date and amount in Tally". Proves amounts are read.
+11. Note the exact numbering method names Tally shows for your voucher types.
 
 ## Check in Tally
 | Check | Pass? | Notes |

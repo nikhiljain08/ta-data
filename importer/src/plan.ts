@@ -24,10 +24,21 @@ export const total = (v: Voucher): number => v.lines.reduce((s, l) => s + (l.deb
 /** April to March, named by its first year. */
 export const financialYear = (date: string): number => Number(date.slice(0, 4)) - (Number(date.slice(4, 6)) < 4 ? 1 : 0);
 
-const VOUCHER_LETTER: Record<string, string> = { Ref: "A", Type: "C", Ledger: "E", Debit: "F" };
+const VOUCHER_LETTER: Record<string, string> = { Ref: "A", Type: "C", Number: "D", Ledger: "E", Debit: "F" };
 const LEDGER_LETTER: Record<string, string> = { Name: "A", Group: "B" };
 
-export function buildPlan(input: Read, state: TallyState, done: Set<string>, sendAnyway: Set<string>, unknown: Set<string>): Plan {
+/** Every ledger name as Tally or the sheet spells the main one, so an alias cannot hide a duplicate. */
+function canonical(input: Read, state: TallyState): Voucher[] {
+  const names = new Map(input.ledgers.map((l) => [norm(l.name), l.name]));
+  for (const [alias, main] of Object.entries(state.mainNames ?? {})) names.set(alias, main);
+  const main = (n: string) => names.get(norm(n)) ?? n;
+  state.vouchers = state.vouchers.map((t) => ({ ...t, party: t.party && main(t.party) }));
+  return input.vouchers.map((v) => ({ ...v, lines: v.lines.map((l) => ({ ...l, ledger: main(l.ledger) })) }));
+}
+
+export function buildPlan(input: Read, tally: TallyState, done: Set<string>, sendAnyway: Set<string>, unknown: Set<string>): Plan {
+  const state = { ...tally };
+  const vouchers = canonical(input, state);
   const errors: RowError[] = [...input.errors];
   const items: Item[] = [];
   const fail = (sheet: RowError["sheet"], row: number, column: string, message: string) =>
@@ -45,13 +56,20 @@ export function buildPlan(input: Read, state: TallyState, done: Set<string>, sen
     known.add(name);
     if (l.group && !groups.has(norm(l.group))) fail("Ledgers", l.row, "Group", `Group "${l.group}" is not in Tally`);
     const key = ledgerKey(state.company, l);
-    const reason = unknown.has(key) ? "Unknown: check Tally first" : inTally.has(name) ? "Already in Tally" : done.has(key) ? "Already sent" : "";
+    const reason = unknown.has(key) ? "Unknown: check Tally first" : inTally.has(name) ? "Already in Tally" : "";
     items.push({ key, kind: "ledger", record: l, status: reason ? "skip" : "new", ...(reason && { reason }) });
   }
 
   const automatic = new Set(state.voucherTypes.filter((t) => t.automatic).map((t) => norm(t.name)));
   const nth = new Map<string, number>();
-  for (const v of input.vouchers) {
+  const numbers = new Set<string>();
+  for (const v of vouchers) {
+    // Purchase numbers are the supplier's, so they repeat only per supplier.
+    if (v.number && (v.type === "Purchase" || !automatic.has(norm(v.type)))) {
+      const id = JSON.stringify([v.type, financialYear(v.date), norm(v.number), v.type === "Purchase" ? norm(partyOf(v)) : ""]);
+      if (numbers.has(id)) fail("Vouchers", v.row, "Number", `${v.type} number "${v.number}" is in the file twice`);
+      numbers.add(id);
+    }
     const dr = total(v);
     const cr = v.lines.reduce((s, l) => s + (l.debit ? 0 : l.paise), 0);
     for (const l of v.lines) if (l.ledger && !known.has(norm(l.ledger))) fail("Vouchers", l.row, "Ledger", `Ledger "${l.ledger}" is not in Tally or the Ledgers sheet`);

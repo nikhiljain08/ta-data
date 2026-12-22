@@ -16,8 +16,8 @@ import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-interface Item { key: string; kind: "ledger" | "voucher"; status: "new" | "warn" | "skip"; reason: string; unknown: boolean; label: string; date: string; party: string; amount: number; lines: { ledger: string; paise: number; debit: boolean }[] }
-interface View { company: string; file: string; debit: number; credit: number; errors: { cell: string; message: string }[]; canSend: number; ledgers: number; items: Item[] }
+interface Item { group?: string; opening?: number; key: string; kind: "ledger" | "voucher"; status: "new" | "warn" | "skip"; reason: string; unknown: boolean; label: string; date: string; party: string; amount: number; lines: { ledger: string; paise: number; debit: boolean }[] }
+interface View { id: string; company: string; file: string; debit: number; credit: number; errors: { cell: string; message: string }[]; canSend: number; ledgers: number; items: Item[] }
 interface Run { running: boolean; total: number; done: number; counts: Record<string, number>; recent: { label: string; outcome: string }[]; problems: { key: string; label: string; row: string; outcome: string; reason: string; open: boolean }[] }
 type Screen = "choose" | "off" | "errors" | "confirm" | "send" | "result";
 
@@ -96,6 +96,7 @@ function Confirm({ view, anyway, toggle, resolve, back, send, busy }: { view: Vi
   const [name, setName] = useState("");
   const vouchers = view.items.filter((i) => i.kind === "voucher");
   const count = (s: string) => vouchers.filter((v) => s === "all" || v.status === s).length;
+  const newLedgers = view.items.filter((i) => i.kind === "ledger" && i.status !== "skip");
   const skippedLedgers = view.items.filter((i) => i.kind === "ledger" && i.status === "skip");
   const rows = vouchers.filter((v) => tab === "all" || v.status === tab);
   const note = (i: Item) => <>
@@ -124,6 +125,7 @@ function Confirm({ view, anyway, toggle, resolve, back, send, busy }: { view: Vi
       </Fragment>)}</TableBody>
     </Table></div>
     <p className="my-3 text-sm text-muted-foreground">Also creating {plural(view.ledgers, "ledger")}.</p>
+    {newLedgers.length > 0 && <div className="mb-4"><Grid head={["New ledger", "Group", "Opening balance"]} rows={newLedgers.map((l) => [l.label, l.group, l.opening ? `${rupees(Math.abs(l.opening))} ${l.opening < 0 ? "Dr" : "Cr"}` : "0.00"])} /></div>}
     {skippedLedgers.length > 0 && <div className="mb-4"><Grid head={["Skipped ledger", "Why"]} rows={skippedLedgers.map((l) => [l.label, note(l)])} /></div>}
     <Card><CardContent className="space-y-3">
       <Alert className="bg-warning-bg text-warning"><AlertTriangle /><AlertTitle>Back up this Tally company first</AlertTitle><AlertDescription>This tool cannot change or delete entries.</AlertDescription></Alert>
@@ -200,15 +202,15 @@ function App() {
   });
   const toggle = (key: string) => act(async () => {
     const next = anyway.includes(key) ? anyway.filter((k) => k !== key) : [...anyway, key];
-    setView(await api<View>("api/plan", { sendAnyway: next }));
+    setView(await api<View>("api/plan", { id: view!.id, sendAnyway: next }));
     setAnyway(next);
   });
   const resolve = (key: string, inTally: boolean) => act(async () => {
     setRun(await api<Run>("api/resolve", { key, inTally }));
-    if (screen === "confirm") setView(await api<View>("api/plan", { sendAnyway: anyway }));
+    if (screen === "confirm") setView(await api<View>("api/plan", { id: view!.id, sendAnyway: anyway }));
   });
   const send = (confirm: string) => act(async () => {
-    setRun(await api<Run>("api/send", { confirm, sendAnyway: anyway }));
+    setRun(await api<Run>("api/send", { id: view!.id, confirm, sendAnyway: anyway }));
     go("send");
   });
   const back = () => void start();

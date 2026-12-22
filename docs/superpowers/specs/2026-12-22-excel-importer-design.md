@@ -51,6 +51,8 @@ The first screen has two downloads. **Template:** headers only. **Sample:** the 
   - **Tally:** same Type + Number in the same financial year (April to March), only for voucher types numbered manually. For Purchase: same Reference + party in that year.
 - A skipped voucher has a "Send anyway" tick (for example, it was deleted in Tally). It is off by default.
 - Same Type + date + party + total already in Tally, but not a duplicate by the rules above: shown as a warning, still sent.
+- The same Number twice in one file (Sales, Receipt, Payment per financial year; Purchase per supplier) is an error, except for automatic types. Identical vouchers without a Number stay two vouchers.
+- An alias is the same ledger. Excel error cells, unsaved formulas and dates outside the Date column are errors.
 - Any error blocks the whole file. Fix and upload again.
 
 ## Sending
@@ -58,6 +60,7 @@ The first screen has two downloads. **Template:** headers only. **Sample:** the 
 - Just before sending, read ledgers and vouchers from Tally again and check again. If the result differs from the preview, send nothing.
 - Ledgers first, then vouchers, one record per request, never in parallel. One run at a time.
 - A failed ledger skips the vouchers that use it.
+- `failed` only when a complete reply proves nothing was created or changed; any unclear reply is `unknown` and stops the run.
 - Created only if Tally replies CREATED=1, ERRORS=0, EXCEPTIONS=0, no LINEERROR.
 - Timeout or lost reply: mark `unknown`, stop the run, never resend. The log entry is written as `sending` before each request, so a crash also leaves `unknown`. An `unknown` voucher blocks re-send until the user marks it "it is in Tally" or "it is not".
 - Stop button: finishes the current record, sends no more.

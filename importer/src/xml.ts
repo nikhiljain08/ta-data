@@ -29,12 +29,17 @@ export function voucherXml(company: string, v: Voucher): string {
 const unescape = (s: string): string =>
   s.replace(/&(apos|quot|lt|gt|amp);/g, (_, e: "apos" | "quot" | "lt" | "gt" | "amp") => ({ apos: "'", quot: '"', lt: "<", gt: ">", amp: "&" })[e]);
 
-/** Success only when Tally says it created exactly one record and reports no problem. */
-export function parseReply(xml: string): { ok: true } | { ok: false; reason: string } {
+export type Reply = { ok: true } | { ok: false; sure: boolean; reason: string };
+
+/** `sure` only when a complete reply proves that nothing was created or changed. Anything else may be in Tally. */
+export function parseReply(xml: string): Reply {
   const count = (name: string) => Number(new RegExp(`<${name}>\\s*(\\d+)\\s*</${name}>`, "i").exec(xml)?.[1] ?? 0);
   const line = /<LINEERROR>([\s\S]*?)<\/LINEERROR>/i.exec(xml)?.[1];
-  if (line) return { ok: false, reason: unescape(line.trim()) };
-  if (count("ALTERED") > 0) return { ok: false, reason: "Tally changed an existing record. Check it." };
-  if (count("CREATED") === 1 && count("ERRORS") === 0 && count("EXCEPTIONS") === 0) return { ok: true };
-  return { ok: false, reason: "Tally did not create the record" };
+  const complete = /<\/(RESPONSE|ENVELOPE)>\s*$/i.test(xml);
+  const touched = count("CREATED") > 0 || count("ALTERED") > 0;
+  const problems = count("ERRORS") + count("EXCEPTIONS");
+  if (complete && !line && problems === 0 && count("CREATED") === 1 && count("ALTERED") === 0) return { ok: true };
+  const sure = complete && !touched && (line !== undefined || problems > 0);
+  const reason = line ? unescape(line.trim()) : count("ALTERED") > 0 ? "Tally changed an existing record. Check it." : "Tally's reply was not clear. Check in Tally.";
+  return { ok: false, sure, reason };
 }

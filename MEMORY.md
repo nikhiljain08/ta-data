@@ -130,5 +130,5 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Known limits: closing stock is not in P&L; rows can shift between CSV pages if a sync writes during an export; stock and statements are checked on invented books only, the owner must compare one real company with Tally; the Windows install and update flow is not designed and needs a real Windows PC.
 
 ## Excel importer (Dec 2026)
-- D79: Rule 0 now has one exception, `importer/` (Excel to Tally). Built in `importer/` (D80): `cd importer && npm start`, page on 127.0.0.1:47660. Tested only against a fake Tally. Real-Tally trial (`importer/docs/trial.md`) NOT done; dummy company only until it passes. Import XML tags and `LanguageName` alias read are unverified on TallyPrime 7.
+- D79: Rule 0 now has one exception, `importer/` (Excel to Tally). Built in `importer/` (D80): `cd importer && npm start`, page on 127.0.0.1:47660. Tested only against a fake Tally (64 tests). Final review found 2 critical and 7 important issues, all fixed with tests. Real-Tally trial (`importer/docs/trial.md`) NOT done; dummy company only until it passes. Import XML tags and `LanguageName` alias read are unverified on TallyPrime 7.
 - `agent/src/tally/guard.ts` still blocks all writes; the importer must not change it.
