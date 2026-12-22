@@ -11,3 +11,12 @@ export function isFamily(v: "v" | "x", family: "Sales" | "Purchase"): string {
     `EXISTS (SELECT 1 FROM voucher_types vt WHERE vt.company_id = ${v}.company_id AND vt.name = ${v}.voucher_type AND lower(vt.parent) = '${p}')`;
   return `(${parentIs(f)} OR (lower(substr(${v}.voucher_type, 1, ${f.length})) = '${f}' AND lower(${v}.voucher_type) <> '${f} order' AND NOT ${parentIs(`${f} order`)}))`;
 }
+
+/**
+ * Is a voucher an order (no ledger effect)? Tally's own order types by name, or any type whose parent is one of them.
+ * Not a match on the word "order": a type called "Sales - Work Order" under Sales is a real sale.
+ */
+export function isOrder(v: "v" | "x"): string {
+  const orders = "('sales order', 'purchase order', 'job work in order', 'job work out order')";
+  return `(lower(${v}.voucher_type) IN ${orders} OR EXISTS (SELECT 1 FROM voucher_types vt WHERE vt.company_id = ${v}.company_id AND vt.name = ${v}.voucher_type AND lower(vt.parent) IN ${orders}))`;
+}

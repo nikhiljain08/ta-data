@@ -11,13 +11,7 @@ export interface SyncRun {
   finished_at: string | null;
   status: "running" | "completed" | "failed" | "partial";
   records_synced: number;
-  records_inserted: number;
-  records_updated: number;
-  records_skipped: number;
   error_message: string | null;
-  parser_version: string;
-  schema_version: string;
-  duration_ms: number | null;
 }
 
 export interface SyncCheckpoint {
@@ -30,15 +24,11 @@ export interface SyncCheckpoint {
 
 export interface SyncHealth {
   status: "healthy" | "degraded" | "failing" | "unknown";
-  latestRun: SyncRun | null;
+  /** Newest successful read; a failed try does not move it. */
+  lastSyncAt: string | null;
+  companies: { name: string; status: "ok" | "stale" | "failing" | "never"; lastError: { at: string; entity: string; message: string } | null }[];
   checkpoints: SyncCheckpoint[];
-  todayInserted: number;
-  todayUpdated: number;
-  todaySkipped: number;
-  todayRuns: number;
-  failedRuns: number;
-  parserVersion: string;
-  schemaVersion: string;
+  failedToday: number;
 }
 
 // ── Versions ──────────────────────────────────────────────────────────────────
@@ -95,7 +85,8 @@ export interface EntityCounts {
 
 export interface PartyBalance {
   name: string;
-  balance: number;
+  /** Decimal text. */
+  balance: string;
   state: string;
   gstin: string;
 }

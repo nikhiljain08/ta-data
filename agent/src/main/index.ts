@@ -55,6 +55,7 @@ async function start(): Promise<void> {
     sink: async (b) => void local.writeBatch(b),
     balances: { groups: (g) => local.ledgerGroups(g), groupsOf: (g, n) => local.groupsOf(g, n), apply: (g, d) => local.applyBalances(g, d) },
     onCompanies: (cs) => cs.forEach((c) => local.upsertCompany(c)),
+    onChecked: (guid, entity) => local.recordChecked(guid, entity),
     onFailure: (guid, entity, message) => local.recordFailure(guid, entity, message),
     selection: {
       load: () => {

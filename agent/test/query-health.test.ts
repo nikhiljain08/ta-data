@@ -14,6 +14,7 @@ afterEach(() => {
 function open(now = NOW) {
   fx = seed();
   fx.raw("UPDATE sync_runs SET started_at = '2026-12-19T09:55:00.000Z', finished_at = '2026-12-19T09:55:00.000Z'");
+  fx.raw("UPDATE sync_checkpoints SET updated_at = '2026-12-19T09:55:00.000Z'");
   q = openReader({ path: fx.path, keyHex: KEY, now: () => now });
   return q;
 }

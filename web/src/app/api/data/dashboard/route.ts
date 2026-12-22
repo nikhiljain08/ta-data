@@ -7,11 +7,11 @@ import { syncData } from "@/lib/local/sync";
 export const GET = guard(async (req: NextRequest) => {
   const { scope, companies } = await scopeOf(req);
   if (scope === null) return json(null);
-  const s = await syncData(scope, companies);
+  const s = await syncData(scope);
   const top = async (q: string, key: string) =>
     (await listAll("ledgers", scope, { q, sort: "balance", dir: "desc", cap: 200 }))
       .filter((r) => str(r.parent).includes(key) && num(r.balance) > 0).slice(0, 5)
-      .map((r) => ({ name: str(r.name), balance: num(r.balance), state: str(r.state), gstin: str(r.gstin) }));
+      .map((r) => ({ name: str(r.name), balance: str(r.balance), state: str(r.state), gstin: str(r.gstin) }));
   const c = s.counts;
   return json({
     syncHealth: s.health,

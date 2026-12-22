@@ -6,10 +6,15 @@ import type { CompanyInfo, CompanyKpis, CurrencyGroup, KpiResult, KpiValues, Sco
 /** Companies with data: an ok sync of anything but the company header row. */
 export const DATA_RUN = "r.status = 'ok' AND r.entity <> 'companies'";
 
+/** When company `c` was last read without a failure; null = no data ever. A poll that found nothing new only moves its checkpoint's time. */
+export const LAST_SYNC = `(SELECT CASE WHEN max(r.finished_at) IS NULL THEN NULL ELSE max(max(r.finished_at),
+       coalesce((SELECT max(k.updated_at) FROM sync_checkpoints k WHERE k.company_id = c.id AND k.entity <> 'companies'), '')) END
+  FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN})`;
+
 export function listCompanies(sql: Sql): CompanyInfo[] {
   const rows = sql.all<{ id: number; guid: string; name: string; currency: string; books_from: string; last_sync_at: string | null; stock_synced_at: string | null }>(
     `SELECT c.id, c.guid, c.name, c.currency, c.books_from, c.stock_synced_at,
-            (SELECT max(r.finished_at) FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN}) AS last_sync_at
+            ${LAST_SYNC} AS last_sync_at
        FROM companies c ORDER BY c.name COLLATE NOCASE, c.id`,
   );
   return rows.map((r) => ({ id: r.id, guid: r.guid, name: r.name, currency: r.currency, booksFrom: r.books_from, lastSyncAt: r.last_sync_at, hasData: r.last_sync_at !== null, stockSyncedAt: r.stock_synced_at }));
@@ -75,7 +80,7 @@ SELECT c.id AS id, c.name AS name, c.currency AS currency,
        CAST(coalesce(bal.cash_bank, 0) AS TEXT) AS cash_bank,
        CAST(coalesce((SELECT SUM(s.closing_value) FROM stock_items s WHERE s.company_id = c.id), 0) AS TEXT) AS stock_value,
        c.stock_synced_at AS stock_synced_at,
-       (SELECT max(r.finished_at) FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN}) AS last_sync_at
+       ${LAST_SYNC} AS last_sync_at
   FROM companies c
   LEFT JOIN bal ON bal.company_id = c.id
   LEFT JOIN trade ON trade.company_id = c.id

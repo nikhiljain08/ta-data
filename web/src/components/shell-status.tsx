@@ -8,7 +8,7 @@ import { deriveShellState, type ShellState } from "@/lib/shell-state";
 export function useShellState(): { state: ShellState | null; lastSyncAt: string | null } {
   const { data: agent } = useAgentState();
   const { data: health } = useSyncHealth();
-  const lastSyncAt = health?.latestRun?.finished_at ?? health?.latestRun?.started_at ?? null;
+  const lastSyncAt = health?.lastSyncAt ?? null;
   return { state: deriveShellState({ agentState: agent?.state, lastSyncAt }), lastSyncAt };
 }
 

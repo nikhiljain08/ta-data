@@ -85,9 +85,10 @@ export class Runner {
     throw e;
   }
 
-  async runWindow(w: Window, mode: Mode): Promise<void> {
+  /** True when Tally was read to the end of the window, false when the window was already done and nothing was asked. */
+  async runWindow(w: Window, mode: Mode): Promise<boolean> {
     // A steady poll runs the window again, asking only for what changed since its checkpoint.
-    if (mode === "initial" && this.d.store.isDone(w)) return;
+    if (mode === "initial" && this.d.store.isDone(w)) return false;
     const size = mode === "initial" ? this.d.cfg.uploadBatch : this.d.cfg.steadyUploadBatch;
     const guid = this.d.guidOf(w.company);
     let maxAlter = 0;
@@ -122,6 +123,7 @@ export class Runner {
     await flush(true);
     // Only now, with every batch accepted, is the window safe to skip next time.
     this.d.store.markDone(w, maxAlter);
+    return true;
   }
 
   private async *records(w: Window, mode: Mode, top: Window = w, strikes = { n: 0 }): AsyncGenerator<EntityRecord> {

@@ -193,6 +193,18 @@ export class LocalStore {
     copyFileSync(this.db.name, dest);
   }
 
+  /**
+   * A window was read to its end. With nothing new in Tally no batch is written, so this is the only sign that the read worked:
+   * without it an old failure would stay on the website, and the last-synced time would stand still, until a record changes.
+   */
+  recordChecked(companyGuid: string, entity: EntityName): void {
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
+    if (company === undefined) return;
+    this.stmt("UPDATE sync_checkpoints SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE company_id = ? AND entity = ?").run(company.id, entity);
+    const last = this.stmt("SELECT status FROM sync_runs WHERE company_id = ? AND entity = ? ORDER BY id DESC LIMIT 1").get(company.id, entity) as { status: string } | undefined;
+    if (last?.status === "error") this.insertRun(company.id, entity, new Date().toISOString(), 0, "ok", null);
+  }
+
   /** Read-only helper for tests and the query layer: anything that is not a plain read is refused. */
   selectAll(sql: string, ...params: Sql[]): unknown[] {
     const s = this.db.prepare(sql);

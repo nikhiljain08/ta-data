@@ -44,6 +44,7 @@ function setup(o: Opts = {}) {
   const store = new SyncStore(":memory:");
   const uploaded: Batch[] = [];
   const failures: { guid: string; entity: string; message: string }[] = [];
+  const checked: { guid: string; entity: string }[] = [];
   let selection: string[] | null = null;
   const deps: ControllerDeps = {
     tally,
@@ -51,6 +52,7 @@ function setup(o: Opts = {}) {
     store,
     cfg: c,
     clock,
+    onChecked: (guid, entity) => void checked.push({ guid, entity }),
     onFailure: (guid, entity, message) => void failures.push({ guid, entity, message }),
     sink: async (b) => {
       if (o.failSink) throw new Error("disk full");
@@ -65,7 +67,7 @@ function setup(o: Opts = {}) {
   const ctl = new Controller(deps);
   const states: AgentState[] = [];
   ctl.on("state", (s) => states.push(s as AgentState));
-  return { ctl, clock, sent, store, uploaded, failures, states, setSelection: (g: string[]) => void (selection = g), governor };
+  return { ctl, clock, sent, store, uploaded, failures, checked, states, setSelection: (g: string[]) => void (selection = g), governor };
 }
 
 const requestsFor = (sent: string[], type: string) => sent.filter((x) => x.includes(`<TYPE>${type}</TYPE>`)).length;
@@ -101,6 +103,10 @@ describe("Controller states", () => {
     // one window per entity (9), plus a Company check before and after choosing
     expect(t.sent.length).toBe(2 + 9);
     expect(t.store.isInitialDone("Acme")).toBe(true);
+    // every window read to its end is reported, also the ones with nothing in them (no batch is written for those)
+    expect(t.uploaded.some((b) => b.entity === "godowns")).toBe(false);
+    expect(t.checked).toContainEqual({ guid: "g-acme", entity: "godowns" });
+    expect(new Set(t.checked.map((x) => x.entity)).size).toBe(9);
     expect(t.uploaded.some((b) => b.entity === "units" && b.company_guid === "g-acme" && b.max_alter_id === 7)).toBe(true);
     t.ctl.stop();
   });

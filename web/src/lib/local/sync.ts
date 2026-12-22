@@ -1,59 +1,60 @@
+import type { SyncHealth, SyncRun } from "@/lib/domain-types";
 import { agentCall } from "./client";
-import type { AgentCompany } from "./adapt";
 import type { Scope } from "./serve";
 
+type Status = "ok" | "stale" | "failing" | "never";
 type Entity = { entity: string; lastAlterId: number; checkpointAt: string | null; lastRunAt: string | null; lastRunStatus: "ok" | "error" | null; lastRunRecords: number; lastError: string | null };
-type Health = {
-  status: "ok" | "stale" | "failing" | "never";
-  companies: { companyId: number; name: string; status: "ok" | "stale" | "failing" | "never"; entities: Entity[]; counts: Record<string, number> }[];
+export type AgentHealth = {
+  status: Status;
+  companies: { companyId: number; name: string; status: Status; lastSyncAt: string | null; lastError: { at: string; entity: string; message: string } | null; entities: Entity[]; counts: Record<string, number> }[];
   recentErrors: { companyId: number; entity: string; at: string; message: string }[];
 };
 
-export type Run = {
-  id: number; company_name: string; entity_type: string; started_at: string; finished_at: string | null;
-  status: "running" | "completed" | "failed" | "partial"; records_synced: number; records_inserted: number; records_updated: number;
-  records_skipped: number; error_message: string | null; parser_version: string; schema_version: string; duration_ms: number | null;
-};
-
-// The agent keeps the latest run per entity, not a history, so the "runs" are those latest runs plus recent errors.
-export async function syncData(scope: Scope, _companies: AgentCompany[]) {
-  const h = await agentCall<Health>("sync-health");
+/**
+ * What the site shows of the agent's sync health. The agent keeps the latest run per entity, not a history, so the "runs" are those
+ * latest runs plus recent errors. An entity whose latest run failed is in both lists: it is one failure, not two.
+ */
+export function shapeSync(h: AgentHealth, scope: Scope, now = new Date()): { runs: SyncRun[]; counts: Record<string, number>; health: SyncHealth } {
   const cs = scope === "all" ? h.companies : h.companies.filter((c) => c.companyId === scope);
-  const runs: Run[] = [];
-  const checkpoints: { id: number; company_name: string; entity_type: string; last_alter_id: number; last_synced_at: string | null }[] = [];
+  const runs: SyncRun[] = [];
+  const checkpoints: SyncHealth["checkpoints"] = [];
+  const seen = new Set<string>();
+  const key = (companyId: number, entity: string, at: string) => `${companyId}|${entity}|${at}`;
   let id = 1;
   for (const c of cs) {
     for (const e of c.entities) {
-      checkpoints.push({ id: id, company_name: c.name, entity_type: e.entity, last_alter_id: e.lastAlterId, last_synced_at: e.checkpointAt });
-      if (e.lastRunAt === null) { id++; continue; }
-      runs.push({
-        id: id++, company_name: c.name, entity_type: e.entity, started_at: e.lastRunAt, finished_at: e.lastRunAt,
-        status: e.lastRunStatus === "error" ? "failed" : "completed", records_synced: e.lastRunRecords, records_inserted: e.lastRunRecords,
-        records_updated: 0, records_skipped: 0, error_message: e.lastError, parser_version: "", schema_version: "", duration_ms: null,
-      });
+      checkpoints.push({ id: id++, company_name: c.name, entity_type: e.entity, last_alter_id: e.lastAlterId, last_synced_at: e.checkpointAt });
+      if (e.lastRunAt === null) continue;
+      const failed = e.lastRunStatus === "error";
+      if (failed) seen.add(key(c.companyId, e.entity, e.lastRunAt));
+      runs.push({ id: id++, company_name: c.name, entity_type: e.entity, started_at: e.lastRunAt, finished_at: e.lastRunAt, status: failed ? "failed" : "completed", records_synced: e.lastRunRecords, error_message: e.lastError });
     }
   }
-  for (const e of h.recentErrors.filter((x) => scope === "all" || x.companyId === scope)) {
-    runs.push({
-      id: id++, company_name: cs.find((c) => c.companyId === e.companyId)?.name ?? "", entity_type: e.entity, started_at: e.at, finished_at: e.at,
-      status: "failed", records_synced: 0, records_inserted: 0, records_updated: 0, records_skipped: 0, error_message: e.message, parser_version: "", schema_version: "", duration_ms: null,
-    });
+  for (const e of h.recentErrors) {
+    const c = cs.find((x) => x.companyId === e.companyId);
+    if (c === undefined || seen.has(key(e.companyId, e.entity, e.at))) continue;
+    runs.push({ id: id++, company_name: c.name, entity_type: e.entity, started_at: e.at, finished_at: e.at, status: "failed", records_synced: 0, error_message: e.message });
   }
   runs.sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
   const counts: Record<string, number> = {};
   for (const c of cs) for (const [k, v] of Object.entries(c.counts)) counts[k] = (counts[k] ?? 0) + v;
-  const worst = cs.map((c) => c.status);
-  const status = worst.includes("failing") ? "failing" : worst.includes("stale") ? "degraded" : worst.includes("ok") ? "healthy" : "unknown";
-  const latest = runs[0] ?? null;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const todays = runs.filter((r) => Date.parse(r.started_at) >= today.getTime());
+  const has = (s: Status) => cs.some((c) => c.status === s);
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  const todays = runs.filter((r) => Date.parse(r.started_at) >= midnight.getTime());
+  const newest = (a: string | null, b: string | null) => (a === null ? b : b === null || a > b ? a : b);
   return {
     runs, counts,
     health: {
-      status: status as "healthy" | "degraded" | "failing" | "unknown",
-      latestRun: latest, checkpoints,
-      todayInserted: todays.reduce((s, r) => s + r.records_inserted, 0), todayUpdated: 0, todaySkipped: 0,
-      todayRuns: todays.length, failedRuns: todays.filter((r) => r.status === "failed").length, parserVersion: "", schemaVersion: "",
+      status: has("failing") ? "failing" : has("stale") ? "degraded" : has("ok") ? "healthy" : "unknown",
+      lastSyncAt: cs.reduce<string | null>((t, c) => newest(t, c.lastSyncAt), null),
+      companies: cs.map((c) => ({ name: c.name, status: c.status, lastError: c.lastError })),
+      checkpoints,
+      failedToday: todays.filter((r) => r.status === "failed").length,
     },
   };
+}
+
+export async function syncData(scope: Scope) {
+  return shapeSync(await agentCall<AgentHealth>("sync-health"), scope);
 }

@@ -1,5 +1,6 @@
 import type { Sql } from "./db";
 import { decimalToScaled, formatScaled, parseScaledText } from "./money";
+import { isOrder } from "./voucher-family";
 import type { ParsedReport } from "./validate";
 import type {
   BalanceSheetResult, BalanceSheetStatement, ProfitLossResult, ProfitLossSectionKey, ProfitLossStatement, StatementRow, StatementSection,
@@ -113,7 +114,7 @@ const PL_SPECS: readonly SectionSpec<ProfitLossSectionKey>[] = [
   { key: "indirect-expense", label: "Indirect Expenses", side: "debit", groups: ["Indirect Expenses"] },
 ];
 
-const NON_ACCOUNTING = "lower(v.voucher_type) NOT LIKE '% order%'";
+const NON_ACCOUNTING = `NOT ${isOrder("v")}`;
 
 /**
  * Profit and loss per currency. Each section is the net of the live voucher entries (not cancelled, not optional) dated in the period on

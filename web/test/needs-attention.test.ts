@@ -7,11 +7,11 @@ const h = (status: "ok" | "stale" | "failing" | "never", lastError: { message: s
 describe("needsAttention", () => {
   it("healthy is empty", () => expect(needsAttention({ companies: [co()], health: h("ok") })).toEqual([]));
   it("failing", () => {
-    const r = needsAttention({ companies: [co()], health: h("failing", { message: "Tally timed out" }) });
+    const r = needsAttention({ companies: [co()], health: h("failing", { message: "TallyTimeout" }) });
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ level: "danger", href: "/sync" });
     expect(r[0].text).toContain("Mock Co");
-    expect(r[0].text).toContain("Tally timed out");
+    expect(r[0].text).toContain("Tally took too long to answer");
   });
   it("never", () => expect(needsAttention({ companies: [co({ hasData: false })], health: h("never") })[0].text).toContain("has not synced yet"));
   it("stale", () => expect(needsAttention({ companies: [co()], health: h("stale") })[0].text).toContain("may be out of date"));

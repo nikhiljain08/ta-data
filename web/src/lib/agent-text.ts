@@ -8,6 +8,7 @@ export function progressPercent(p: Progress): number {
 }
 
 const ENTITY: Record<string, string> = {
+  companies: "company details", ledger_groups: "ledger groups", stock_groups: "stock groups", voucher_types: "voucher types", stock_items: "stock items", purchase_orders: "purchase orders",
   company: "company details", ledger_group: "ledger groups", unit: "units", stock_group: "stock groups", godown: "godowns",
   voucher_type: "voucher types", stock_item: "stock items", ledger: "ledgers", voucher: "vouchers",
 };
@@ -53,4 +54,19 @@ export function syncedCounts(runs: { entity_type: string; records_synced: number
   const m = new Map<string, number>();
   for (const r of runs) m.set(r.entity_type, (m.get(r.entity_type) ?? 0) + r.records_synced);
   return [...m].map(([k, count]) => ({ label: entityLabel(k), count }));
+}
+
+const FAILURE: Record<string, { text: string; waiting: boolean }> = {
+  TallyUnreachable: { text: "Tally was closed or could not be reached", waiting: true },
+  TallyTimeout: { text: "Tally took too long to answer", waiting: true },
+  TallyQuarantined: { text: "Tally was slow, so TallySync is resting before it tries again", waiting: true },
+  TallyEmptyResponse: { text: "Tally sent an empty reply", waiting: true },
+  TallyResponseTooLarge: { text: "Tally's reply was too large", waiting: false },
+  TallyParseError: { text: "Tally's reply could not be read", waiting: false },
+  TallyAppError: { text: "Tally refused the request", waiting: false },
+};
+
+/** Why a sync failed, in plain words. `waiting` = it normally fixes itself on a later try, nothing is broken. */
+export function failureText(message: string | null): { text: string; waiting: boolean } {
+  return FAILURE[message ?? ""] ?? { text: "The data could not be saved or read", waiting: false };
 }

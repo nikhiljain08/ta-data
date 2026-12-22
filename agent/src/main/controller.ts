@@ -22,6 +22,8 @@ export interface ControllerDeps {
   /** Where every batch goes (the local store). A window is marked done only after this resolved. */
   sink: (b: Batch) => Promise<void>;
   /** A window failed before its batches were stored (Tally down, timeout). Not called when the sink itself failed: the store records that. */
+  /** A window was read to its end, with or without new records. */
+  onChecked?: (companyGuid: string, entity: EntityName) => void;
   onFailure?: (companyGuid: string, entity: EntityName, message: string) => void;
   /** Called with Tally's open companies each time they are read, before any batch of this cycle is sent. */
   onCompanies?: (companies: { guid: string; name: string; booksFrom: string }[]) => void;
@@ -301,7 +303,7 @@ export class Controller {
     for (const w of plan) {
       if (this.stopped) return;
       try {
-        await this.runner.runWindow(w, mode);
+        if (await this.runner.runWindow(w, mode)) this.d.onChecked?.(c.guid, w.entity);
       } catch (e) {
         // Code locations only (no messages): they can carry record names.
         log.warn("window failed", { entity: w.entity, error: e instanceof Error ? e.name : "unknown", at: e instanceof Error ? (e.stack ?? "").split("\n").slice(1, 4).map((l) => l.replace(/\(.*[\\/]/, "(")).join(" | ") : "" });

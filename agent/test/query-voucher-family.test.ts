@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openReader } from "../src/main/query";
-import type { QueryApi, RegisterResult } from "../src/main/query/types";
+import type { ProfitLossResult, QueryApi, RegisterResult } from "../src/main/query/types";
 import { KEY, NOW, seed, type Fixture } from "./query-fixture";
 
 let fx: Fixture;
@@ -29,6 +29,7 @@ afterEach(() => {
 
 const register = () => q.report({ kind: "sales-register", company: fx.ids.acme, ...FY }) as RegisterResult;
 const kpiSales = () => q.kpis({ company: fx.ids.acme }).companies[0]?.sales;
+const plSales = () => (q.report({ kind: "profit-loss", company: fx.ids.acme, ...FY }) as ProfitLossResult).statements[0]?.sections.find((s) => s.key === "sales")?.total;
 const monthSales = () => q.monthly({ company: fx.ids.acme }).find((m) => m.month === "202610")?.sales;
 const numbers = () => register().rows.map((r) => r["voucher_number"]);
 
@@ -40,6 +41,7 @@ describe("which vouchers are sales: one rule everywhere", () => {
     expect(kpiSales()).toBe("1650.00");
     expect(monthSales()).toBe("250.00");
     expect(register().totals[0]?.amount).toBe("1650.00");
+    expect(plSales()).toBe("1650.00");
     const cust = q.list({ kind: "customers", company: fx.ids.acme }).rows.find((r) => r["name"] === "Cust A");
     expect(cust?.["voucher_count"]).toBe(4); // S-1, S-OLD, S-FUT and T-1: the list has no period
   });
@@ -56,6 +58,7 @@ describe("which vouchers are sales: one rule everywhere", () => {
     write("vouchers", [sale("W-1", "Sales - Work Order", "75")]);
     expect(numbers()).toContain("W-1");
     expect(register().totals[0]?.amount).toBe(kpiSales());
+    expect(plSales()).toBe(kpiSales());
   });
 });
 

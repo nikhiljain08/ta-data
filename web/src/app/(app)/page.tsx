@@ -17,7 +17,7 @@ import { needsAttention } from "@/lib/needs-attention";
 import { formatCompact } from "@/lib/format/money";
 import { cn } from "@/lib/utils";
 
-type Party = { name: string; balance: number; state: string };
+type Party = { name: string; balance: string; state: string };
 
 function PartyList({ title, rows, href }: { title: string; rows: Party[]; href: string }) {
   return (
@@ -32,7 +32,7 @@ function PartyList({ title, rows, href }: { title: string; rows: Party[]; href: 
         rows.map((r) => (
           <div key={r.name} className="flex items-center justify-between border-b border-border/50 py-2 text-xs last:border-0">
             <Link href={`/ledgers?q=${encodeURIComponent(r.name)}`} className="truncate pr-3 text-foreground hover:text-primary">{r.name}</Link>
-            <Money value={String(r.balance)} mode="compact" />
+            <Money value={r.balance} mode="compact" />
           </div>
         ))
       )}
@@ -48,10 +48,7 @@ export default function DashboardPage() {
   const { data: dash } = useDashboard();
   const { state, lastSyncAt } = useShellState();
 
-  const healthView = health
-    ? { companies: (kpi?.companies ?? []).map((c) => ({ name: c.name, status: health.status === "failing" ? ("failing" as const) : c.hasData ? ("ok" as const) : ("never" as const), lastError: null })) }
-    : null;
-  const attention = kpi ? needsAttention({ companies: kpi.companies, health: healthView }) : [];
+  const attention = kpi ? needsAttention({ companies: kpi.companies, health: health ?? null }) : [];
   const singleCurrency = (kpi?.groups.length ?? 0) <= 1;
   const empty = !isLoading && !isError && (!kpi || kpi.companies.length === 0);
 
