@@ -1,3 +1,4 @@
+import { isFamily } from "./voucher-family";
 import { formatScaled, parseScaledText, sumScaled } from "./money";
 import type { Sql } from "./db";
 import type { CompanyInfo, CompanyKpis, CurrencyGroup, KpiResult, KpiValues, Scope } from "./types";
@@ -27,8 +28,8 @@ export function financialYear(now: Date): { label: string; start: string; end: s
  *  - receivable/payable: ledgers under the Sundry Debtors / Sundry Creditors group trees. A ledger counts on its own side:
  *    Tally exports a debit balance as negative, so a debit-side (deemed positive) ledger counts -closing, otherwise closing; only a positive result counts.
  *    Opposite balances (an advance) count 0, they are not netted.
- *  - sales/purchases: voucher ledger entries on ledgers under Sales Accounts / Purchase Accounts, only in vouchers whose type
- *    starts with Sales / Purchase, in the financial year, never cancelled or optional. abs(amount) and is_deemed_positive decide.
+ *  - sales/purchases: voucher ledger entries on ledgers under Sales Accounts / Purchase Accounts, only in sales / purchase
+ *    vouchers (voucher-family.ts), in the financial year, never cancelled or optional. abs(amount) and is_deemed_positive decide.
  *  - cash/bank (new): Cash-in-Hand and Bank Accounts trees, debit positive, so an overdraft lowers it.
  *  - stock value (new): sum of closing_value of stock items.
  * The root groups are seeded from a fixed list, so the trees work even if Tally did not export the reserved groups.
@@ -54,9 +55,9 @@ bal AS (
 ),
 trade AS (
   SELECT e.company_id AS company_id,
-         SUM(CASE WHEN t.root = 'Sales Accounts' AND substr(v.voucher_type, 1, 5) = 'Sales'
+         SUM(CASE WHEN t.root = 'Sales Accounts' AND ${isFamily("v", "Sales")}
                   THEN CASE WHEN e.is_deemed_positive THEN -abs(e.amount) ELSE abs(e.amount) END END) AS sales,
-         SUM(CASE WHEN t.root = 'Purchase Accounts' AND substr(v.voucher_type, 1, 8) = 'Purchase'
+         SUM(CASE WHEN t.root = 'Purchase Accounts' AND ${isFamily("v", "Purchase")}
                   THEN CASE WHEN e.is_deemed_positive THEN abs(e.amount) ELSE -abs(e.amount) END END) AS purchases
     FROM voucher_ledger_entries e
     JOIN vouchers v ON v.id = e.voucher_id

@@ -32,7 +32,7 @@ export const REPORTS: readonly ReportInfo[] = [
     title: "Sales register",
     summary: "Sales vouchers with their sales value.",
     definition:
-      "Vouchers whose type starts with Sales, dated in the period. Sales value is what the voucher posts to ledgers under Sales Accounts, so returns reduce it. Over a financial year it equals the Sales figure on the Dashboard.",
+      "Vouchers of a Sales type, custom types included and orders left out, dated in the period. Sales value is what the voucher posts to ledgers under Sales Accounts, so returns reduce it. Over a financial year it equals the Sales figure on the Dashboard.",
     hasPeriod: true,
   },
   {
@@ -40,7 +40,7 @@ export const REPORTS: readonly ReportInfo[] = [
     title: "Purchase register",
     summary: "Purchase vouchers with their purchase value.",
     definition:
-      "Vouchers whose type starts with Purchase, dated in the period. Purchase value is what the voucher posts to ledgers under Purchase Accounts, so returns reduce it. Over a financial year it equals the Purchases figure on the Dashboard.",
+      "Vouchers of a Purchase type, custom types included and orders left out, dated in the period. Purchase value is what the voucher posts to ledgers under Purchase Accounts, so returns reduce it. Over a financial year it equals the Purchases figure on the Dashboard.",
     hasPeriod: true,
   },
   {

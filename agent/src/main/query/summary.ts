@@ -1,3 +1,4 @@
+import { isFamily } from "./voucher-family";
 import type { Sql } from "./db";
 import { financialYear } from "./kpis";
 import { money } from "./money";
@@ -31,9 +32,9 @@ export function monthly(sql: Sql, now: Date, scope: Scope): MonthlyRow[] {
        SELECT g.company_id, g.name, t.root FROM ledger_groups g JOIN tree t ON g.company_id = t.company_id AND g.parent = t.name
      )
      SELECT e.company_id AS company_id, substr(v.date, 1, 6) AS month,
-            CAST(coalesce(SUM(CASE WHEN t.root = 'Sales Accounts' AND substr(v.voucher_type, 1, 5) = 'Sales'
+            CAST(coalesce(SUM(CASE WHEN t.root = 'Sales Accounts' AND ${isFamily("v", "Sales")}
                      THEN CASE WHEN e.is_deemed_positive THEN -abs(e.amount) ELSE abs(e.amount) END END), 0) AS TEXT) AS sales,
-            CAST(coalesce(SUM(CASE WHEN t.root = 'Purchase Accounts' AND substr(v.voucher_type, 1, 8) = 'Purchase'
+            CAST(coalesce(SUM(CASE WHEN t.root = 'Purchase Accounts' AND ${isFamily("v", "Purchase")}
                      THEN CASE WHEN e.is_deemed_positive THEN abs(e.amount) ELSE -abs(e.amount) END END), 0) AS TEXT) AS purchases
        FROM voucher_ledger_entries e
        JOIN vouchers v ON v.id = e.voucher_id

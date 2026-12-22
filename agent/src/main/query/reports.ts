@@ -1,4 +1,5 @@
 import type { Sql } from "./db";
+import { isFamily } from "./voucher-family";
 import { formatScaled, money, parseScaledText } from "./money";
 import type { ParsedReport } from "./validate";
 import type {
@@ -87,13 +88,13 @@ const treeCte = (root: string): string =>
    )`;
 
 const REGISTERS = {
-  "sales-register": { root: "Sales Accounts", prefix: "Sales", net: "CASE WHEN e.is_deemed_positive THEN -abs(e.amount) ELSE abs(e.amount) END" },
-  "purchase-register": { root: "Purchase Accounts", prefix: "Purchase", net: "CASE WHEN e.is_deemed_positive THEN abs(e.amount) ELSE -abs(e.amount) END" },
+  "sales-register": { root: "Sales Accounts", family: "Sales", net: "CASE WHEN e.is_deemed_positive THEN -abs(e.amount) ELSE abs(e.amount) END" },
+  "purchase-register": { root: "Purchase Accounts", family: "Purchase", net: "CASE WHEN e.is_deemed_positive THEN abs(e.amount) ELSE -abs(e.amount) END" },
 } as const;
 
 /**
  * Day book and the two registers share one shape: live vouchers (not cancelled, not optional) in an inclusive date range, oldest first.
- * Sales and purchase registers take the vouchers whose type starts with Sales / Purchase and value them like the overview's sales and
+ * Sales and purchase registers take the sales / purchase vouchers (voucher-family.ts) and value them like the overview's sales and
  * purchases (entries on ledgers under Sales Accounts / Purchase Accounts), so a register over the financial year equals that figure.
  * `voucher_total` is the voucher's debit-side total, negative when the sales or purchase value is, so a return reduces both columns.
  */
@@ -112,9 +113,7 @@ function register(sql: Sql, p: ParsedReport): RegisterResult {
     params["dt"] = p.dateTo;
   }
   if (spec !== null) {
-    scope.push(`substr(x.voucher_type, 1, ${spec.prefix.length}) = '${spec.prefix}'`);
-    // Orders carry no sales or purchase ledger entries: counting them would add empty rows.
-    scope.push("lower(x.voucher_type) NOT LIKE '% order%'");
+    scope.push(isFamily("x", spec.family));
   }
   const net =
     spec === null
