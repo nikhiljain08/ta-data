@@ -110,44 +110,6 @@ export interface MonthlyRevenue {
   profit: number;
 }
 
-export interface Analytics {
-  hasData: boolean;
-  hasBalanceSheet: boolean;
-  // P&L
-  sales: number;
-  directIncome: number;
-  indirectInc: number;
-  totalIncome: number;
-  purchases: number;
-  directExp: number;
-  indirectExp: number;
-  cogs: number;
-  grossProfit: number;
-  netProfit: number;
-  grossMargin: number;
-  netMargin: number;
-  // Balance Sheet
-  currentAssets: number;
-  fixedAssets: number;
-  investments: number;
-  totalAssets: number;
-  currentLiab: number;
-  longTermLoans: number;
-  totalLiab: number;
-  capital: number;
-  receivables: number;
-  payables: number;
-  bankBalance: number;
-  // Ratios
-  currentRatio: number;
-  debtEquity: number;
-  roe: number;
-  receivDays: number;
-  payableDays: number;
-  // Breakdown
-  expBreakdown: { name: string; amount: number; pct: number }[];
-}
-
 async function fetcher<T>(url: string): Promise<T> {
   const res = await fetch(`/w${url}`);
   if (!res.ok) return [] as unknown as T;
@@ -231,11 +193,12 @@ export function useMonthlyRevenue() {
   });
 }
 
-export function useAnalytics() {
+/** Monthly series and ratios worked out by the agent (report kind analytics). */
+export function useAnalyticsReport() {
   const { companyName } = useCompanyContext();
   return useQuery({
-    queryKey: ["analytics", companyName],
-    queryFn: () => fetcher<Analytics>(withCompany("/api/data/analytics", companyName)),
+    queryKey: ["analytics-report", companyName],
+    queryFn: () => fetcher<import("@/lib/reports/types").AnalyticsResult>(withCompany("/api/data/reports/analytics", companyName)),
     staleTime: 60_000,
   });
 }
