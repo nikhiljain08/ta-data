@@ -127,4 +127,15 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - One voucher rule everywhere (D76), sync health rules (D77), purchase-order billing (D78). Agent migrations 4 (voucher flags index), 5 (`stock_synced_at`), 6 (`skipped_records`).
 - Final review: 12 findings, all fixed with tests. Speed on 100,000 vouchers: worst voucher list 199 ms, customers 275 ms (limit 300).
 - Accessibility check: `web/scripts/a11y-audit.mjs` (24 screens, light and dark, two widths); result in `docs/superpowers/notes/phase-8-audit.md`.
-- Known limits: closing stock is not in P&L; rows can shift between CSV pages if a sync writes during an export; stock and statements are checked on invented books only, the owner must compare one real company with Tally; the Windows install and update flow is not designed and needs a real Windows PC.
+- Known limits: closing stock is not in P&L; rows can shift between CSV pages if a sync writes during an export; stock and statements are checked on invented books only, the owner must compare one real company with Tally; layered install and update is designed (D67) but not finished, see the next section.
+
+## Redesign of five pages done (Dec 2026, D79)
+- PR #14 (phases 2b to 8) is merged. After it: Dashboard, Analytics, Reports, Settings and Sync Center redesigned; new `company-sync-list.tsx`, `sync-advanced.tsx`; `stat-card.tsx` and `SyncHealthIndicator` removed; `useSyncHealth({ all: true })` ignores the picked company.
+- `AnalyticsResult` grew: `previousFy`, `previousMonths`, `sales`/`purchases` comparisons, `topCustomers`, `topItems` (types mirrored in `web/src/lib/reports/types.ts`).
+- Profit and loss reads only the income and expense ledgers' entries: all dates on 100,000 vouchers went from 916 to 142 ms; Analytics 400 ms.
+- CI: the `Agent (v2)` test job always failed because `build.test.ts` needs the built website; the job now builds it first and also runs the website's tests.
+
+## Layered install and update (D67): what is built and what is missing (checked in code, 2026-12-22)
+- Built and tested: `check-update` resolver, publish script with signing (`release-service/`), agent check, download, hash and signature check, unpack, version store, undo (`agent/src/main/components/`), Settings buttons.
+- Missing: (1) nothing starts the downloaded version: `index.ts` always runs the website shipped in the installer, and `installed()` never reads the store or reports `web`, so the same upgrade would be offered again; (2) no launcher that starts a downloaded `agent`; (3) no restart of only the changed layer, and no health check that triggers the rollback; (4) no trusted public key ships, so every upgrade is refused; (5) no small bootstrap installer, today's installer carries all three layers.
+- Only (5) and the final end-to-end try need a real Windows PC. Whether the live release service has any release is unverified.

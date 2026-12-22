@@ -149,7 +149,7 @@ export function Backup() {
   return (
     <section className={card} aria-label="Backup">
       <h3 className="text-sm font-semibold text-foreground">Backup</h3>
-      <p className="text-xs text-muted-foreground">Save an encrypted copy of your data, or bring one back. The passphrase is never stored: if you lose it the backup cannot be opened.</p>
+      <p className="text-xs text-muted-foreground">Save an encrypted copy of your data, or bring one back.</p>
       <label className="grid max-w-72 gap-1 text-xs text-muted-foreground">Backup passphrase
         <input className={input} type="password" autoComplete="off" value={pass} onChange={(e) => setPass(e.target.value)} />
       </label>

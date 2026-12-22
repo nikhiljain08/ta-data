@@ -1,11 +1,9 @@
 "use client";
 
-import { Freshness } from "@/components/ui/freshness";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReadOnlyBadge } from "@/components/ui/read-only-badge";
 import { StateBlock } from "@/components/ui/state-block";
 import { AnalyticsSections } from "@/components/analytics/analytics-sections";
-import { useShellState } from "@/components/shell-status";
 import { useCompanyContext } from "@/contexts/company-context";
 import { useAnalyticsReport, useCompanies } from "@/hooks/use-tally-data";
 
@@ -15,15 +13,13 @@ export default function AnalyticsPage() {
   const scoped = (companies ?? []).filter((c) => companyName === null || c.name === companyName);
   const synced = scoped.filter((c) => c.hasData === true);
   const q = useAnalyticsReport();
-  const { lastSyncAt } = useShellState();
   const result = q.data;
 
   return (
     <div className="page-enter mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
       <PageHeader
         title="Analytics"
-        subtitle={`${companyName ?? "All companies"}${result ? ` · ${result.fy.label}` : ""}`}
-        freshness={synced.length > 0 ? <Freshness lastSyncAt={lastSyncAt} /> : undefined}
+        subtitle={result ? `${result.fy.label} so far, against the same days of ${result.previousFy.label}` : undefined}
         actions={<ReadOnlyBadge />}
       />
       {companiesLoading ? (
@@ -39,7 +35,7 @@ export default function AnalyticsPage() {
       ) : result.groups.length === 0 ? (
         <StateBlock kind="empty" hint="No sales or purchases to analyse yet." />
       ) : (
-        <AnalyticsSections result={result} />
+        <AnalyticsSections result={result} showCompany={companyName === null && scoped.length > 1} />
       )}
     </div>
   );

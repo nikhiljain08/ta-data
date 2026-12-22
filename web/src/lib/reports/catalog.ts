@@ -1,8 +1,18 @@
 import type { ReportKind } from "./types";
 
+export type ReportGroup = "statements" | "registers" | "dues";
+
+/** The index in reading order. */
+export const REPORT_GROUPS: readonly { key: ReportGroup; label: string }[] = [
+  { key: "statements", label: "How the business stands" },
+  { key: "registers", label: "Vouchers in a period" },
+  { key: "dues", label: "Money owed" },
+];
+
 export interface ReportInfo {
   slug: ReportKind;
   title: string;
+  group: ReportGroup;
   /** One line for the index. */
   summary: string;
   /** What exactly is counted; shown on the report page and the index. */
@@ -13,6 +23,7 @@ export interface ReportInfo {
 export const REPORTS: readonly ReportInfo[] = [
   {
     slug: "trial-balance",
+    group: "statements",
     title: "Trial balance by group",
     summary: "Debit and credit totals for every ledger group.",
     definition:
@@ -21,6 +32,7 @@ export const REPORTS: readonly ReportInfo[] = [
   },
   {
     slug: "day-book",
+    group: "registers",
     title: "Day book",
     summary: "Every voucher in date order.",
     definition:
@@ -29,6 +41,7 @@ export const REPORTS: readonly ReportInfo[] = [
   },
   {
     slug: "sales-register",
+    group: "registers",
     title: "Sales register",
     summary: "Sales vouchers with their sales value.",
     definition:
@@ -37,6 +50,7 @@ export const REPORTS: readonly ReportInfo[] = [
   },
   {
     slug: "purchase-register",
+    group: "registers",
     title: "Purchase register",
     summary: "Purchase vouchers with their purchase value.",
     definition:
@@ -45,6 +59,7 @@ export const REPORTS: readonly ReportInfo[] = [
   },
   {
     slug: "outstanding",
+    group: "dues",
     title: "Outstanding receivables and payables",
     summary: "What parties owe you and what you owe them.",
     definition:
@@ -53,6 +68,7 @@ export const REPORTS: readonly ReportInfo[] = [
   },
   {
     slug: "profit-loss",
+    group: "statements",
     title: "Profit and loss",
     summary: "Income and expense by group, with gross and net profit.",
     definition:
@@ -61,6 +77,7 @@ export const REPORTS: readonly ReportInfo[] = [
   },
   {
     slug: "balance-sheet",
+    group: "statements",
     title: "Balance sheet",
     summary: "Assets and liabilities from current balances.",
     definition:

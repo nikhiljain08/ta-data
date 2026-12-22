@@ -1,29 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  agentCall, useAgentState, useAct, ActivityLog, Chip, Companies, TallyOff, btn, card, primary,
+  agentCall, useAgentState, useAct, Companies, TallyOff, btn, card, primary,
   type AgentSnapshot,
 } from "@/components/agent-panel";
-import { activityAdvice, agentHeadline, progressLabel, progressPercent } from "@/lib/agent-text";
+import { activityAdvice, agentHeadline, failureText, progressLabel, progressPercent, type Headline } from "@/lib/agent-text";
+import { formatAgo } from "@/lib/format/date";
+import type { SyncHealth } from "@/lib/domain-types";
+import { CompanySyncList } from "@/components/agent/company-sync-list";
 import { StateBlock } from "@/components/ui/state-block";
 
-export function AgentCardView({ s, onAct, msg }: { s: AgentSnapshot; onAct: (name: "pause" | "resume" | "sync-now") => void; msg?: string }) {
-  const h = agentHeadline(s.state);
+export function AgentCardView({ s, onAct, msg, failure = null, lastSyncAt }: { s: AgentSnapshot; onAct: (name: "pause" | "resume" | "sync-now") => void; msg?: string; failure?: string | null; lastSyncAt?: string | null }) {
+  // Resting is not the same as all well: a failed read is said here, not only further down.
+  const h: Headline = s.state === "idle" && failure !== null ? { tone: "warn", title: "Last sync failed", detail: `${failureText(failure).text}. TallySync tries again by itself; your saved data is still shown.` } : agentHeadline(s.state);
+  const Icon = { ok: CheckCircle2, warn: AlertTriangle, info: Info }[h.tone];
   const paused = s.state === "paused";
   const syncing = s.state === "syncing";
   const running = Object.entries(s.progress).filter(([, p]) => p.total > 0 && p.done < p.total);
   return (
     <section className={card} aria-label="Agent">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">TallySync agent</h2>
-            <Chip tone={h.tone}>{h.title}</Chip>
+        <div className="flex min-w-0 flex-1 gap-3">
+          <Icon aria-hidden className={cn("mt-1 h-5 w-5 shrink-0", { ok: "text-success", warn: "text-warning", info: "text-muted-foreground" }[h.tone])} />
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold leading-snug text-foreground">{h.title}</h2>
+            <p className="max-w-xl text-sm text-muted-foreground">{h.detail}</p>
+            {lastSyncAt !== undefined && <p className="text-sm text-muted-foreground">Last read from Tally: <span className="font-medium text-foreground">{lastSyncAt === null ? "never" : formatAgo(lastSyncAt)}</span></p>}
           </div>
-          <p className="max-w-xl text-xs text-muted-foreground">{h.detail}</p>
         </div>
         <div className="flex gap-2">
           <button className={btn} onClick={() => onAct(paused ? "resume" : "pause")}>{paused ? "Resume" : "Pause"}</button>
@@ -70,8 +76,8 @@ export function ErrorsView({ rows }: { rows: Activity[] | null }) {
   const seen = new Set<string>();
   const kinds = bad.filter((r) => (seen.has(r.outcome) ? false : (seen.add(r.outcome), true)));
   return (
-    <section className={card} aria-label="Problems">
-      <h3 className="text-sm font-semibold text-foreground">Problems</h3>
+    <section className={card} aria-label="Recent problems">
+      <h3 className="text-sm font-semibold text-foreground">Recent problems</h3>
       {kinds.length === 0 ? (
         <p className="text-sm text-muted-foreground">No problems in the recent requests to Tally.</p>
       ) : (
@@ -108,8 +114,8 @@ function useRecentActivity(): Activity[] | null {
   return rows;
 }
 
-// Agent half of the Sync Center: card, Tally-off help, company choice, problems, activity log.
-export function SyncAgentSection() {
+// The top of the Sync Center: how it is going, what to do if Tally is off, and which companies are read.
+export function SyncAgentSection({ health }: { health: SyncHealth | undefined }) {
   const { data: s, error } = useAgentState();
   const { act, msg } = useAct();
   const rows = useRecentActivity();
@@ -117,11 +123,11 @@ export function SyncAgentSection() {
   const chosen = s.state !== "choose-companies";
   return (
     <div className="space-y-4">
-      <AgentCardView s={s} msg={msg} onAct={(n) => void act(n)} />
+      <AgentCardView s={s} msg={msg} failure={health?.companies.find((c) => c.status === "failing")?.lastError?.message ?? null} lastSyncAt={health?.lastSyncAt} onAct={(n) => void act(n)} />
       {s.state === "tally-not-found" && <TallyHelpView onRetry={() => void act("retry")} />}
       {s.state === "choose-companies" && <Companies first all={s.companies} selected={[]} onSave={(g) => void act("choose-companies", { guids: g })} />}
-      {chosen && <ErrorsView rows={rows} />}
-      {chosen && <ActivityLog />}
+      {chosen && health && health.companies.length > 0 && <CompanySyncList companies={health.companies} />}
+      {chosen && rows?.some((r) => r.outcome !== "ok") && <ErrorsView rows={rows} />}
       {chosen && s.state !== "tally-not-found" && (
         <Companies key={(s.selected ?? []).join(",") + "|" + s.companies.map((c) => c.guid).join(",")} all={s.companies} selected={s.selected ?? s.companies.map((c) => c.guid)} onSave={(g) => void act("choose-companies", { guids: g })} />
       )}

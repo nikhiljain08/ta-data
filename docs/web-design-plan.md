@@ -158,6 +158,7 @@ Each phase ends with passing tests, a clean `tsc`, and a real run against the li
 | 6 | DONE (Dec 2026): seven reports (D74, D75). Owner still has to compare one real company with Tally | Totals match Tally on a known company |
 | 7 | DONE (Dec 2026): Sync Center and Settings split; Welcome refinements | A new user finishes setup with no instructions |
 | 8 | DONE (Dec 2026, see notes/phase-8.md): Accessibility, narrow window, empty-and-error pass, performance with a 100k-voucher store | Keyboard-only run-through; list pages stay responsive |
+| 9 | DONE (Dec 2026, D79): Dashboard, Analytics, Reports, Settings and Sync Center redesigned; Company column hidden for one company | A first-time user can say what each page is for |
 
 ## 11. Testing and acceptance
 

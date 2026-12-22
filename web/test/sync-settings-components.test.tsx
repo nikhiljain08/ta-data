@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { AgentCardView, ErrorsView, TallyHelpView } from "@/components/agent/sync-panels";
+import { CompanySyncList } from "@/components/agent/company-sync-list";
 import { AboutView, BackupWarning, LockNowView } from "@/components/agent/settings-panels";
 import type { AgentSnapshot } from "@/components/agent-panel";
 
@@ -13,6 +14,13 @@ describe("AgentCardView", () => {
     expect(m).toContain("Up to date");
     expect(m).toContain("Pause");
     expect(m).not.toContain('disabled=""');
+  });
+  it("resting after a failure says so, not Up to date", () => {
+    const m = html(<AgentCardView s={base} onAct={noop} failure="TallyTimeout" lastSyncAt={null} />);
+    expect(m).toContain("Last sync failed");
+    expect(m).toContain("Tally took too long to answer");
+    expect(m).toContain("never");
+    expect(m).not.toContain("Up to date");
   });
   it("syncing: Sync now disabled, progress with entity and slow note", () => {
     const m = html(<AgentCardView s={{ ...base, state: "syncing", progress: { g: { done: 10, total: 40, entity: "voucher" } } }} onAct={noop} />);
@@ -42,6 +50,18 @@ describe("ErrorsView", () => {
     expect(m).toContain("Wait a few minutes");
   });
   it("renders nothing while loading", () => expect(html(<ErrorsView rows={null} />)).toBe(""));
+});
+
+describe("CompanySyncList", () => {
+  it("one line per company, the reason in plain words, and unreadable records", () => {
+    const m = html(<CompanySyncList companies={[
+      { name: "A (mock)", status: "failing", lastSyncAt: null, lastError: { at: "", entity: "vouchers", message: "TallyUnreachable" }, skipped: 0 },
+      { name: "B (mock)", status: "ok", lastSyncAt: new Date().toISOString(), lastError: null, skipped: 2 },
+    ]} />);
+    expect(m).toContain("Tally was closed or could not be reached, while reading vouchers");
+    expect(m).toContain("Up to date");
+    expect(m).toContain("2 records from Tally could not be read");
+  });
 });
 
 describe("Settings pieces", () => {

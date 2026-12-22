@@ -236,6 +236,12 @@
   font-size: 0.75rem;
 }
 
+/* Large figures: the page's own typeface, digits still lined up. Monospace is for columns, not for one big number. */
+.figure .num {
+  font-family: inherit;
+  letter-spacing: -0.02em;
+}
+
 /* Settings > Appearance > "Monospace numbers" toggle (off state) */
 .numerals-proportional .num,
 .numerals-proportional .num-sm {

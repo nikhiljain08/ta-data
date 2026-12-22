@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { agentCall, useAgentState, useAct, Backup, Chip, Pin, Updates, btn, card, type AgentSnapshot } from "@/components/agent-panel";
 import { StateBlock } from "@/components/ui/state-block";
@@ -63,6 +63,15 @@ export function BackupWarning() {
   );
 }
 
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-3">
+      <h2 className="text-base font-semibold text-foreground">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 export function SettingsSection() {
   const { data: s, error, refetch } = useAgentState();
   const { act } = useAct();
@@ -72,20 +81,20 @@ export function SettingsSection() {
   const removePin = async (current: string) => { const r = await agentCall<unknown>("clear-pin", { current }); void refetch(); return r.ok ? null : r.error; };
   const hasPinControls = s.pinSet !== null && s.pinSet !== undefined;
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+    <div className="space-y-8">
+      <Group title="Who can open this website">
         {hasPinControls && <Pin key={String(s.pinSet)} pinSet={s.pinSet === true} onSave={savePin} />}
-        <div className="space-y-4">
-          {s.pinSet === true && <RemovePinView onRemove={removePin} />}
-          <LockNowView pinSet={s.pinSet} onLock={() => void agentCall("sign-out").then(() => window.location.assign("/"))} />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <BackupWarning />
+        <LockNowView pinSet={s.pinSet} onLock={() => void agentCall("sign-out").then(() => window.location.assign("/"))} />
+        {s.pinSet === true && <RemovePinView onRemove={removePin} />}
+      </Group>
+      <Group title="Your data">
         <Backup />
-      </div>
-      {s.update ? <UpdatesBlock u={s.update} act={act} /> : null}
-      <AboutView version={s.update?.version} mode={s.update?.mode} port={port} />
+        <BackupWarning />
+      </Group>
+      <Group title="This copy of TallySync">
+        {s.update ? <UpdatesBlock u={s.update} act={act} /> : null}
+        <AboutView version={s.update?.version} mode={s.update?.mode} port={port} />
+      </Group>
     </div>
   );
 }
