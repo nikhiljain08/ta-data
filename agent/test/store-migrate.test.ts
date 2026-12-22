@@ -7,6 +7,17 @@ const version = (db: Database.Database): number => db.pragma("user_version", { s
 const tables = (db: Database.Database): string[] =>
   (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map((r) => r.name);
 
+describe("real migrations", () => {
+  it("the voucher flags index exists (the list totals need it to stay fast at 100,000 vouchers)", () => {
+    const db = new Database(":memory:");
+    migrate(db, MIGRATIONS);
+    const idx = db.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND name='vouchers_flags_idx'").get() as { sql: string } | undefined;
+    expect(idx?.sql).toContain("(company_id, is_cancelled, is_optional)");
+    const plan = (db.prepare("EXPLAIN QUERY PLAN SELECT count(*) FROM vouchers x WHERE x.company_id = 1 AND x.is_cancelled = 0 AND x.is_optional = 0").all() as { detail: string }[]).map((r) => r.detail).join(" ");
+    expect(plan).toContain("COVERING INDEX vouchers_flags_idx");
+  });
+});
+
 describe("migrate", () => {
   it("runs every migration on an empty database and records the version in user_version", () => {
     const db = new Database(":memory:");

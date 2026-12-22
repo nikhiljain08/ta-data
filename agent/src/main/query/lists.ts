@@ -53,7 +53,7 @@ const SPECS: Readonly<Record<ListKind, ListSpec>> = {
     moneyCols: ["amount"],
     boolCols: ["is_invoice", "is_cancelled", "is_optional"],
     searchCols: ["x.voucher_number", "x.voucher_type", "x.party_ledger", "x.narration"],
-    sorts: { date: txt("x.date"), voucher_number: txt("x.voucher_number"), voucher_type: txt("x.voucher_type"), party_ledger: txt("x.party_ledger"), amount: num(VOUCHER_AMOUNT) },
+    sorts: { date: num("x.date"), voucher_number: txt("x.voucher_number"), voucher_type: txt("x.voucher_type"), party_ledger: txt("x.party_ledger"), amount: num(VOUCHER_AMOUNT) },
     defaultSort: "date",
     defaultDir: "desc",
     total: { expr: VOUCHER_AMOUNT, live: "x.is_cancelled = 0 AND x.is_optional = 0" },
@@ -82,7 +82,7 @@ const SPECS: Readonly<Record<ListKind, ListSpec>> = {
     boolCols: ["is_cancelled", "is_optional"],
     searchCols: ["x.voucher_number", "x.party_ledger", "x.narration"],
     sorts: {
-      date: txt("x.date"), voucher_number: txt("x.voucher_number"), party_ledger: txt("x.party_ledger"), order_due_date: txt("x.order_due_date"),
+      date: num("x.date"), voucher_number: txt("x.voucher_number"), party_ledger: txt("x.party_ledger"), order_due_date: txt("x.order_due_date"),
       amount: num(PO_AMOUNT), pending_qty: num(`(${PO_ORDERED} - ${PO_BILLED})`),
     },
     defaultSort: "date",
@@ -145,8 +145,11 @@ export function list(sql: Sql, p: ParsedList): ListResult {
 
   const total = (sql.get<{ n: number }>(`SELECT count(*) AS n FROM ${spec.from} ${w}`, params) ?? { n: 0 }).n;
   const order = `${sort.expr}${sort.text === true ? " COLLATE NOCASE" : ""} ${dir === "desc" ? "DESC" : "ASC"}, x.id ASC`;
+  // The page's ids are picked first (an index walk where one fits), then the columns, some of them sub-selects, are read for those rows only.
+  // Selecting everything in one pass computes them for every row an OFFSET skips: seconds on the last page of 100,000 rows.
   const raw = sql.all<Record<string, unknown>>(
-    `SELECT ${COMMON}, ${spec.columns} FROM ${spec.from} ${w} ORDER BY ${order} LIMIT @limit OFFSET @offset`,
+    `SELECT ${COMMON}, ${spec.columns} FROM ${spec.from}
+      WHERE x.id IN (SELECT x.id FROM ${spec.from} ${w} ORDER BY ${order} LIMIT @limit OFFSET @offset) ORDER BY ${order}`,
     { ...params, limit: p.pageSize, offset: p.page * p.pageSize },
   );
   const rows: Row[] = raw.map((r) => {

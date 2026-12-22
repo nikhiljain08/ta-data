@@ -12,6 +12,7 @@
     "dev": "node scripts/dev.mjs",
     "mock": "node scripts/mock-agent.mjs",
     "mock:data": "node scripts/mock-agent.mjs mock-data/export.ts",
+    "mock:big": "node scripts/mock-agent.mjs scripts/seed-big.ts",
     "dist": "npm run build && electron-builder --win",
     "package": "npm run build && electron-builder --win --dir",
     "publish:local": "node scripts/publish.mjs"

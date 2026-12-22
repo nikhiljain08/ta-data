@@ -20,6 +20,8 @@ export function openReadOnlyDb(path: string, keyHex: string): Database.Database 
     db.prepare("SELECT count(*) FROM sqlite_master").get();
     db.pragma("query_only = ON");
     db.pragma("busy_timeout = 5000");
+    // The default 2 MB page cache thrashes when a list scans 100,000 vouchers; 64 MB is memory only, never a write.
+    db.pragma("cache_size = -65536");
   } catch {
     db.close();
     throw new Error("cannot open the local database for reading: the key does not match or the file is damaged");
