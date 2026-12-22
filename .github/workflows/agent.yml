@@ -1,15 +1,14 @@
 name: Agent (v2)
 
-# Tests and type check run on every push and PR that touches agent/.
+# Tests and type check of the agent and the website run on every push and PR that touches agent/ or web/.
 # The Windows installer is built only on a version tag, after the tests pass.
-# Note: GitHub Actions billing is blocked for this account (D34), so this has not run yet.
 on:
   push:
     branches: [main]
-    paths: ["agent/**", ".github/workflows/agent.yml"]
+    paths: ["agent/**", "web/**", ".github/workflows/agent.yml"]
     tags: ["agent-v*"]
   pull_request:
-    paths: ["agent/**", ".github/workflows/agent.yml"]
+    paths: ["agent/**", "web/**", ".github/workflows/agent.yml"]
 
 jobs:
   test:
@@ -25,8 +24,14 @@ jobs:
           cache: npm
           cache-dependency-path: agent/package-lock.json
       - run: npm ci --ignore-scripts
+      # build.test.ts starts the finished website, so it has to exist first.
+      - run: npm run build:web
       - run: npx vitest run
       - run: npx tsc --noEmit
+      - run: npx vitest run
+        working-directory: web
+      - run: npx tsc --noEmit
+        working-directory: web
 
   # Publishes to the PUBLIC downloads repo nikhiljain08/tallysync-downloads (D45), not to this repo.
   # DOWNLOADS_TOKEN is a fine-grained token with contents write on the downloads repo only.

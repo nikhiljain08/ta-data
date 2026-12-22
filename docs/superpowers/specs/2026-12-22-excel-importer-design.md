@@ -1,6 +1,6 @@
 # Excel to Tally importer: design
 
-Date: 2026-12-22. Status: for owner review. Allowed by D79 (Rule 0 exception).
+Date: 2026-12-22. Status: for owner review. Allowed by D80 (Rule 0 exception).
 
 ## Intent
 The owner has ledgers and vouchers in Excel and wants them in TallyPrime without typing each one.

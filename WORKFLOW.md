@@ -66,7 +66,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 ## Subagent-driven flow
 - Implementer -> reviewer -> fix loop, one task at a time.
 - Ledger in `.superpowers/sdd/` (git-excluded; not present in this repo yet, unverified).
-- Reviewer checks spec match and Rule 0 (exception: `importer/`, D79) before approval.
+- Reviewer checks spec match and Rule 0 (exception: `importer/`, D80) before approval.
 
 ## Update checklist (after each result)
 - [ ] `MEMORY.md`: findings, open gaps, status
@@ -89,6 +89,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - 2026-12-21: web Phase 4 (Dashboard) built; check on the mock agent at /w/ with /scenario/ok.
 - 2026-12-21: web Phase 5a (Customers/Suppliers by usage, D73) built; mock agent: /w/customers, /w/suppliers.
 - 2026-12-22: web Phases 2b, 5b, 6, 7, 8 and the final review fixes. Run: agent `npx vitest run` (run `npm run build` once first, `build.test.ts` needs the web bundle), web `npx vitest run`, speed `cd agent && npm run mock:big`. Production-like mock: `cd web && npx next build`, then `cd ../agent && MOCK_PROD=1 npm run mock`. Accessibility: with that running, `node web/scripts/a11y-audit.mjs http://127.0.0.1:47651 http://127.0.0.1:47650/w`.
+- 2026-12-22: five pages redesigned (D79). Look at them on the mock: `/w/`, `/w/analytics`, `/w/reports`, `/w/settings`, `/w/sync`. `npm run mock:big` now also times profit and loss and Analytics. CI runs agent and website tests on changes in `agent/` or `web/`.
 
 
 ## Excel importer

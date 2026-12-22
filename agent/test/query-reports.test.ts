@@ -238,6 +238,7 @@ describe("report request validation", () => {
 });
 
 // ---- Profit & loss, balance sheet, analytics (statements) ----
+import { yearBefore } from "../src/main/query/analytics";
 import type { AnalyticsResult, BalanceSheetResult, ProfitLossResult } from "../src/main/query/types";
 
 type Rec = never;
@@ -429,6 +430,38 @@ describe("analytics", () => {
     const d = (qq.report({ kind: "analytics", company: fx.ids.delta }) as AnalyticsResult).groups[0]!;
     expect(d.months).toEqual([]);
     expect(d.ratios).toEqual({ grossMarginPct: null, netMarginPct: null, receivableOfSalesPct: null, payableOfPurchasesPct: null });
+  });
+
+  it("compares with the same days last year, and lists the biggest customers and items", () => {
+    const qq = open();
+    put("g-acme", "ledgers", [led("Cust Z", "Sundry Debtors", true, "0")]);
+    const sold = (no: string, date: string, amt: string, party: string, type = "Sales") => vch(no, type, date, [[party, type === "Sales", type === "Sales" ? `-${amt}` : amt], ["Sales Local", type !== "Sales", type === "Sales" ? amt : `-${amt}`]], {
+      party_ledger: party, inventory_entries: [{ stock_item_name: "Widget", is_deemed_positive: type !== "Sales", quantity: "1", rate: amt, amount: amt, godown_name: "" }] });
+    const old0 = (qq.report({ kind: "analytics", company: fx.ids.acme }) as AnalyticsResult).groups[0]!;
+    put("g-acme", "vouchers", [
+      sold("L-1", "20251001", "500", "Cust Z"), // same days last year
+      sold("L-2", "20260115", "900", "Cust Z"), // last year, but later than today's date: in its months, not in the comparison
+      sold("N-1", "20261001", "3000", "Cust Z"),
+      sold("N-2", "20261002", "1000", "Cust Z", "Credit Note"),
+    ]);
+    const r = qq.report({ kind: "analytics", company: fx.ids.acme }) as AnalyticsResult;
+    const g = r.groups[0]!;
+    expect(r.previousFy).toEqual({ label: "FY 2025-26", start: "20250401", end: "20260331" });
+    expect(Number(g.sales.current) - Number(old0.sales.current)).toBe(2000);
+    expect(Number(g.sales.previous) - Number(old0.sales.previous)).toBe(500);
+    expect(g.previousMonths.map((m) => m.month)).toEqual(expect.arrayContaining(["202510", "202601"]));
+    expect(g.topCustomers[0]).toMatchObject({ name: "Cust Z", companyId: fx.ids.acme, sales: "2000.00", previous: "500.00" });
+    expect(g.topCustomers[0]?.id).toBeGreaterThan(0);
+    const widget = g.topItems.find((x) => x.name === "Widget")!;
+    expect(Number(widget.sales) - Number(old0.topItems.find((x) => x.name === "Widget")?.sales ?? 0)).toBe(2000);
+    expect(widget.previous).toBe("500.00");
+  });
+
+  it("nothing sold last year gives no percent, and the day before a leap day's year is the 28th", () => {
+    const b = (open().report({ kind: "analytics", company: fx.ids.beta }) as AnalyticsResult).groups[0]!;
+    expect(b.sales.changePct).toBeNull();
+    const d = yearBefore(new Date(2028, 1, 29));
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2027, 1, 28]);
   });
 
   it("a loss gives a negative percent", () => {

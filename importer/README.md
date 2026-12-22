@@ -1,6 +1,6 @@
 # Excel to Tally
 
-Creates ledgers and Sales, Purchase, Payment, Receipt vouchers in TallyPrime from one Excel file (D79, D80).
+Creates ledgers and Sales, Purchase, Payment, Receipt vouchers in TallyPrime from one Excel file (D80, D81).
 
 **Not yet tried on a real TallyPrime. Use a dummy company only until `docs/trial.md` passes.**
 

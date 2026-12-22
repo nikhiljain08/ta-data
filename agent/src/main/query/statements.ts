@@ -119,7 +119,8 @@ const NON_ACCOUNTING = `NOT ${isNonPosting("v")}`;
 /**
  * Profit and loss per currency. Each section is the net of the live voucher entries (not cancelled, not optional) dated in the period on
  * ledgers under that primary group, sub-groups rolled up, each ledger counted once. Income sections show credit positive, expense sections
- * debit positive. Closing stock is not synced, so gross and net profit leave it out.
+ * debit positive. The few income and expense ledgers are found first and their entries read by index: most entries are on parties and banks.
+ * Closing stock is not synced, so gross and net profit leave it out.
  */
 export function profitLoss(sql: Sql, p: ParsedReport): ProfitLossResult {
   const where = ["v.is_cancelled = 0", "v.is_optional = 0", NON_ACCOUNTING, "(@cid IS NULL OR e.company_id = @cid)"];
@@ -134,14 +135,16 @@ export function profitLoss(sql: Sql, p: ParsedReport): ProfitLossResult {
   }
   const raw = sql.all<Raw>(
     `WITH RECURSIVE ${treeSql(PL_SPECS.map((s) => [s.groups[0] as string, s.groups[0] as string] as const))}
-     SELECT e.company_id AS company_id, t.root AS root, l.parent AS grp,
+     , pl AS MATERIALIZED (
+       SELECT l.company_id AS company_id, l.name AS name, l.parent AS grp, t.root AS root
+         FROM ledgers l JOIN tree t ON t.company_id = l.company_id AND t.name = l.parent
+     )
+     SELECT pl.company_id AS company_id, pl.root AS root, pl.grp AS grp,
             CAST(SUM(CASE WHEN e.is_deemed_positive THEN -abs(e.amount) ELSE abs(e.amount) END) AS TEXT) AS cr
-       FROM voucher_ledger_entries e
+       FROM pl CROSS JOIN voucher_ledger_entries e ON e.company_id = pl.company_id AND e.ledger_name = pl.name
        JOIN vouchers v ON v.id = e.voucher_id
-       JOIN ledgers l ON l.company_id = e.company_id AND l.name = e.ledger_name
-       JOIN tree t ON t.company_id = l.company_id AND t.name = l.parent
       WHERE ${where.join(" AND ")}
-      GROUP BY e.company_id, t.root, l.parent`,
+      GROUP BY pl.company_id, pl.root, pl.grp`,
     params,
   );
   const companies = companiesIn(sql, p);

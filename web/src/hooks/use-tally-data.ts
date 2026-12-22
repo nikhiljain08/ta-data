@@ -89,8 +89,9 @@ export function useDashboard() {
   });
 }
 
-export function useSyncRuns(params?: { entityType?: string; status?: string; limit?: number }) {
-  const { companyName } = useCompanyContext();
+export function useSyncRuns(params?: { entityType?: string; status?: string; limit?: number; all?: boolean }) {
+  const picked = useCompanyContext().companyName;
+  const companyName = params?.all ? null : picked;
   return useQuery({
     queryKey: ["sync-runs", companyName, params],
     queryFn: () => {
@@ -106,8 +107,10 @@ export function useSyncRuns(params?: { entityType?: string; status?: string; lim
   });
 }
 
-export function useSyncHealth() {
-  const { companyName } = useCompanyContext();
+/** `all`: every company, whichever one is picked (the Sync Center). */
+export function useSyncHealth({ all = false }: { all?: boolean } = {}) {
+  const picked = useCompanyContext().companyName;
+  const companyName = all ? null : picked;
   return useQuery({
     queryKey: ["sync-health", companyName],
     queryFn: () => fetcher<import("@/lib/domain-types").SyncHealth>(withCompany("/api/sync/health", companyName)),

@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { KpiGroupBlock } from "@/components/kpi-group-block";
-import { useShellState } from "@/components/shell-status";
 import { Button } from "@/components/ui/button";
-import { Freshness } from "@/components/ui/freshness";
 import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { StateBlock } from "@/components/ui/state-block";
@@ -23,7 +21,7 @@ function PartyList({ title, rows, failed, href }: { title: string; rows: PartyBa
   return (
     <section className="rounded-xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h2>
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         <Link href={href} className="text-xs text-primary hover:underline">See all</Link>
       </div>
       {rows === undefined ? (
@@ -48,7 +46,6 @@ export default function DashboardPage() {
   const { data: health, isError: healthError } = useSyncHealth();
   const { data: months, isError: monthsError } = useMonthlyRevenue();
   const { data: dash, isError: dashError } = useDashboard();
-  const { state, lastSyncAt } = useShellState();
 
   const attention = kpi ? needsAttention({ companies: kpi.companies, health: health ?? null, healthFailed: healthError && !health }) : [];
   const singleCurrency = (kpi?.groups.length ?? 0) <= 1;
@@ -60,7 +57,6 @@ export default function DashboardPage() {
       <PageHeader
         title="Dashboard"
         subtitle={kpi ? kpi.fy.label : undefined}
-        freshness={<Freshness lastSyncAt={lastSyncAt} syncing={state === "syncing"} />}
       />
 
       {isLoading && <CardGridSkeleton />}
@@ -87,11 +83,11 @@ export default function DashboardPage() {
           )}
 
           {kpi.groups.map((g) => (
-            <KpiGroupBlock key={g.currency} group={g} companies={kpi.companies} />
+            <KpiGroupBlock key={g.currency} group={g} companies={kpi.companies} heading={kpi.companies.length > 1} />
           ))}
 
           <section className="mb-6 rounded-xl border border-border bg-card p-4">
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sales and purchases by month</h2>
+            <h2 className="mb-3 text-sm font-semibold text-foreground">Sales and purchases by month</h2>
             {!singleCurrency ? (
               <StateBlock kind="empty" title="One currency at a time" hint="Pick a single company to see the monthly chart." />
             ) : monthsError && !months ? (
@@ -101,13 +97,14 @@ export default function DashboardPage() {
             ) : months.length === 0 ? (
               <StateBlock kind="empty" title="No vouchers yet" hint="Months appear after the first sync brings in vouchers." />
             ) : (
-              <div className="h-[220px]">
+              <div className="h-[240px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={months} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barGap={2}>
+                  <BarChart data={months} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barGap={2} barSize={20}>
                     <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                     <YAxis width={64} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => formatAxis(v, currency)} />
                     <Tooltip formatter={(v) => formatCompact(String(Math.round(Number(v))), currency)} cursor={{ fill: "var(--muted)", opacity: 0.5 }} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
+                    <Legend itemSorter={null} verticalAlign="top" align="right" iconType="circle" iconSize={8} formatter={(v) => <span className="text-xs text-muted-foreground">{v}</span>} />
                     <Bar isAnimationActive={!reduced} dataKey="revenue" name="Sales" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
                     <Bar isAnimationActive={!reduced} dataKey="expenses" name="Purchases" fill="var(--chart-3)" radius={[3, 3, 0, 0]} />
                   </BarChart>
@@ -118,8 +115,8 @@ export default function DashboardPage() {
 
           {singleCurrency && (
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <PartyList title="Top customers by balance" rows={dash?.topCustomers} failed={dashError} href="/reports/outstanding" />
-              <PartyList title="Top suppliers by balance" rows={dash?.topSuppliers} failed={dashError} href="/reports/outstanding?side=payable" />
+              <PartyList title="Customers who owe the most" rows={dash?.topCustomers} failed={dashError} href="/reports/outstanding" />
+              <PartyList title="Suppliers you owe the most" rows={dash?.topSuppliers} failed={dashError} href="/reports/outstanding?side=payable" />
             </div>
           )}
         </>
