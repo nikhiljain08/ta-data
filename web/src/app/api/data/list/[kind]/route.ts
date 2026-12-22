@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import type { NextRequest } from "next/server";
-import { agentCall } from "@/lib/local/client";
+import { agentCall, agentCallWith, proxyProof } from "@/lib/local/client";
 import { csvChunks, isListKind, runList } from "@/lib/local/list-route";
 import { guard, json, scopeOf } from "@/lib/local/serve";
 import { csvFileName } from "@/lib/csv";
@@ -13,7 +13,9 @@ export const GET = guard(async (req: NextRequest, ctx: { params: Promise<{ kind:
   if (scope === null) return json({ error: "unknown company" }, 404);
   if (sp.get("format") !== "csv") return json(await runList(agentCall, kind, scope, sp));
 
-  const it = csvChunks(agentCall, kind, scope, sp);
+  // The stream is read after this handler returns, when request headers are no longer readable; check the proof once now.
+  const proof = await proxyProof();
+  const it = csvChunks((name, body) => agentCallWith(proof, name, body), kind, scope, sp);
   // The first page is read before the headers go out, so a failure is a 502, not a broken download.
   let pending: IteratorResult<string> | null = await it.next();
   const enc = new TextEncoder();

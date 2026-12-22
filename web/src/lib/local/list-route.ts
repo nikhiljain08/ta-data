@@ -142,7 +142,7 @@ export async function* csvChunks(call: AgentCaller, kind: ListKindName, scope: n
   const k = KINDS[kind];
   let sent = 0;
   for (let page = 0; ; page++) {
-    const r = await call<AgentListReply>("list", body(kind, scope, state, filter, page, CSV_PAGE));
+    const r = await call<AgentListReply>("list", { ...body(kind, scope, state, filter, page, CSV_PAGE), totals: false });
     const take = r.rows.slice(0, CSV_ROW_LIMIT - sent);
     // The header travels with the first page, so a failing agent fails before anything is sent.
     const lines = take.map((x) => k.csv(x));

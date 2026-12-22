@@ -3,7 +3,7 @@ import { sortKeys } from "../../agent/src/main/query/lists";
 import { CSV_PAGE, KINDS, LIST_KINDS, csvChunks, isListKind, runList, type AgentCaller } from "@/lib/local/list-route";
 import type { AgentRow } from "@/lib/local/adapt";
 
-type Req = { kind: string; company: number | "all"; page: number; pageSize: number; q: string; sort: string; dir: string; voucherType?: string; parents?: string[] };
+type Req = { totals?: boolean; kind: string; company: number | "all"; page: number; pageSize: number; q: string; sort: string; dir: string; voucherType?: string; parents?: string[] };
 
 /** A fake agent holding `n` invented vouchers; pages like the real one and records every request. */
 function fakeAgent(n: number, calls: Req[] = []): AgentCaller {
@@ -85,6 +85,7 @@ describe("csvChunks", () => {
       const csv = await collect(csvChunks(fakeAgent(n, calls), "vouchers", "all", sp("")));
       expect(lines(csv)).toHaveLength(n + 1);
       expect(calls.every((c) => c.pageSize === CSV_PAGE)).toBe(true);
+      expect(calls.every((c) => c.totals === false)).toBe(true); // an export needs no totals; they cost a scan per page
     }
   });
   it("stops when a page comes back short (no extra call after the last page)", async () => {
