@@ -162,3 +162,12 @@ export function resultWorkbook(results: Result[]): Promise<Buffer> {
   }
   return toBuffer(wb);
 }
+
+export function problemWorkbook(errors: RowError[]): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Problems");
+  ws.columns = ["Cell", "Problem"].map((header) => ({ header, width: header === "Problem" ? 70 : 18 }));
+  ws.getRow(1).font = { bold: true };
+  for (const e of errors) ws.addRow([`${e.sheet} ${e.cell}`, e.message]);
+  return toBuffer(wb);
+}
