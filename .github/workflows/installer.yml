@@ -1,0 +1,40 @@
+name: Windows install test
+
+# Builds the app and the small installer on a real Windows machine and installs them (D81). Nothing is published and no secret is used.
+on:
+  push:
+    paths: ["agent/**", "web/**", "release-service/scripts/**", ".github/workflows/installer.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: agent
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            agent/package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npx vitest run test/installer.test.ts
+      - run: npm run build
+      - run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - run: node test/windows/install-e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installer-window
+          path: agent/release/shots
+          if-no-files-found: ignore

@@ -13,6 +13,7 @@ import { ActivityLog } from "./activity";
 import { createAgentApi, type BackupLike } from "./agent-api";
 import { applyRestore, BackupError, createBackup, prepareRestore } from "./backup";
 import { boot } from "./boot";
+import { FirstSetup } from "./first-setup";
 import { Controller } from "./controller";
 import { loadOrCreateDbKey, storeDbKey } from "./dbkey";
 import { openReader } from "./query";
@@ -59,6 +60,7 @@ async function start(): Promise<void> {
   const pruneTimer = setInterval(() => void local.pruneSyncRuns(), 6 * 60 * 60 * 1000);
   const selectionPath = join(dir, "companies.json");
   const firstRun = !existsSync(selectionPath);
+  const setup = new FirstSetup(dir);
   const activity = new ActivityLog();
   const governor = new Governor(DEFAULTS, realClock);
   const controller = new Controller({
@@ -147,7 +149,8 @@ async function start(): Promise<void> {
     },
     log: (l) => console.log(l),
     apply: async (plan, progress) => {
-      const applied = await applyPlan(plan, { store, platform: updateCfg.config.platform, keys: trustKeys, doFetch: defaultFetch, timeoutMs: 300_000, keepVersions: 2, limits: { maxBytes: 1024 ** 3, maxFiles: 50_000 }, work: join(dir, "components-work"), progress, afterActivate: (done, before) => layers.afterActivate(done, before) });
+      const show = (step: string): void => (progress(step), setup.step(step));
+      const applied = await applyPlan(plan, { store, platform: updateCfg.config.platform, keys: trustKeys, doFetch: defaultFetch, timeoutMs: 300_000, keepVersions: 2, limits: { maxBytes: 1024 ** 3, maxFiles: 50_000 }, work: join(dir, "components-work"), progress: show, afterActivate: (done, before) => layers.afterActivate(done, before) });
       void layers.finish(applied);
       return applied;
     },
@@ -194,16 +197,6 @@ async function start(): Promise<void> {
     activity,
   );
 
-  // Setup, sync control and the dashboard are one local website (D61, D62). If it cannot start, syncing carries on.
-  try {
-    const secret = await loadOrCreateDbKey({ storage: safeStorage, path: join(dir, "web.token") });
-    web = await startWebServer({ queries: reader, agent, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => runner.port(), secret: proxySecret } });
-    // The tray and syncing do not wait for the pages. The update check does: it reports which website is running.
-    void layers.start().then(() => checker.start());
-  } catch (e) {
-    console.error("website did not start:", e instanceof Error ? e.message : "unknown error");
-    if (await layers.giveUp()) return;
-  }
   const openDashboard = (): void => {
     if (web === null) {
       dialog.showErrorBox("TallySync Agent", "The TallySync website could not start on this computer. Syncing still works. Restart TallySync to try again.");
@@ -214,11 +207,28 @@ async function start(): Promise<void> {
     if (process.env["TALLYSYNC_DEV"] === "1") console.log(`dashboard link: ${url}`);
     void shell.openExternal(url).catch(() => {});
   };
+  // Setup, sync control and the dashboard are one local website (D61, D62). If it cannot start, syncing carries on.
+  try {
+    const secret = await loadOrCreateDbKey({ storage: safeStorage, path: join(dir, "web.token") });
+    web = await startWebServer({ queries: reader, agent, secret, pin: new PinStore(join(dir, "web.pin")), bearer, app: { port: () => runner.port(), secret: proxySecret } });
+    // The tray and syncing do not wait for the pages. The update check does: it reports which website is running.
+    void layers.start().then(async () => {
+      if (setup.active) {
+        if (await setup.run(checker)) return;
+        openDashboard();
+      }
+      checker.start();
+    });
+  } catch (e) {
+    console.error("website did not start:", e instanceof Error ? e.message : "unknown error");
+    if (await layers.giveUp()) return;
+    setup.done();
+  }
   createTray(controller, openDashboard, () => void closeAll().finally(() => app.exit(0)));
   controller.start();
   // A second copy of the app only opens the website. The first run (nothing chosen yet) opens it for setup.
   app.on("second-instance", openDashboard);
-  if (firstRun) openDashboard();
+  if (firstRun && !setup.active) openDashboard();
   if (app.isPackaged) {
     // The startup entry is the only thing written outside the app folder (per-user Run key).
     app.setLoginItemSettings({ openAtLogin: true });
@@ -234,6 +244,7 @@ function fail(e: unknown): void {
     app.exit(1);
     return;
   }
+  new FirstSetup(app.getPath("userData")).done();
   // Our own messages only: the key and the data never appear in them.
   dialog.showErrorBox("TallySync Agent", e instanceof Error ? e.message : "The agent could not start.");
   app.exit(1);
