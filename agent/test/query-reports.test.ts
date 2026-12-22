@@ -324,3 +324,74 @@ describe("profit and loss", () => {
     expect(sec(pl({ company: fx_acme() }).statements[0]!, "sales").total).toBe("2732.00");
   });
 });
+
+const bs = (req: Omit<ReportRequest, "kind">) => open().report({ kind: "balance-sheet", ...req }) as BalanceSheetResult;
+const bsec = (list: { key: string }[], key: string) => list.find((x) => x.key === key) as { key: string; total: string; rows: { group: string; path: string[]; amount: string }[] };
+
+describe("balance sheet", () => {
+  it("sections and totals from closing balances: assets debit-positive, liabilities credit-positive, reserved sub-groups under their primary group", () => {
+    const s = bs({ company: fx_acme() }).statements[0]!;
+    expect(s.currency).toBe("INR");
+    const ca = bsec(s.assets, "Current Assets");
+    expect(ca.total).toBe("5750.50");
+    expect(ca.rows).toEqual([
+      { group: "Bank Accounts", path: ["Current Assets", "Bank Accounts"], amount: "4800.00" },
+      { group: "Sundry Debtors", path: ["Current Assets", "Sundry Debtors"], amount: "750.50" },
+      { group: "Retail Debtors", path: ["Current Assets", "Sundry Debtors", "Retail Debtors"], amount: "200.00" },
+    ]);
+    expect(bsec(s.liabilities, "Current Liabilities")).toMatchObject({ total: "700.25", rows: [{ group: "Duties & Taxes", amount: "0.00" }, { group: "Sundry Creditors", amount: "700.25" }] });
+    expect(s.assets.map((x) => x.key)).toEqual(["Fixed Assets", "Investments", "Current Assets", "Misc. Expenses (ASSET)"]);
+    expect([s.totalAssets, s.totalLiabilities, s.difference, s.balanced]).toEqual(["5750.50", "700.25", "5050.25", false]);
+  });
+
+  it("a group on the opposite side shows negative inside its own section, not netted into another", () => {
+    const qq = open();
+    put("g-beta", "ledgers", [led("B Over", "Bank Accounts", false, "100"), led("B Cap", "Capital Account", false, "200")]);
+    const s = (qq.report({ kind: "balance-sheet", company: fx.ids.beta }) as BalanceSheetResult).statements[0]!;
+    expect(bsec(s.assets, "Current Assets").rows.find((r) => r.group === "Bank Accounts")!.amount).toBe("-100.00");
+    expect(bsec(s.assets, "Current Assets").total).toBe("200.00");
+    expect(bsec(s.liabilities, "Capital Account").total).toBe("200.00");
+    expect([s.totalAssets, s.totalLiabilities, s.difference]).toEqual(["200.00", "200.00", "0.00"]);
+    expect(s.balanced).toBe(true);
+  });
+
+  it("two currencies give two statements; all INR companies are added", () => {
+    const r = bs({ company: "all" });
+    expect(r.statements.map((s) => [s.currency, s.totalAssets])).toEqual([["INR", "6050.50"], ["USD", "50.00"]]);
+  });
+
+  it("refuses dates", () => {
+    expect(() => open().report({ kind: "balance-sheet", company: "all", dateFrom: "20260101" })).toThrow(QueryInputError);
+  });
+});
+
+describe("statements agree with the trial balance", () => {
+  it("P&L section rows equal the trial balance group totals when ledger closings equal the period's entries", () => {
+    const qq = open();
+    put("g-delta", "ledger_groups", [grp("Freight2", "Direct Expenses")]);
+    put("g-delta", "ledgers", [
+      led("T Sales", "Sales Accounts", false, "300"), led("T Purch", "Purchase Accounts", true, "-120"), led("T Freight", "Freight2", true, "-15"),
+      led("T Rent", "Indirect Expenses", true, "-50.5"), led("T Int", "Indirect Incomes", false, "10"), led("T Comm", "Direct Incomes", false, "7"), led("T Party", "Sundry Debtors", true, "0"),
+    ]);
+    put("g-delta", "vouchers", [
+      vch("D-1", "Sales", "20260601", [["T Party", true, "-300"], ["T Sales", false, "300"]]),
+      vch("D-2", "Purchase", "20260602", [["T Purch", true, "-120"], ["T Party", false, "120"]]),
+      vch("D-3", "Journal", "20260603", [["T Freight", true, "-15"], ["T Party", false, "15"]]),
+      vch("D-4", "Journal", "20260604", [["T Rent", true, "-50.5"], ["T Party", false, "50.5"]]),
+      vch("D-5", "Journal", "20260605", [["T Party", true, "-17"], ["T Int", false, "10"], ["T Comm", false, "7"]]),
+    ]);
+    const s = (qq.report({ kind: "profit-loss", company: fx.ids.delta, ...FY }) as ProfitLossResult).statements[0]!;
+    const t = (qq.report({ kind: "trial-balance", company: fx.ids.delta }) as TrialBalanceResult).rows;
+    const credit = new Set(["sales", "direct-income", "indirect-income"]);
+    let checked = 0;
+    for (const section of s.sections) {
+      for (const row of section.rows) {
+        const tbRow = t.find((x) => x.group === row.group)!;
+        expect(row.amount, row.group).toBe(credit.has(section.key) ? tbRow.credit : tbRow.debit);
+        checked++;
+      }
+    }
+    expect(checked).toBe(6);
+    expect(s.netProfit).toBe("131.50");
+  });
+});
