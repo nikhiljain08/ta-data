@@ -236,3 +236,91 @@ describe("report request validation", () => {
     expect(bad({ kind: "day-book", company: "all", dateFrom: "1; DROP TABLE vouchers" })).toThrow(QueryInputError);
   });
 });
+
+// ---- Profit & loss, balance sheet, analytics (statements) ----
+import type { AnalyticsResult, BalanceSheetResult, ProfitLossResult } from "../src/main/query/types";
+
+type Rec = never;
+let alter = 100;
+const put = (guid: string, entity: "ledger_groups" | "ledgers" | "vouchers", records: Record<string, unknown>[]) =>
+  fx.store.writeBatch({ company_guid: guid, entity, records: records as Rec, max_alter_id: ++alter });
+const grp = (name: string, parent: string) => ({ name, parent, guid: `grp-${name}`, alter_id: 1 });
+const led = (name: string, parent: string, deemed: boolean, closing: string) => ({ name, parent, guid: `l-${name}`, alter_id: 2, is_deemed_positive: deemed, closing_balance: closing, opening_balance: "0" });
+const vch = (no: string, type: string, date: string, legs: [string, boolean, string][], extra: Record<string, unknown> = {}) => ({
+  voucher_number: no, voucher_type: type, guid: `v-${type}-${no}`, alter_id: 3, date, party_ledger: "", narration: "", is_invoice: true, is_cancelled: false, is_optional: false,
+  ledger_entries: legs.map(([ledger_name, is_deemed_positive, amount]) => ({ ledger_name, is_deemed_positive, amount })), ...extra,
+});
+const pl = (req: Omit<ReportRequest, "kind">) => open().report({ kind: "profit-loss", ...req }) as ProfitLossResult;
+const sec = (s: ProfitLossResult["statements"][number], key: string) => s.sections.find((x) => x.key === key)!;
+
+describe("profit and loss", () => {
+  it("sections from voucher entries in the period: returns reduce sales, cancelled/optional/out-of-period vouchers are left out", () => {
+    const r = pl({ company: fx_acme(), ...FY });
+    expect(r.statements).toHaveLength(1);
+    const s = r.statements[0]!;
+    expect(s).toMatchObject({ currency: "INR", companyIds: [fx.ids.acme], grossProfit: "1000.00", netProfit: "1000.00", netIsLoss: false });
+    expect(s.sections.map((x) => x.key)).toEqual(["sales", "direct-income", "purchases", "direct-expense", "indirect-income", "indirect-expense"]);
+    expect(sec(s, "sales")).toMatchObject({ label: "Sales Accounts", total: "1400.00", rows: [{ group: "Sales Accounts", path: ["Sales Accounts"], amount: "1400.00" }] });
+    expect(sec(s, "purchases")).toMatchObject({ total: "400.00", rows: [{ group: "Purchase Accounts", amount: "400.00" }] });
+    expect(sec(s, "direct-income")).toMatchObject({ total: "0.00", rows: [] });
+    expect(r.cancelledCount).toBe(1);
+    expect(r.optionalCount).toBe(1);
+  });
+
+  it("a ledger in a custom sub-group rolls up into its primary group and is counted once", () => {
+    const qq = open();
+    put("g-acme", "ledger_groups", [grp("Export Sales", "Sales Accounts"), grp("Deep Export", "Export Sales")]);
+    put("g-acme", "ledgers", [led("Export Led", "Deep Export", false, "0")]);
+    put("g-acme", "vouchers", [vch("X-1", "Sales", "20260801", [["Export Led", false, "250"]])]);
+    const s = (qq.report({ kind: "profit-loss", company: fx.ids.acme, ...FY }) as ProfitLossResult).statements[0]!;
+    expect(sec(s, "sales").total).toBe("1650.00");
+    expect(sec(s, "sales").rows).toEqual([
+      { group: "Sales Accounts", path: ["Sales Accounts"], amount: "1400.00" },
+      { group: "Deep Export", path: ["Sales Accounts", "Export Sales", "Deep Export"], amount: "250.00" },
+    ]);
+    expect(s.grossProfit).toBe("1250.00");
+  });
+
+  it("direct and indirect items: gross profit and net profit are exact sums", () => {
+    const qq = open();
+    put("g-acme", "ledger_groups", [grp("Freight", "Direct Expenses")]);
+    put("g-acme", "ledgers", [led("Freight In", "Freight", true, "-30.25"), led("Rent", "Indirect Expenses", true, "-100.10"), led("Interest", "Indirect Incomes", false, "5"), led("Comm", "Direct Incomes", false, "20")]);
+    put("g-acme", "vouchers", [
+      vch("J-1", "Journal", "20260901", [["Freight In", true, "-30.25"], ["Supp A", false, "30.25"]]),
+      vch("J-2", "Journal", "20260902", [["Rent", true, "-100.10"], ["Supp A", false, "100.10"]]),
+      vch("J-3", "Journal", "20260903", [["Cust A", true, "-5"], ["Interest", false, "5"]]),
+      vch("J-4", "Journal", "20260904", [["Cust A", true, "-20"], ["Comm", false, "20"]]),
+    ]);
+    const s = (qq.report({ kind: "profit-loss", company: fx.ids.acme, ...FY }) as ProfitLossResult).statements[0]!;
+    expect(sec(s, "direct-expense").total).toBe("30.25");
+    expect(sec(s, "indirect-expense").total).toBe("100.10");
+    expect(s.grossProfit).toBe("989.75");
+    expect(s.netProfit).toBe("894.65");
+  });
+
+  it("two currencies give two statements; same-currency companies are added, a never-synced company adds zero", () => {
+    const r = pl({ company: "all", ...FY });
+    expect(r.statements.map((s) => [s.currency, s.companyIds.length, sec(s, "sales").total])).toEqual([["INR", 3, "1600.00"], ["USD", 1, "70.00"]]);
+  });
+
+  it("a loss is flagged and keeps its sign", () => {
+    const qq = open();
+    put("g-beta", "ledgers", [led("B Rent", "Indirect Expenses", true, "-500")]);
+    put("g-beta", "vouchers", [vch("B-2", "Journal", "20260601", [["B Rent", true, "-500"], ["B Cust", false, "500"]])]);
+    const s = (qq.report({ kind: "profit-loss", company: fx.ids.beta, ...FY }) as ProfitLossResult).statements[0]!;
+    expect(s).toMatchObject({ grossProfit: "200.00", netProfit: "-300.00", netIsLoss: true });
+  });
+
+  it("a company with no vouchers in the period gives an empty statement with zeros", () => {
+    const qq = open();
+    const s = (qq.report({ kind: "profit-loss", company: fx.ids.delta, ...FY }) as ProfitLossResult).statements[0]!;
+    expect(s).toMatchObject({ grossProfit: "0.00", netProfit: "0.00", netIsLoss: false });
+    expect(s.sections.every((x) => x.total === "0.00" && x.rows.length === 0)).toBe(true);
+    const e = (qq.report({ kind: "profit-loss", company: fx.ids.acme, dateFrom: "20300101", dateTo: "20300131" }) as ProfitLossResult).statements[0]!;
+    expect(e.netProfit).toBe("0.00");
+  });
+
+  it("no dates means every voucher date", () => {
+    expect(sec(pl({ company: fx_acme() }).statements[0]!, "sales").total).toBe("2732.00");
+  });
+});

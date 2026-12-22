@@ -63,7 +63,7 @@ class Queries implements QueryApi {
   }
 
   report(req: ReportRequest): ReportResult {
-    return report(this.#sql, parseReportRequest(req));
+    return report(this.#sql, parseReportRequest(req), this.#now());
   }
 
   close(): void {

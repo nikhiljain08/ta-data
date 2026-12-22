@@ -172,7 +172,7 @@ export interface MonthlyRow {
   purchases: string;
 }
 
-export type ReportKind = "trial-balance" | "day-book" | "sales-register" | "purchase-register" | "outstanding";
+export type ReportKind = "trial-balance" | "day-book" | "sales-register" | "purchase-register" | "outstanding" | "profit-loss" | "balance-sheet" | "analytics";
 export type OutstandingSide = "receivable" | "payable";
 
 export interface ReportRequest {
@@ -268,7 +268,91 @@ export interface OutstandingResult {
   totals: OutstandingTotal[];
 }
 
-export type ReportResult = TrialBalanceResult | RegisterResult | OutstandingResult;
+export type ProfitLossSectionKey = "sales" | "direct-income" | "purchases" | "direct-expense" | "indirect-income" | "indirect-expense";
+
+export interface StatementRow {
+  /** The ledgers' own group. */
+  group: string;
+  /** Group chain from the section's top group down to `group`. */
+  path: string[];
+  /** On the section's natural side (income and liability: credit positive; expense and asset: debit positive). Negative = opposite side. */
+  amount: string;
+}
+
+export interface StatementSection<K extends string = string> {
+  key: K;
+  label: string;
+  total: string;
+  rows: StatementRow[];
+}
+
+export interface ProfitLossStatement {
+  companyIds: number[];
+  currency: string;
+  sections: StatementSection<ProfitLossSectionKey>[];
+  /** sales + direct income - purchases - direct expense; negative = loss. */
+  grossProfit: string;
+  /** gross + indirect income - indirect expense; negative = loss (then `netIsLoss`). */
+  netProfit: string;
+  netIsLoss: boolean;
+}
+
+export interface ProfitLossResult {
+  kind: "profit-loss";
+  period: { from: string | null; to: string | null };
+  statements: ProfitLossStatement[];
+  /** Vouchers in the period that are left out of every figure. */
+  cancelledCount: number;
+  optionalCount: number;
+}
+
+export interface BalanceSheetStatement {
+  companyIds: number[];
+  currency: string;
+  assets: StatementSection[];
+  liabilities: StatementSection[];
+  totalAssets: string;
+  totalLiabilities: string;
+  /** assets - liabilities; "0.00" when they agree. */
+  difference: string;
+  balanced: boolean;
+}
+
+export interface BalanceSheetResult {
+  kind: "balance-sheet";
+  statements: BalanceSheetStatement[];
+}
+
+export interface AnalyticsMonth {
+  /** YYYYMM */
+  month: string;
+  sales: string;
+  purchases: string;
+  /** sales - purchases */
+  margin: string;
+}
+
+export interface AnalyticsRatios {
+  /** Percent with one decimal ("32.5"); null when the denominator is zero. */
+  grossMarginPct: string | null;
+  netMarginPct: string | null;
+  receivableOfSalesPct: string | null;
+  payableOfPurchasesPct: string | null;
+}
+
+export interface AnalyticsGroup {
+  currency: string;
+  months: AnalyticsMonth[];
+  ratios: AnalyticsRatios;
+}
+
+export interface AnalyticsResult {
+  kind: "analytics";
+  fy: { label: string; start: string; end: string };
+  groups: AnalyticsGroup[];
+}
+
+export type ReportResult = TrialBalanceResult | RegisterResult | OutstandingResult | ProfitLossResult | BalanceSheetResult | AnalyticsResult;
 
 /** Everything the window may ask. Each method validates its input again (the IPC layer is not trusted to have). */
 export interface QueryApi {
