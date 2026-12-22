@@ -28,5 +28,10 @@ describe("KpiGroupBlock", () => {
   it("zero stock before it is read is not available yet", () => expect(html(<KpiGroupBlock group={group(totals())} companies={cos} />)).toContain("Not available yet"));
   it("filled stock shows money", () => expect(html(<KpiGroupBlock group={group(totals({ stockValue: "250000.00" }))} companies={cos} />)).toContain("₹2.5 lakh"));
   it("never synced shows state", () => expect(html(<KpiGroupBlock group={group(null)} companies={cos} />)).toContain("Not synced yet"));
+  it("another currency never wears the rupee sign", () => {
+    const out = html(<KpiGroupBlock group={{ ...group(totals(), true), currency: "USD" }} companies={cos} />);
+    expect(out).not.toContain("₹");
+    expect(out).toContain("USD 1,23,45,678.00");
+  });
   it("negative margin keeps a minus", () => expect(html(<KpiGroupBlock group={group(totals({ margin: "-5000.00" }))} companies={cos} />)).toContain("-₹5,000.00"));
 });

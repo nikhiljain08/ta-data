@@ -25,15 +25,22 @@ export function isNonPosting(v: Alias): string {
   return `(lower(${v}.voucher_type) IN (${NON_POSTING}) OR ${parentIn(v, NON_POSTING)})`;
 }
 
+/** A credit note (sales side) or a debit note (purchase side), by the built-in name or a custom type's parent. */
+export function isNote(v: Alias, family: "Sales" | "Purchase"): string {
+  const note = family === "Sales" ? "'credit note'" : "'debit note'";
+  return `(lower(${v}.voucher_type) = ${note} OR ${parentIn(v, note)})`;
+}
+
 /**
  * Is a voucher a sale (or a purchase)? One rule for the overview, the monthly figures and the registers.
  *  - The type's parent in Tally decides, whatever the type is called ("Tax Invoice" under Sales is a sale, "Sales Challan" under Delivery Note is not).
- *  - A type named Sales... / Purchase... under Credit Note or Debit Note is a return, so it counts and subtracts.
+ *  - A Credit Note takes back a sale and a Debit Note a purchase, so they count too and subtract what they post to the sales or purchase
+ *    ledgers, as in the profit and loss. One that touches no such ledger adds nothing (the registers leave it out, see isNote).
  *  - Only when Tally gives no parent does the name decide, and then a type that posts nothing is still left out.
  * `v` is the vouchers alias. Fixed text only; nothing from a request comes in here.
  */
 export function isFamily(v: Alias, family: "Sales" | "Purchase"): string {
   const f = family.toLowerCase();
   const named = `lower(substr(${v}.voucher_type, 1, ${f.length})) = '${f}'`;
-  return `(${parentIn(v, `'${f}'`)} OR (${named} AND (${parentIn(v, "'credit note', 'debit note'")} OR (NOT ${parentKnown(v)} AND NOT ${isNonPosting(v)}))))`;
+  return `(${parentIn(v, `'${f}'`)} OR (${named} AND NOT ${parentKnown(v)} AND NOT ${isNonPosting(v)}) OR ${isNote(v, family)})`;
 }

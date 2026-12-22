@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatCompact } from "@/lib/format/money";
+import { formatAxis, formatCompact } from "@/lib/format/money";
 import type { AnalyticsGroup, AnalyticsResult } from "@/lib/reports/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -31,7 +31,7 @@ export function chartData(g: AnalyticsGroup): Point[] {
   }));
 }
 
-function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: Point }[] }) {
+function ChartTip({ currency, active, payload }: { currency: string; active?: boolean; payload?: { payload: Point }[] }) {
   const p = active ? payload?.[0]?.payload : undefined;
   if (!p) return null;
   return (
@@ -40,7 +40,7 @@ function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: 
       {([["Sales", p.salesText], ["Purchases", p.purchasesText], ["Margin", p.marginText]] as const).map(([name, v]) => (
         <div key={name} className="mb-1 flex items-center justify-between gap-3 last:mb-0">
           <span className="text-muted-foreground">{name}</span>
-          <span className="num font-semibold text-foreground">{formatCompact(v)}</span>
+          <span className="num font-semibold text-foreground">{formatCompact(v, currency)}</span>
         </div>
       ))}
     </div>
@@ -79,8 +79,8 @@ function Section({ g, fy, many }: { g: AnalyticsGroup; fy: string; many: boolean
               <BarChart data={data} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barSize={9} barGap={2}>
                 <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
                 <XAxis dataKey="label" axisLine={false} tickLine={false} style={{ fontSize: 10 }} />
-                <YAxis axisLine={false} tickLine={false} style={{ fontSize: 10 }} width={72} tickFormatter={(v: number) => formatCompact(String(Math.trunc(v)))} />
-                <Tooltip content={<ChartTip />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
+                <YAxis axisLine={false} tickLine={false} style={{ fontSize: 10 }} width={72} tickFormatter={(v: number) => formatAxis(v, g.currency)} />
+                <Tooltip content={<ChartTip currency={g.currency} />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
                 <Legend wrapperStyle={{ fontSize: 10, paddingTop: 8 }} iconType="circle" iconSize={8} />
                 <Bar dataKey="sales" name="Sales" fill="var(--chart-1)" radius={[2, 2, 0, 0]} />
                 <Bar dataKey="purchases" name="Purchases" fill="var(--chart-4)" fillOpacity={0.8} radius={[2, 2, 0, 0]} />

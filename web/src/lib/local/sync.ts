@@ -6,7 +6,7 @@ type Status = "ok" | "stale" | "failing" | "never";
 type Entity = { entity: string; lastAlterId: number; checkpointAt: string | null; lastRunAt: string | null; lastRunStatus: "ok" | "error" | null; lastRunRecords: number; lastError: string | null };
 export type AgentHealth = {
   status: Status;
-  companies: { companyId: number; name: string; status: Status; lastSyncAt: string | null; lastError: { at: string; entity: string; message: string } | null; entities: Entity[]; counts: Record<string, number> }[];
+  companies: { companyId: number; name: string; status: Status; lastSyncAt: string | null; lastError: { at: string; entity: string; message: string } | null; entities: Entity[]; skipped: { entity: string; count: number }[]; counts: Record<string, number> }[];
   recentErrors: { companyId: number; entity: string; at: string; message: string }[];
 };
 
@@ -47,8 +47,9 @@ export function shapeSync(h: AgentHealth, scope: Scope, now = new Date()): { run
     runs, counts,
     health: {
       status: has("failing") ? "failing" : has("stale") ? "degraded" : has("ok") ? "healthy" : "unknown",
-      lastSyncAt: cs.reduce<string | null>((t, c) => newest(t, c.lastSyncAt), null),
-      companies: cs.map((c) => ({ name: c.name, status: c.status, lastError: c.lastError })),
+      // One company read a minute ago must not make another, failing one look new.
+      lastSyncAt: cs.filter((c) => c.status === "failing" && c.lastSyncAt !== null).map((c) => c.lastSyncAt).sort()[0] ?? cs.reduce<string | null>((t, c) => newest(t, c.lastSyncAt), null),
+      companies: cs.map((c) => ({ name: c.name, status: c.status, lastError: c.lastError, skipped: c.skipped.reduce((n, s) => n + s.count, 0) })),
       checkpoints,
       failedToday: todays.filter((r) => r.status === "failed").length,
     },

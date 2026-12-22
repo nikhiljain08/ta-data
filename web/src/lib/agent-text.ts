@@ -60,6 +60,10 @@ const FAILURE: Record<string, { text: string; waiting: boolean }> = {
   TallyAppError: { text: "Tally refused the request", waiting: false },
 };
 
+export function skippedText(n: number): string {
+  return `${n} ${n === 1 ? "record" : "records"} from Tally could not be read, so ${n === 1 ? "it is" : "they are"} missing from the figures`;
+}
+
 /** Why a sync failed, in plain words. `waiting` = it normally fixes itself on a later try, nothing is broken. */
 export function failureText(message: string | null): { text: string; waiting: boolean } {
   return FAILURE[message ?? ""] ?? { text: "The data could not be saved or read", waiting: false };

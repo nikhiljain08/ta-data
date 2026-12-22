@@ -1,5 +1,5 @@
 import type { Sql } from "./db";
-import { isFamily } from "./voucher-family";
+import { isFamily, isNote } from "./voucher-family";
 import { formatScaled, money, parseScaledText } from "./money";
 import { analytics } from "./analytics";
 import { balanceSheet, profitLoss } from "./statements";
@@ -129,6 +129,8 @@ function register(sql: Sql, p: ParsedReport): RegisterResult {
       : `(SELECT coalesce(SUM(${spec.net}), 0) FROM voucher_ledger_entries e
            JOIN ledgers l ON l.company_id = e.company_id AND l.name = e.ledger_name
            JOIN tree t ON t.company_id = l.company_id AND t.name = l.parent WHERE e.voucher_id = x.id)`;
+  // A credit note for a discount or a rate difference may post nothing to sales: it is no line of the sales register.
+  if (spec !== null) where.push(`(NOT ${isNote("x", spec.family)} OR ${net} <> 0)`);
   const base = `WITH RECURSIVE ${spec === null ? "tree(company_id, name) AS (SELECT 0, '')," : `${treeCte(spec.root)},`}
     reg AS (
       SELECT x.id AS id, x.company_id AS company_id, c.name AS company_name, c.currency AS currency, x.voucher_number AS voucher_number,

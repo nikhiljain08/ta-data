@@ -10,6 +10,7 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { Button } from "@/components/ui/button";
 import { Freshness } from "@/components/ui/freshness";
 import { PageHeader } from "@/components/ui/page-header";
+import { useShellState } from "@/components/shell-status";
 import { StateBlock } from "@/components/ui/state-block";
 import { OutstandingTable, Pager, RegisterTable, TrialBalanceTable } from "@/components/reports/report-tables";
 import { BalanceSheetTable, ProfitLossTable } from "@/components/reports/statement-tables";
@@ -69,7 +70,7 @@ function Inner({ slug }: { slug: ReportKind }) {
     (result.kind === "trial-balance" ? result.rows.length === 0 : result.kind === "profit-loss" || result.kind === "balance-sheet" ? result.statements.length === 0 : result.total === 0);
   const showCompany = all && inScope.length > 1;
   const scopeLabel = all ? "All companies" : (companyName ?? "");
-  const lastSync = synced.map((c) => c.lastSyncAt ?? "").sort().at(-1) || null;
+  const { lastSyncAt } = useShellState();
 
   const setPeriod = (k: PeriodKey) => {
     setPeriodParam(k === "fy" ? null : k);
@@ -88,7 +89,7 @@ function Inner({ slug }: { slug: ReportKind }) {
       <PageHeader
         title={info.title}
         subtitle={[scopeLabel, info.hasPeriod ? period.label : slug === "outstanding" ? (side === "receivable" ? "Receivable" : "Payable") : "Current balances"].filter(Boolean).join(" · ")}
-        freshness={synced.length > 0 ? <Freshness lastSyncAt={lastSync} className="print:hidden" /> : undefined}
+        freshness={synced.length > 0 ? <Freshness lastSyncAt={lastSyncAt} className="print:hidden" /> : undefined}
         actions={
           <span className="flex items-center gap-2 print:hidden">
             <a

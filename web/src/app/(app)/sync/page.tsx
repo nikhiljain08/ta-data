@@ -5,7 +5,7 @@ import { useReducedMotion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import { useSyncHealth, useSyncRuns } from "@/hooks/use-tally-data";
 import { SyncRunStatusBadge, SyncHealthIndicator } from "@/components/ui/sync-status-badge";
-import { entityLabel, failureText } from "@/lib/agent-text";
+import { entityLabel, failureText, skippedText } from "@/lib/agent-text";
 import { formatAgo } from "@/lib/format/date";
 import { StatCard } from "@/components/ui/stat-card";
 import { ListRowsSkeleton } from "@/components/ui/table-skeleton";
@@ -70,10 +70,14 @@ export default function SyncCenterPage() {
 
       {(healthError || runsError) && <StateBlock kind="error" title="The sync history could not be read" hint="Is TallySync running? This page tries again by itself." className="mb-6" />}
 
+      {health?.companies.filter((c) => c.skipped > 0).map((c) => (
+        <p key={c.name} role="note" className="mb-3 rounded-lg bg-warning px-4 py-2.5 text-sm text-warning">{c.name}: {skippedText(c.skipped)}. Open the records in Tally, check them and save them again.</p>
+      ))}
+
       {/* Summary cards */}
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <StatCard label="Last successful sync" value={formatAgo(health?.lastSyncAt ?? null)} icon={Clock} loading={healthLoading} />
-        <StatCard label="Failed today" value={(health?.failedToday ?? 0).toString()} icon={health?.failedToday ? AlertTriangle : CheckCircle2} loading={healthLoading} />
+        <StatCard label="Last successful sync" value={health ? formatAgo(health.lastSyncAt) : "Not known"} icon={Clock} loading={healthLoading} />
+        <StatCard label="Failed today" value={health ? health.failedToday.toString() : "Not known"} icon={health?.failedToday ? AlertTriangle : CheckCircle2} loading={healthLoading} />
       </div>
 
       {/* Activity chart + checkpoints */}
@@ -114,7 +118,7 @@ export default function SyncCenterPage() {
             ))
             )}
             {!healthLoading && (!health?.checkpoints || health.checkpoints.length === 0) && (
-              <p className="text-xs text-muted-foreground text-center py-6">No checkpoints recorded</p>
+              <p className="text-xs text-muted-foreground text-center py-6">{healthError && !health ? "Could not be read" : "No checkpoints recorded"}</p>
             )}
           </div>
         </div>
@@ -180,7 +184,7 @@ export default function SyncCenterPage() {
                     </tr>
                   ))}
                   {filtered.length === 0 && (
-                    <tr><td colSpan={5} className="text-center py-10 text-muted-foreground">No sync runs found</td></tr>
+                    <tr><td colSpan={5} className="text-center py-10 text-muted-foreground">{runsError && !runs.length ? "Could not be read" : "No sync runs found"}</td></tr>
                   )}
                 </>
               )}

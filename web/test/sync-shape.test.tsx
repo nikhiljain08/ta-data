@@ -9,11 +9,19 @@ const entity = (name: string, failed: boolean) => ({ entity: name, lastAlterId: 
 const co = (id: number, name: string, failed: boolean): AgentHealth["companies"][number] => ({
   companyId: id, name, status: failed ? "failing" : "ok", lastSyncAt: "2026-12-20T10:00:00.000Z",
   lastError: failed ? { at: AT, entity: "vouchers", message: "TallyUnreachable" } : null,
-  entities: [entity("ledgers", false), entity("vouchers", failed)], counts: { ledgers: 3 },
+  entities: [entity("ledgers", false), entity("vouchers", failed)], skipped: [], counts: { ledgers: 3 },
 });
 const h: AgentHealth = { status: "failing", companies: [co(1, "A (mock)", true), co(2, "B (mock)", false)], recentErrors: [{ companyId: 1, entity: "vouchers", at: AT, message: "TallyUnreachable" }] };
 
 describe("shapeSync", () => {
+  it("while a company fails, its own last good read is the time shown, not another company's newer one", () => {
+    const newer = { ...co(2, "B (mock)", false), lastSyncAt: "2026-12-20T11:59:00.000Z" };
+    expect(shapeSync({ ...h, companies: [co(1, "A (mock)", true), newer] }, "all", NOW).health.lastSyncAt).toBe("2026-12-20T10:00:00.000Z");
+  });
+  it("adds up the records that could not be read per company", () => {
+    const c = { ...co(1, "A (mock)", false), skipped: [{ entity: "units", count: 2 }, { entity: "vouchers", count: 1 }] };
+    expect(shapeSync({ ...h, companies: [c] }, "all", NOW).health.companies[0]?.skipped).toBe(3);
+  });
   it("one failure is counted and listed once", () => {
     const r = shapeSync(h, "all", NOW);
     expect(r.health.failedToday).toBe(1);
@@ -33,7 +41,7 @@ describe("shapeSync", () => {
 });
 
 describe("SyncHealthIndicator", () => {
-  const view = (message: string) => html(<SyncHealthIndicator health={{ status: "failing", companies: [{ name: "A", status: "failing", lastError: { at: AT, entity: "vouchers", message } }] }} />);
+  const view = (message: string) => html(<SyncHealthIndicator health={{ status: "failing", companies: [{ name: "A", status: "failing", lastError: { at: AT, entity: "vouchers", message }, skipped: 0 }] }} />);
   it("says why, in plain words", () => {
     expect(view("TallyUnreachable")).toContain("Last sync failed: Tally was closed or could not be reached");
     expect(view("TallyUnreachable")).toContain("text-warning");

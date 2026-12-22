@@ -20,6 +20,11 @@ describe("needsAttention", () => {
     expect(needsAttention({ companies: [co({ cashBank: "0.00" })], health: null })).toEqual([]);
     expect(needsAttention({ companies: [co({ cashBank: "-0.00" })], health: null })).toEqual([]);
   });
+  it("an unreadable sync state is said, not left out", () => expect(needsAttention({ companies: [co()], health: null, healthFailed: true })[0]?.text).toContain("could not be read"));
+  it("records that could not be read", () => {
+    const x = h("ok");
+    expect(needsAttention({ companies: [co()], health: { companies: x!.companies.map((c) => ({ ...c, skipped: 1 })) } })[0]?.text).toContain("1 record from Tally could not be read");
+  });
   it("no health still flags overdrawn", () => expect(needsAttention({ companies: [co({ cashBank: "-1.00" })], health: null })).toHaveLength(1));
   it("no data company is not flagged overdrawn", () => expect(needsAttention({ companies: [co({ hasData: false, cashBank: "-5" })], health: null })).toEqual([]));
 });

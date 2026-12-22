@@ -55,7 +55,14 @@ export function formatDrCr(value: MoneyInput): string {
   return `${abs} ${p.neg ? "Dr" : "Cr"}`;
 }
 
-export function formatCompact(value: MoneyInput): string {
+/** Short money for chart axes; other currencies use K / M, not lakh and crore. For plotting labels only, never for a stated figure. */
+export function formatAxis(value: number, currency = "INR"): string {
+  if (currency !== "INR") return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  return formatCompact(String(Math.round(value))).replace("₹", "").replace(" crore", " Cr").replace(" lakh", " L").replace(/\.00$/, "");
+}
+
+export function formatCompact(value: MoneyInput, currency = "INR"): string {
+  if (currency !== "INR" && currency !== "") return parse(value) ? `${currency} ${formatDecimal(value)}` : DASH;
   const p = parse(value);
   if (!p) return DASH;
   const int = BigInt(p.int);

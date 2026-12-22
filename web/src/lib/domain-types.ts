@@ -24,9 +24,9 @@ export interface SyncCheckpoint {
 
 export interface SyncHealth {
   status: "healthy" | "degraded" | "failing" | "unknown";
-  /** Newest successful read; a failed try does not move it. */
+  /** Newest successful read; while a company fails, the last good read of what fails. */
   lastSyncAt: string | null;
-  companies: { name: string; status: "ok" | "stale" | "failing" | "never"; lastError: { at: string; entity: string; message: string } | null }[];
+  companies: { name: string; status: "ok" | "stale" | "failing" | "never"; lastError: { at: string; entity: string; message: string } | null; skipped: number }[];
   checkpoints: SyncCheckpoint[];
   failedToday: number;
 }

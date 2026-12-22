@@ -79,6 +79,19 @@ describe("vouchers that post nothing to the books", () => {
   });
 });
 
+describe("credit and debit notes", () => {
+  const note = (no: string, ledger: string) => ({ ...sale(no, "Credit Note", "100"), ledger_entries: [
+    { ledger_name: ledger, is_deemed_positive: true, amount: "-100" }, { ledger_name: "Cust A", is_deemed_positive: false, amount: "100" }] });
+  it("the built-in credit note lowers sales everywhere by the same amount", () => {
+    write("vouchers", [note("CN-1", "Sales Local"), note("CN-2", "Bank")]);
+    expect(kpiSales()).toBe("1300.00");
+    expect(plSales()).toBe("1300.00");
+    expect(register().totals[0]?.amount).toBe("1300.00");
+    expect(numbers()).toContain("CN-1");
+    expect(numbers()).not.toContain("CN-2");
+  });
+});
+
 describe("customer's ledger link", () => {
   const find = (name: string) => q.list({ kind: "customers", company: fx.ids.acme }).rows.filter((r) => r["name"] === name);
 

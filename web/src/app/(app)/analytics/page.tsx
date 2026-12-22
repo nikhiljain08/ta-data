@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ReadOnlyBadge } from "@/components/ui/read-only-badge";
 import { StateBlock } from "@/components/ui/state-block";
 import { AnalyticsSections } from "@/components/analytics/analytics-sections";
+import { useShellState } from "@/components/shell-status";
 import { useCompanyContext } from "@/contexts/company-context";
 import { useAnalyticsReport, useCompanies } from "@/hooks/use-tally-data";
 
@@ -14,7 +15,7 @@ export default function AnalyticsPage() {
   const scoped = (companies ?? []).filter((c) => companyName === null || c.name === companyName);
   const synced = scoped.filter((c) => c.hasData === true);
   const q = useAnalyticsReport();
-  const lastSync = synced.map((c) => c.lastSyncAt ?? "").sort().at(-1) || null;
+  const { lastSyncAt } = useShellState();
   const result = q.data;
 
   return (
@@ -22,7 +23,7 @@ export default function AnalyticsPage() {
       <PageHeader
         title="Analytics"
         subtitle={`${companyName ?? "All companies"}${result ? ` · ${result.fy.label}` : ""}`}
-        freshness={synced.length > 0 ? <Freshness lastSyncAt={lastSync} /> : undefined}
+        freshness={synced.length > 0 ? <Freshness lastSyncAt={lastSyncAt} /> : undefined}
         actions={<ReadOnlyBadge />}
       />
       {companiesLoading ? (

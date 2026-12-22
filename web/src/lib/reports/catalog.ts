@@ -32,7 +32,7 @@ export const REPORTS: readonly ReportInfo[] = [
     title: "Sales register",
     summary: "Sales vouchers with their sales value.",
     definition:
-      "Vouchers of a Sales type, custom types included and orders left out, dated in the period. Sales value is what the voucher posts to ledgers under Sales Accounts, so returns reduce it. Over a financial year it equals the Sales figure on the Dashboard.",
+      "Vouchers of a Sales type and credit notes against sales, custom types included, orders and delivery notes left out, dated in the period. Sales value is what the voucher posts to ledgers under Sales Accounts, so returns reduce it. Over a financial year it equals the Sales figure on the Dashboard.",
     hasPeriod: true,
   },
   {
@@ -40,7 +40,7 @@ export const REPORTS: readonly ReportInfo[] = [
     title: "Purchase register",
     summary: "Purchase vouchers with their purchase value.",
     definition:
-      "Vouchers of a Purchase type, custom types included and orders left out, dated in the period. Purchase value is what the voucher posts to ledgers under Purchase Accounts, so returns reduce it. Over a financial year it equals the Purchases figure on the Dashboard.",
+      "Vouchers of a Purchase type and debit notes against purchases, custom types included, orders and receipt notes left out, dated in the period. Purchase value is what the voucher posts to ledgers under Purchase Accounts, so returns reduce it. Over a financial year it equals the Purchases figure on the Dashboard.",
     hasPeriod: true,
   },
   {
@@ -56,7 +56,7 @@ export const REPORTS: readonly ReportInfo[] = [
     title: "Profit and loss",
     summary: "Income and expense by group, with gross and net profit.",
     definition:
-      "Vouchers dated in the period (not cancelled, not optional), added up per group with sub-groups rolled into their main group: Sales Accounts, Direct Incomes, Purchase Accounts, Direct Expenses, Indirect Incomes and Indirect Expenses. Gross profit is sales and direct income less purchases and direct expenses; net profit also takes indirect income and expense. Closing stock is not synced, so gross profit and net profit can differ from Tally's. One statement per currency.",
+      "Vouchers dated in the period (not cancelled, not optional, and not of a type that posts nothing, such as orders, delivery notes and memorandums), added up per group with sub-groups rolled into their main group: Sales Accounts, Direct Incomes, Purchase Accounts, Direct Expenses, Indirect Incomes and Indirect Expenses. Gross profit is sales and direct income less purchases and direct expenses; net profit also takes indirect income and expense. Closing stock is not synced, so gross profit and net profit can differ from Tally's. One statement per currency.",
     hasPeriod: true,
   },
   {

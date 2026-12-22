@@ -21,13 +21,13 @@ export function KpiGroupBlock({ group, companies }: { group: CurrencyGroup; comp
         <StateBlock kind="never-synced" />
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Link href="/vouchers?type=sales"><KpiCard label="Sales" value={<Money value={t.sales} mode="compact" />} hint="This financial year" /></Link>
-          <Link href="/vouchers?type=purchase"><KpiCard label="Purchases" value={<Money value={t.purchases} mode="compact" />} hint="This financial year" /></Link>
-          <KpiCard label="Margin" value={<Money value={t.margin} mode="compact" />} hint="Sales minus purchases" />
-          <Link href="/customers"><KpiCard label="Receivable" value={<Money value={t.receivable} mode="compact" />} hint="Sundry debtors" /></Link>
-          <Link href="/suppliers"><KpiCard label="Payable" value={<Money value={t.payable} mode="compact" />} hint="Sundry creditors" /></Link>
-          <KpiCard label="Cash and bank" value={<Money value={t.cashBank} mode="compact" />} hint="Overdrawn lowers it" />
-          <Link href="/stock"><KpiCard label="Stock value" value={<Money value={t.stockValue} hasData={group.stockSynced || !isZero(t.stockValue)} mode="compact" />} hint={group.stockSynced ? "From Tally's Stock Summary report" : STOCK_NOTE} /></Link>
+          <Link href="/vouchers?type=sales"><KpiCard label="Sales" value={<Money value={t.sales} mode="compact" currency={group.currency} />} hint="This year, less returns" /></Link>
+          <Link href="/vouchers?type=purchase"><KpiCard label="Purchases" value={<Money value={t.purchases} mode="compact" currency={group.currency} />} hint="This year, less returns" /></Link>
+          <KpiCard label="Margin" value={<Money value={t.margin} mode="compact" currency={group.currency} />} hint="Sales minus purchases" />
+          <Link href="/customers"><KpiCard label="Receivable" value={<Money value={t.receivable} mode="compact" currency={group.currency} />} hint="Sundry debtors" /></Link>
+          <Link href="/suppliers"><KpiCard label="Payable" value={<Money value={t.payable} mode="compact" currency={group.currency} />} hint="Sundry creditors" /></Link>
+          <KpiCard label="Cash and bank" value={<Money value={t.cashBank} mode="compact" currency={group.currency} />} hint="Overdrawn lowers it" />
+          <Link href="/stock"><KpiCard label="Stock value" value={<Money value={t.stockValue} hasData={group.stockSynced || !isZero(t.stockValue)} mode="compact" currency={group.currency} />} hint={group.stockSynced ? "From Tally's Stock Summary report" : STOCK_NOTE} /></Link>
         </div>
       )}
     </section>

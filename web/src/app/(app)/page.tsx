@@ -12,11 +12,10 @@ import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { StateBlock } from "@/components/ui/state-block";
 import { CardGridSkeleton } from "@/components/ui/table-skeleton";
-import { AmountCell } from "@/components/data-list";
 import type { PartyBalance } from "@/lib/domain-types";
 import { useDashboard, useKpiGroups, useMonthlyRevenue, useSyncHealth } from "@/hooks/use-tally-data";
 import { needsAttention } from "@/lib/needs-attention";
-import { formatCompact } from "@/lib/format/money";
+import { formatAxis, formatCompact } from "@/lib/format/money";
 import { cn } from "@/lib/utils";
 
 
@@ -35,7 +34,7 @@ function PartyList({ title, rows, failed, href }: { title: string; rows: PartyBa
         rows.map((r) => (
           <div key={r.id} className="flex items-center justify-between border-b border-border/50 py-2 text-xs last:border-0">
             <Link href={`/ledger/${r.id}`} className="truncate pr-3 text-foreground hover:text-primary">{r.name}</Link>
-            {r.currency === "INR" ? <Money value={r.balance} mode="compact" /> : <AmountCell value={r.balance} currency={r.currency} />}
+            <Money value={r.balance} mode="compact" currency={r.currency} />
           </div>
         ))
       )}
@@ -46,13 +45,14 @@ function PartyList({ title, rows, failed, href }: { title: string; rows: PartyBa
 export default function DashboardPage() {
   const { data: kpi, isLoading, isError, refetch } = useKpiGroups();
   const reduced = useReducedMotion() === true;
-  const { data: health } = useSyncHealth();
+  const { data: health, isError: healthError } = useSyncHealth();
   const { data: months, isError: monthsError } = useMonthlyRevenue();
   const { data: dash, isError: dashError } = useDashboard();
   const { state, lastSyncAt } = useShellState();
 
-  const attention = kpi ? needsAttention({ companies: kpi.companies, health: health ?? null }) : [];
+  const attention = kpi ? needsAttention({ companies: kpi.companies, health: health ?? null, healthFailed: healthError && !health }) : [];
   const singleCurrency = (kpi?.groups.length ?? 0) <= 1;
+  const currency = kpi?.groups[0]?.currency ?? "INR";
   const empty = !isLoading && !isError && (!kpi || kpi.companies.length === 0);
 
   return (
@@ -106,8 +106,8 @@ export default function DashboardPage() {
                   <BarChart data={months} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barGap={2}>
                     <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-                    <YAxis width={64} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => formatCompact(String(Math.round(v))).replace("₹", "").replace(" crore", " Cr").replace(" lakh", " L")} />
-                    <Tooltip formatter={(v) => formatCompact(String(Math.round(Number(v))))} cursor={{ fill: "var(--muted)", opacity: 0.5 }} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
+                    <YAxis width={64} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => formatAxis(v, currency)} />
+                    <Tooltip formatter={(v) => formatCompact(String(Math.round(Number(v))), currency)} cursor={{ fill: "var(--muted)", opacity: 0.5 }} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                     <Bar isAnimationActive={!reduced} dataKey="revenue" name="Sales" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
                     <Bar isAnimationActive={!reduced} dataKey="expenses" name="Purchases" fill="var(--chart-3)" radius={[3, 3, 0, 0]} />
                   </BarChart>
