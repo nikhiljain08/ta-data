@@ -14,7 +14,7 @@ export interface AgentListReply {
 
 export type AgentCaller = <T>(name: string, body?: unknown) => Promise<T>;
 
-export const LIST_KINDS = ["vouchers", "ledgers", "stock-items", "purchase-orders"] as const;
+export const LIST_KINDS = ["vouchers", "ledgers", "stock-items", "purchase-orders", "customers", "suppliers"] as const;
 export type ListKindName = (typeof LIST_KINDS)[number];
 export const isListKind = (v: string): v is ListKindName => (LIST_KINDS as readonly string[]).includes(v);
 
@@ -96,6 +96,24 @@ export const KINDS: Record<ListKindName, KindSpec> = {
     fields: ["id", "company_name", "currency", "voucher_number", "date", "party_ledger", "narration", "order_due_date", "amount", "ordered_qty", "billed_qty", "pending_qty", "item_count", "is_cancelled", "is_optional"],
     csvHeaders: ["Order No", "Date", "Party", "Narration", "Due date", "Amount", "Ordered qty", "Billed qty", "Pending qty", "Currency", "Company", "Status"],
     csv: (r) => [str(r["voucher_number"]), isoDate(r["date"]), str(r["party_ledger"]), str(r["narration"]), isoDate(r["order_due_date"]), str(r["amount"]), str(r["ordered_qty"]), str(r["billed_qty"]), str(r["pending_qty"]), str(r["currency"]), str(r["company_name"]), flag(r)],
+  },
+  customers: {
+    agentKind: "customers",
+    sortable: ["name", "voucher_count", "last_date", "billed", "balance"],
+    defaultSort: "name",
+    defaultDir: "asc",
+    fields: ["id", "ledger_id", "company_name", "currency", "name", "state", "gstin", "closing_balance", "billed", "voucher_count", "last_date"],
+    csvHeaders: ["Name", "GSTIN", "State", "Billed", "Closing balance (negative = Dr)", "Vouchers", "Last voucher", "Currency", "Company"],
+    csv: (r) => [str(r["name"]), str(r["gstin"]), str(r["state"]), str(r["billed"]), str(r["closing_balance"]), str(r["voucher_count"]), isoDate(r["last_date"]), str(r["currency"]), str(r["company_name"])],
+  },
+  suppliers: {
+    agentKind: "suppliers",
+    sortable: ["name", "voucher_count", "last_date", "billed", "balance"],
+    defaultSort: "name",
+    defaultDir: "asc",
+    fields: ["id", "ledger_id", "company_name", "currency", "name", "state", "gstin", "closing_balance", "billed", "voucher_count", "last_date"],
+    csvHeaders: ["Name", "GSTIN", "State", "Billed", "Closing balance (negative = Dr)", "Vouchers", "Last voucher", "Currency", "Company"],
+    csv: (r) => [str(r["name"]), str(r["gstin"]), str(r["state"]), str(r["billed"]), str(r["closing_balance"]), str(r["voucher_count"]), isoDate(r["last_date"]), str(r["currency"]), str(r["company_name"])],
   },
 };
 

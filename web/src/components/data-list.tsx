@@ -232,6 +232,8 @@ export interface DataListProps<Row> {
   rowKey?: (row: Row) => string;
   noun?: string;
   searchPlaceholder?: string;
+  /** False when the agent's total would mislead (stock value before it is filled). */
+  showTotals?: boolean;
 }
 
 /** One list on the website: the URL holds q, sort, dir, page, pageSize and the page's own filter keys; the agent does the work. */
@@ -275,7 +277,7 @@ export function DataList<Row extends Record<string, unknown> = ListOut["rows"][n
       columns={p.columns}
       rows={(data?.rows ?? []) as unknown as Row[]}
       total={data?.total ?? 0}
-      totals={data?.totals ?? []}
+      totals={p.showTotals === false ? [] : (data?.totals ?? [])}
       state={state}
       status={status}
       busy={list.isPlaceholderData || list.isFetching}

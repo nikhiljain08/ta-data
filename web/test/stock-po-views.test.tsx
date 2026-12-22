@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup as html } from "react-dom/server";
-import { StockTable } from "@/components/stock-view";
 import { StockItemDetail } from "@/components/stock-item-detail";
 import { PoTable } from "@/components/purchase-orders-view";
 import { PurchaseOrderDetail } from "@/components/purchase-order-detail";
@@ -8,26 +7,6 @@ import { adaptPoRow, adaptPoDetail } from "@/lib/local/po-adapt";
 import { adaptStockDetail, adaptStockRow } from "@/lib/local/stock-adapt";
 
 const sraw = { id: 4, company_name: "Acme (mock)", currency: "INR", name: "Cement", parent: "Materials", category: "", base_units: "Bag", hsn_code: "2523", closing_balance: "125000", closing_rate: "380.50", closing_value: "47562500.00" };
-
-describe("StockTable", () => {
-  it("shows quantity with unit, rate, value in Indian grouping, and a link to the item", () => {
-    const out = html(<StockTable rows={[adaptStockRow(sraw)]} />);
-    expect(out).toContain("1,25,000");
-    expect(out).toContain("Bag");
-    expect(out).toContain("₹380.50");
-    expect(out).toContain("₹4,75,62,500.00");
-    expect(out).toContain('href="/stock-item/4"');
-    expect(out).toContain("Acme (mock)");
-  });
-  it("unfilled stock says Not available yet instead of zero (D64)", () => {
-    const out = html(<StockTable rows={[adaptStockRow({ ...sraw, closing_balance: "0", closing_rate: "0", closing_value: "0" })]} />);
-    expect(out).toContain("Not available yet");
-    expect(out).not.toContain("₹0.00");
-  });
-  it("another currency is named, not added in", () => {
-    expect(html(<StockTable rows={[adaptStockRow({ ...sraw, currency: "USD" })]} />)).toContain("USD");
-  });
-});
 
 describe("StockItemDetail", () => {
   const d = adaptStockDetail({

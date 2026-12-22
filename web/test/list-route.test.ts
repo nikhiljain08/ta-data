@@ -25,10 +25,10 @@ const collect = async (it: AsyncGenerator<string>) => {
 };
 
 describe("allow-list", () => {
-  it("knows the four agent lists only", () => {
-    expect(LIST_KINDS).toEqual(["vouchers", "ledgers", "stock-items", "purchase-orders"]);
+  it("knows the six agent lists only", () => {
+    expect(LIST_KINDS).toEqual(["vouchers", "ledgers", "stock-items", "purchase-orders", "customers", "suppliers"]);
     expect(isListKind("vouchers")).toBe(true);
-    for (const bad of ["users", "../etc", "customers", "constructor", ""]) expect(isListKind(bad)).toBe(false);
+    for (const bad of ["users", "../etc", "constructor", ""]) expect(isListKind(bad)).toBe(false);
   });
   it("sortable lists match the agent's own allow-list", () => {
     for (const k of LIST_KINDS) expect([...KINDS[k].sortable].sort()).toEqual(sortKeys(k).sort());
