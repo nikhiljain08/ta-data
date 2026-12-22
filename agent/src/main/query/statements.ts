@@ -1,9 +1,10 @@
 import type { Sql } from "./db";
 import { decimalToScaled, formatScaled, parseScaledText } from "./money";
+import { periodStock } from "./stock";
 import { isNonPosting } from "./voucher-family";
 import type { ParsedReport } from "./validate";
 import type {
-  BalanceSheetResult, BalanceSheetStatement, ProfitLossResult, ProfitLossSectionKey, ProfitLossStatement, StatementRow, StatementSection,
+  BalanceSheetResult, BalanceSheetStatement, StockMissing, ProfitLossResult, ProfitLossSectionKey, ProfitLossStatement, StatementRow, StatementSection,
 } from "./types";
 
 const cid = (p: ParsedReport): number | null => (p.company === "all" ? null : p.company);
@@ -12,11 +13,12 @@ const sql1 = (s: string): string => `'${s.replace(/'/g, "''")}'`;
 
 interface Company {
   id: number;
+  name: string;
   currency: string;
 }
 
 function companiesIn(sql: Sql, p: ParsedReport): Company[] {
-  return sql.all<Company>("SELECT id, currency FROM companies WHERE (@cid IS NULL OR id = @cid) ORDER BY currency, id", { cid: cid(p) });
+  return sql.all<Company>("SELECT id, name, currency FROM companies WHERE (@cid IS NULL OR id = @cid) ORDER BY currency, id", { cid: cid(p) });
 }
 
 /**
@@ -120,7 +122,8 @@ const NON_ACCOUNTING = `NOT ${isNonPosting("v")}`;
  * Profit and loss per currency. Each section is the net of the live voucher entries (not cancelled, not optional) dated in the period on
  * ledgers under that primary group, sub-groups rolled up, each ledger counted once. Income sections show credit positive, expense sections
  * debit positive. The few income and expense ledgers are found first and their entries read by index: most entries are on parties and banks.
- * Closing stock is not synced, so gross and net profit leave it out.
+ * Opening and closing stock are Tally's own values (`stock.ts`, D85). When one company of the statement has none, stock is left out of both
+ * profits for all of them and the reason is given: half a stock figure would be worse than none.
  */
 export function profitLoss(sql: Sql, p: ParsedReport): ProfitLossResult {
   const where = ["v.is_cancelled = 0", "v.is_optional = 0", NON_ACCOUNTING, "(@cid IS NULL OR e.company_id = @cid)"];
@@ -149,12 +152,16 @@ export function profitLoss(sql: Sql, p: ParsedReport): ProfitLossResult {
   );
   const companies = companiesIn(sql, p);
   const built = build(companies, raw, PL_SPECS, pathFinder(sql, p));
+  const stocks = periodStock(sql, cid(p), p.dateFrom, p.dateTo);
   const statements: ProfitLossStatement[] = [...built.keys()].sort().map((currency) => {
     const b = built.get(currency)!;
     const t = (k: ProfitLossSectionKey): bigint => parseScaledSection(b.sections, k);
-    const gross = t("sales") + t("direct-income") - t("purchases") - t("direct-expense");
+    const { stock, stockMissing } = stockOf(companies.filter((c) => c.currency === currency), stocks);
+    const moved = stock === null ? 0n : stock.closing - stock.opening;
+    const gross = t("sales") + t("direct-income") - t("purchases") - t("direct-expense") + moved;
     const net = gross + t("indirect-income") - t("indirect-expense");
-    return { companyIds: b.companyIds, currency, sections: b.sections, grossProfit: formatScaled(gross), netProfit: formatScaled(net), netIsLoss: net < 0n };
+    return { companyIds: b.companyIds, currency, sections: b.sections,
+      stock: stock === null ? null : { opening: formatScaled(stock.opening), closing: formatScaled(stock.closing) }, stockMissing, grossProfit: formatScaled(gross), netProfit: formatScaled(net), netIsLoss: net < 0n };
   });
   const ex = sql.get<{ cancelled: number | null; optional: number | null }>(
     `SELECT SUM(v.is_cancelled = 1) AS cancelled, SUM(v.is_cancelled = 0 AND v.is_optional = 1) AS optional FROM vouchers v
@@ -162,6 +169,22 @@ export function profitLoss(sql: Sql, p: ParsedReport): ProfitLossResult {
     params,
   );
   return { kind: "profit-loss", period: { from: p.dateFrom, to: p.dateTo }, statements, cancelledCount: ex?.cancelled ?? 0, optionalCount: ex?.optional ?? 0 };
+}
+
+/** The stock of one statement: every company's added up, or the reason there is none (the one that will not go away by itself first). */
+function stockOf(companies: Company[], stocks: ReturnType<typeof periodStock>): { stock: { opening: bigint; closing: bigint } | null; stockMissing: ProfitLossStatement["stockMissing"] } {
+  const sum = { opening: 0n, closing: 0n };
+  const missing = new Map<StockMissing, string[]>();
+  for (const c of companies) {
+    const s = stocks.get(c.id) ?? "reading";
+    if (typeof s === "string") missing.set(s, [...(missing.get(s) ?? []), c.name]);
+    else {
+      sum.opening += s.opening;
+      sum.closing += s.closing;
+    }
+  }
+  const reason = (["by-hand", "date", "reading"] as const).find((r) => missing.has(r));
+  return reason === undefined ? { stock: sum, stockMissing: null } : { stock: null, stockMissing: { reason, companies: missing.get(reason) as string[] } };
 }
 
 /** A section total is formatted text; turn it back to scaled units without going through a float. */

@@ -72,7 +72,7 @@ export const REPORTS: readonly ReportInfo[] = [
     title: "Profit and loss",
     summary: "Income and expense by group, with gross and net profit.",
     definition:
-      "Vouchers dated in the period (not cancelled, not optional, and not of a type that posts nothing, such as orders, delivery notes and memorandums), added up per group with sub-groups rolled into their main group: Sales Accounts, Direct Incomes, Purchase Accounts, Direct Expenses, Indirect Incomes and Indirect Expenses. Gross profit is sales and direct income less purchases and direct expenses; net profit also takes indirect income and expense. Closing stock is not synced, so gross profit and net profit can differ from Tally's. One statement per currency.",
+      "Vouchers dated in the period (not cancelled, not optional, and not of a type that posts nothing, such as orders, delivery notes and memorandums), added up per group with sub-groups rolled into their main group: Sales Accounts, Direct Incomes, Purchase Accounts, Direct Expenses, Indirect Incomes and Indirect Expenses. Gross profit is sales, direct income and closing stock less opening stock, purchases and direct expenses; net profit also takes indirect income and expense. Opening and closing stock are Tally's own values, kept for month ends and for today; when a value is missing, both profits leave stock out and the page says why. One statement per currency.",
     hasPeriod: true,
   },
   {

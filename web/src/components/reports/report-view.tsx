@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { useCompanyContext } from "@/contexts/company-context";
 import { useCompanies, type Company } from "@/hooks/use-tally-data";
-import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlPatch, useUrlState } from "@/hooks/use-url-state";
 import { Button } from "@/components/ui/button";
 import { Freshness } from "@/components/ui/freshness";
 import { PageHeader } from "@/components/ui/page-header";
@@ -41,12 +41,13 @@ function Inner({ slug }: { slug: ReportKind }) {
   const info = reportBySlug(slug)!;
   const { companyName } = useCompanyContext();
   const { data: companies, isLoading: companiesLoading } = useCompanies();
-  const [periodParam, setPeriodParam] = useUrlState("period");
-  const [fromParam, setFromParam] = useUrlState("from");
-  const [toParam, setToParam] = useUrlState("to");
-  const [pageParam, setPageParam] = useUrlState("page");
-  const [sideParam, setSideParam] = useUrlState("side");
-  const [scopeParam, setScopeParam] = useUrlState("scope");
+  const [periodParam] = useUrlState("period");
+  const [fromParam] = useUrlState("from");
+  const [toParam] = useUrlState("to");
+  const [pageParam] = useUrlState("page");
+  const [sideParam] = useUrlState("side");
+  const [scopeParam] = useUrlState("scope");
+  const patchUrl = useUrlPatch();
 
   const periodKey = pickOne(periodParam, PERIOD_KEYS, "fy");
   const period = useMemo(() => resolvePeriod({ period: periodKey, from: fromParam, to: toParam }), [periodKey, fromParam, toParam]);
@@ -72,14 +73,7 @@ function Inner({ slug }: { slug: ReportKind }) {
   const scopeLabel = all ? "All companies" : (companyName ?? "");
   const { lastSyncAt } = useShellState();
 
-  const setPeriod = (k: PeriodKey) => {
-    setPeriodParam(k === "fy" ? null : k);
-    if (k !== "custom") {
-      setFromParam(null);
-      setToParam(null);
-    }
-    setPageParam(null);
-  };
+  const setPeriod = (k: PeriodKey) => patchUrl({ period: k === "fy" ? null : k, page: null, ...(k === "custom" ? {} : { from: null, to: null }) });
 
   return (
     <div className="page-enter mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
@@ -111,7 +105,7 @@ function Inner({ slug }: { slug: ReportKind }) {
         {list.length > 1 && (
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Companies
-            <select className={FIELD} value={all ? "all" : "one"} onChange={(e) => { setScopeParam(e.target.value === "all" ? "all" : null); setPageParam(null); }}>
+            <select className={FIELD} value={all ? "all" : "one"} onChange={(e) => patchUrl({ scope: e.target.value === "all" ? "all" : null, page: null })}>
               <option value="one">{companyName ?? "Current company"}</option>
               <option value="all">All companies (one total per currency)</option>
             </select>
@@ -131,11 +125,11 @@ function Inner({ slug }: { slug: ReportKind }) {
               <>
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                   From
-                  <input type="date" className={FIELD} value={tallyToIso(fromParam)} onChange={(e) => { setFromParam(isoToTally(e.target.value)); setPageParam(null); }} />
+                  <input type="date" className={FIELD} value={tallyToIso(fromParam)} onChange={(e) => patchUrl({ from: isoToTally(e.target.value), page: null })} />
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                   To
-                  <input type="date" className={FIELD} value={tallyToIso(toParam)} onChange={(e) => { setToParam(isoToTally(e.target.value)); setPageParam(null); }} />
+                  <input type="date" className={FIELD} value={tallyToIso(toParam)} onChange={(e) => patchUrl({ to: isoToTally(e.target.value), page: null })} />
                 </label>
               </>
             )}
@@ -148,7 +142,7 @@ function Inner({ slug }: { slug: ReportKind }) {
                 key={s}
                 type="button"
                 aria-pressed={side === s}
-                onClick={() => { setSideParam(s === "receivable" ? null : s); setPageParam(null); }}
+                onClick={() => patchUrl({ side: s === "receivable" ? null : s, page: null })}
                 className={`h-8 rounded-lg border px-3 text-sm ${side === s ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:bg-muted"}`}
               >
                 {s === "receivable" ? "Receivable" : "Payable"}
@@ -183,13 +177,13 @@ function Inner({ slug }: { slug: ReportKind }) {
           {(result.kind === "day-book" || result.kind === "sales-register" || result.kind === "purchase-register") && (
             <div className="space-y-3">
               <RegisterTable result={result} showCompany={showCompany} />
-              <Pager page={result.page} pageSize={REPORT_PAGE_SIZE} total={result.total} onPage={(p) => setPageParam(p === 0 ? null : String(p))} />
+              <Pager page={result.page} pageSize={REPORT_PAGE_SIZE} total={result.total} onPage={(p) => patchUrl({ page: p === 0 ? null : String(p) })} />
             </div>
           )}
           {result.kind === "outstanding" && (
             <div className="space-y-3">
               <OutstandingTable result={result} showCompany={showCompany} />
-              <Pager page={result.page} pageSize={REPORT_PAGE_SIZE} total={result.total} onPage={(p) => setPageParam(p === 0 ? null : String(p))} />
+              <Pager page={result.page} pageSize={REPORT_PAGE_SIZE} total={result.total} onPage={(p) => patchUrl({ page: p === 0 ? null : String(p) })} />
             </div>
           )}
           {q.isError && <p role="alert" className="mt-2 text-xs text-muted-foreground">Could not refresh. Showing the last result.</p>}

@@ -50,6 +50,10 @@ export function profitLossCsv(r: ProfitLossResult): string {
       for (const x of sec.rows) rows.push([s.currency, sec.label, x.group, x.path.join(" > "), dec(x.amount), PL_SIDE[sec.key]]);
       rows.push([s.currency, sec.label, "Total", "", dec(sec.total), PL_SIDE[sec.key]]);
     }
+    if (s.stock !== null) {
+      rows.push([s.currency, "Opening stock", "Total", "", dec(s.stock.opening), "Dr"]);
+      rows.push([s.currency, "Closing stock", "Total", "", dec(s.stock.closing), "Cr"]);
+    } else rows.push([s.currency, "Stock not counted", "", "", "", ""]);
     const gross = s.grossProfit.startsWith("-");
     rows.push([s.currency, gross ? "Gross loss" : "Gross profit", "", "", dec(abs(s.grossProfit)), gross ? "Dr" : "Cr"]);
     rows.push([s.currency, s.netIsLoss ? "Net loss" : "Net profit", "", "", dec(abs(s.netProfit)), s.netIsLoss ? "Dr" : "Cr"]);
@@ -117,7 +121,7 @@ export function totalsMatch(r: ReportResult): boolean {
       return r.statements.every((s) => {
         if (!s.sections.every((sec) => sumRows(sec) === scaled(sec.total))) return false;
         const t = (k: ProfitLossSectionKey): bigint => scaled(s.sections.find((x) => x.key === k)?.total ?? "0");
-        const gross = t("sales") + t("direct-income") - t("purchases") - t("direct-expense");
+        const gross = t("sales") + t("direct-income") - t("purchases") - t("direct-expense") + (s.stock === null ? 0n : scaled(s.stock.closing) - scaled(s.stock.opening));
         const net = gross + t("indirect-income") - t("indirect-expense");
         return gross === scaled(s.grossProfit) && net === scaled(s.netProfit) && s.netIsLoss === net < 0n;
       });

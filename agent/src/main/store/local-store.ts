@@ -3,6 +3,7 @@ import Database from "better-sqlite3-multiple-ciphers";
 import { keyPragma } from "../dbkey";
 import { ENTITY_SPECS, type ChildSpec, type EntityName, type EntitySpec, type FieldSpec } from "../../tally/entities";
 import { MAX_CHILDREN, type Json } from "../../tally/parse";
+import type { StockClosing } from "../../tally/balances";
 import type { SyncPart } from "../../sync/runner";
 import type { Batch, BalanceRefresh } from "../../sync/runner";
 import { migrate, type Migration } from "./migrate";
@@ -218,6 +219,39 @@ export class LocalStore {
   /** Has Tally's Stock Summary ever been read for this company? */
   stockSynced(companyGuid: string): boolean {
     return this.stmt("SELECT 1 FROM companies WHERE guid = ? AND stock_synced_at IS NOT NULL").get(companyGuid) !== undefined;
+  }
+
+  /** A company without stock items has no stock to value, so its past values are never asked for. */
+  hasStockItems(companyGuid: string): boolean {
+    return this.stmt("SELECT 1 FROM stock_items WHERE company_id = (SELECT id FROM companies WHERE guid = ?) LIMIT 1").get(companyGuid) !== undefined;
+  }
+
+  /** The days whose stock value is stored and still right (D85). */
+  stockValueDates(companyGuid: string): string[] {
+    return (this.stmt("SELECT date FROM stock_values WHERE stale = 0 AND company_id = (SELECT id FROM companies WHERE guid = ?)").all(companyGuid) as { date: string }[]).map((r) => r.date);
+  }
+
+  /**
+   * Stores the stock value at the end of `date` from Tally's Stock Summary for that day. The report also lists stock groups, whose value
+   * is the sum of their items, so only rows named like a stock item count: the same rule as the Dashboard's stock value.
+   * A changed opening value (the oldest date) changes every later one, so those are marked to be read again.
+   */
+  saveStockValue(companyGuid: string, date: string, stock: ReadonlyMap<string, StockClosing>): void {
+    const company = this.stmt("SELECT id FROM companies WHERE guid = ?").get(companyGuid) as { id: number } | undefined;
+    if (company === undefined) throw new Error("unknown company");
+    let value = 0n;
+    for (const { name } of this.stmt("SELECT name FROM stock_items WHERE company_id = ?").all(company.id) as { name: string }[]) {
+      const s = stock.get(name);
+      if (s !== undefined) value += BigInt(toScaled(s.value));
+    }
+    this.db.transaction(() => {
+      const old = this.stmt("SELECT CAST(value AS TEXT) AS v FROM stock_values WHERE company_id = ? AND date = ? AND date = (SELECT min(date) FROM stock_values WHERE company_id = ?)").get(company.id, date, company.id) as { v: string } | undefined;
+      if (old !== undefined && old.v !== String(value)) this.stmt("UPDATE stock_values SET stale = 1 WHERE company_id = ?").run(company.id);
+      this.stmt(
+        `INSERT INTO stock_values (company_id, date, value) VALUES (?, ?, ?)
+         ON CONFLICT (company_id, date) DO UPDATE SET value = excluded.value, stale = 0, synced_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
+      ).run(company.id, date, value);
+    })();
   }
 
   /** Read-only helper for tests and the query layer: anything that is not a plain read is refused. */

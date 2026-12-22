@@ -1,7 +1,7 @@
 {
   "name": "tally-fe",
   "version": "0.1.0",
-  "layers": { "requires": { "agent_api": ">=1" } },
+  "layers": { "requires": { "agent_api": ">=2" } },
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -94,6 +94,7 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - `agent/test/update-e2e.test.ts` runs the whole update with the built app; it needs `npm run build:web` first.
 - Release the app and the small installer (D84), on Windows, after the public key is in `SHIPPED_KEYS`: `cd agent && npm run publish:local -- --unsigned` uploads `TallySyncAgentSetup.exe` and `TallySyncSetup.exe` to GitHub, then prints the second command, `publish.mjs publish --installer ...`, which signs the version and tells the release service. Link for users: `https://github.com/nikhiljain08/tallysync-downloads/releases/latest/download/TallySyncSetup.exe`.
 - `npm run build:installer` builds only the small installer. `.github/workflows/installer.yml` installs the real app on a Windows machine on every push that touches the agent, the website or the publish scripts, and keeps pictures of the window. Tests of the C# code (`agent/test/installer.test.ts`) need `mono-mcs mono-runtime` on Linux and are skipped without them; Windows always runs them.
+- Stock value for past days (D85): `cd agent && npx vitest run test/stock-history.test.ts`. On the mock only B2 (the trader) has stock values, so its Profit and loss shows both stock lines and the others show the reason.
 
 ## Excel importer
 - Code: `agent/src/import/` (tests `cd agent && npx vitest run test/import`), page `web/src/app/(app)/import`, views `web/src/components/import/`. Trial: `docs/import-trial.md`. Spec, screens, plan (first, separate-app version): `docs/superpowers/`.

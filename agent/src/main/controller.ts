@@ -8,6 +8,8 @@ import type { TallyClient } from "../tally/client";
 import { parseEntity } from "../tally/parse";
 import { buildCollectionRequest } from "../tally/requests";
 import { planInitial, type Window } from "../sync/planner";
+import { stockDates } from "../sync/stock-dates";
+import type { StockClosing } from "../tally/balances";
 import { Runner, type Batch, type BalanceRefresh, type SyncPart } from "../sync/runner";
 import type { SyncStore } from "../sync/store";
 
@@ -33,6 +35,8 @@ export interface ControllerDeps {
   selection?: { load(): string[] | null; save(guids: string[]): void };
   /** Reads the ledger groups the store knows and writes refreshed balances back (closing columns only). */
   balances?: { groups(companyGuid: string): string[]; groupsOf(companyGuid: string, ledgerNames: string[]): string[]; apply(companyGuid: string, data: BalanceRefresh): void; stockSynced?(companyGuid: string): boolean };
+  /** Stock value at past month ends, for opening and closing stock in profit and loss (D85). */
+  stockHistory?: { needed(companyGuid: string): boolean; have(companyGuid: string): string[]; save(companyGuid: string, date: string, stock: ReadonlyMap<string, StockClosing>): void };
   /** Initial windows run only inside these local hours (wraps past midnight). Default: any time. */
   initialHours?: { fromHour: number; toHour: number } | null;
   /** Local hour of a timestamp. Default: the machine's local time. */
@@ -57,6 +61,8 @@ const ymd = (ms: number): string => {
 
 /** Groups read between saves in the first refresh. A stop loses at most this many. */
 const REFRESH_CHUNK = 10;
+/** Past stock values read per company and cycle; two years of books are complete in about nine cycles. */
+const STOCK_DATES_PER_CYCLE = 3;
 
 export class Controller {
   private _state: AgentState = "idle";
@@ -259,6 +265,7 @@ export class Controller {
       const down = read.find((r) => r.status === "rejected");
       if (down !== undefined) throw down.reason;
       for (const c of finished) await attempt(() => this.refreshBalances(c, today));
+      for (const c of finished) await attempt(() => this.readStockHistory(c, today));
       if (this.initialAllowed()) {
         for (const c of fresh) {
           await attempt(async () => {
@@ -266,6 +273,7 @@ export class Controller {
             if (this.stopped) return;
             this.d.store.setInitialDone(c.name);
             await this.refreshBalances(c, today);
+            await this.readStockHistory(c, today);
           });
         }
       }
@@ -324,6 +332,26 @@ export class Controller {
       log.warn("balance refresh failed", { error: e instanceof Error ? e.name : "unknown" });
       this.recordFailure(c, "balances", e);
       throw e;
+    }
+  }
+
+  /**
+   * A few past stock values per cycle, never all at once: each is a report over the whole books (D68). Runs after the vouchers and the
+   * balances, which matter more. What is missing is told on the profit and loss page, so a pause here is not a sync failure.
+   */
+  private async readStockHistory(c: Found, today: string): Promise<void> {
+    const h = this.d.stockHistory;
+    if (h === undefined || this.stopped || !h.needed(c.guid)) return;
+    const have = new Set(h.have(c.guid));
+    const todo = stockDates(c.booksFrom, today).filter((d) => !have.has(d)).slice(0, STOCK_DATES_PER_CYCLE);
+    try {
+      for (const date of todo) {
+        if (this.stopped) return;
+        h.save(c.guid, date, await this.runner.stockAsOf(c.name, c.booksFrom, date, "steady"));
+      }
+    } catch (e) {
+      log.warn("stock history", { error: e instanceof Error ? e.name : "unknown" });
+      if (!(e instanceof TallyQuarantined)) throw e;
     }
   }
 

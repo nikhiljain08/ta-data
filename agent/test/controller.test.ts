@@ -22,6 +22,7 @@ interface Opts {
   holdUpload?: () => Promise<void>;
   failSink?: boolean;
   balances?: ControllerDeps["balances"];
+  stockHistory?: ControllerDeps["stockHistory"];
 }
 
 function setup(o: Opts = {}) {
@@ -63,6 +64,7 @@ function setup(o: Opts = {}) {
     initialHours: o.initialHours,
     hourOf: o.hourOf,
     balances: o.balances,
+    stockHistory: o.stockHistory,
   };
   const ctl = new Controller(deps);
   const states: AgentState[] = [];
@@ -344,6 +346,42 @@ describe("balance refresh", () => {
     await t.clock.advance(1000);
     const n = t.sent.filter((x) => x.includes("<ID>Stock Summary</ID>")).length;
     expect(n).toBeGreaterThanOrEqual(1);
+    t.ctl.stop();
+  });
+});
+
+describe("stock history", () => {
+  const dates = (sent: string[]): (string | undefined)[] => sent.filter((x) => x.includes("<ID>Stock Summary</ID>")).map((x) => /<SVTODATE>(\d+)</.exec(x)?.[1]);
+  const run = async (o: { needed?: boolean; respond?: Opts["respond"]; cfg?: Partial<AgentConfig> } = {}) => {
+    const saved = new Map<string, number>();
+    const t = setup({ cfg: { steadyPollMs: 60_000, ...o.cfg }, respond: o.respond, stockHistory: { needed: () => o.needed ?? true, have: () => [...saved.keys()], save: (_g, d, s) => void saved.set(d, s.size) } });
+    t.store.setInitialDone("Acme");
+    t.setSelection(["g-acme"]);
+    t.ctl.start();
+    await t.clock.advance(1000);
+    return { t, saved };
+  };
+
+  it("reads three past days per cycle, the opening stock first, and stops when all are there", async () => {
+    const { t, saved } = await run();
+    expect(dates(t.sent)).toEqual(["20240331", "20240531", "20240430"]);
+    // Books from 1 April 2024 and today 15 June 2024: nothing more to read.
+    await t.clock.advance(180_000);
+    expect(saved.size).toBe(3);
+    expect(dates(t.sent)).toHaveLength(3);
+    t.ctl.stop();
+  });
+  it("asks nothing for a company without stock items", async () => {
+    const { t } = await run({ needed: false });
+    expect(dates(t.sent)).toEqual([]);
+    t.ctl.stop();
+  });
+  it("a timeout stores nothing, is not repeated at once, and is not a balance failure", async () => {
+    const { t, saved } = await run({ respond: (xml) => (xml.includes("<TYPE>Company</TYPE>") ? wrap(company("Acme", "g-acme")) : xml.includes("Stock Summary") ? new TallyTimeout("slow") : EMPTY) });
+    await t.clock.advance(180_000);
+    expect(saved.size).toBe(0);
+    expect(new Set(dates(t.sent)).size).toBe(1);
+    expect(t.failures).toEqual([]);
     t.ctl.stop();
   });
 });

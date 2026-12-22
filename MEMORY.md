@@ -127,7 +127,7 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - One voucher rule everywhere (D76), sync health rules (D77), purchase-order billing (D78). Agent migrations 4 (voucher flags index), 5 (`stock_synced_at`), 6 (`skipped_records`).
 - Final review: 12 findings, all fixed with tests. Speed on 100,000 vouchers: worst voucher list 199 ms, customers 275 ms (limit 300).
 - Accessibility check: `web/scripts/a11y-audit.mjs` (24 screens, light and dark, two widths); result in `docs/superpowers/notes/phase-8-audit.md`.
-- Known limits: closing stock is not in P&L; rows can shift between CSV pages if a sync writes during an export; stock and statements are checked on invented books only, the owner must compare one real company with Tally; layered install and update is designed (D67) but not finished, see the next section.
+- Known limits: rows can shift between CSV pages if a sync writes during an export; stock and statements are checked on invented books only, the owner must compare one real company with Tally; layered install and update: see the next section.
 
 ## Redesign of five pages done (Dec 2026, D79)
 - PR #14 (phases 2b to 8) is merged. After it: Dashboard, Analytics, Reports, Settings and Sync Center redesigned; new `company-sync-list.tsx`, `sync-advanced.tsx`; `stat-card.tsx` and `SyncHealthIndicator` removed; `useSyncHealth({ all: true })` ignores the picked company.
@@ -141,11 +141,13 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - Its first run found two faults, both fixed: the open app did not answer an installer that was run again (5 minutes of waiting), and a cut-off download stayed in the temp folder.
 - Not done: the owner has to make the signing key and add the public half to `SHIPPED_KEYS` (`agent/src/config/update-config.ts`); until then updates are off and the small installer cannot be built for release. First releases not published.
 - Installed copies from before the launcher cannot start downloaded parts: they need one new installer first.
-## Layered install and update (D67): what is built and what is missing (checked in code, 2026-12-22)
-- Built and tested: `check-update` resolver, publish script with signing (`release-service/`), agent check, download, hash and signature check, unpack, version store, undo (`agent/src/main/components/`), Settings buttons.
-- Missing: (1) nothing starts the downloaded version: `index.ts` always runs the website shipped in the installer, and `installed()` never reads the store or reports `web`, so the same upgrade would be offered again; (2) no launcher that starts a downloaded `agent`; (3) no restart of only the changed layer, and no health check that triggers the rollback; (4) no trusted public key ships, so every upgrade is refused; (5) no small bootstrap installer, today's installer carries all three layers.
-- Only (5) and the final end-to-end try need a real Windows PC. Whether the live release service has any release is unverified.
-- Known limits: closing stock is not in P&L; rows can shift between CSV pages if a sync writes during an export; stock and statements are checked on invented books only, the owner must compare one real company with Tally; the Windows install and update flow is not designed and needs a real Windows PC.
+
+## Opening and closing stock (D85, 2026-12-22)
+- Built: `agent/src/sync/stock-dates.ts` (which days), `Runner.stockAsOf`, `Controller.readStockHistory`, `LocalStore.saveStockValue`, `query/stock.ts` (`periodStock`), migration 7. Page, CSV and Analytics show it. Tests: `agent/test/stock-history.test.ts`.
+- **Unverified on live Tally:** (1) Stock Summary for a past day gives that day's value; (2) asked for the day before the books start, it gives the typed opening stock (if Tally answers with nothing, opening stock would show 0 and profit would be too high); (3) an item's changed valuation method is only noticed when it changes the opening value.
+- To check: open Profit and loss in Tally for last year and for this year to date, compare Opening Stock, Closing Stock and Gross Profit.
+- Fixed on the way: the pickers on every report page (period, dates, all companies, payable) did nothing, because several `useUrlState` setters in one handler overwrite each other. Use `useUrlPatch` for more than one key (`web/test/report-pickers.test.tsx`).
+- Not covered: a voucher deleted in Tally does not mark anything stale (deletions are not synced at all).
 
 ## Excel importer (Dec 2026)
 - D81/D83: Rule 0 has one exception, the Excel import. It is the website page Import (`web/src/app/(app)/import`), served by the agent (`agent/src/import/`, `/api/import/*`). The separate `importer/` app is gone. Tested only against a fake Tally; final review findings all fixed. Real-Tally trial (`docs/import-trial.md`) NOT done; dummy company only until it passes. Import XML tags, `LanguageName` alias read and voucher amount FETCH are unverified on TallyPrime 7.

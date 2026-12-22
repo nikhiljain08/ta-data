@@ -82,10 +82,15 @@ export interface StatementSection<K extends string = string> {
   total: string;
   rows: StatementRow[];
 }
+/** Why a period has no stock value; see the agent's `query/types.ts`. */
+export type StockMissing = "reading" | "date" | "by-hand";
 export interface ProfitLossStatement {
   companyIds: number[];
   currency: string;
   sections: StatementSection<ProfitLossSectionKey>[];
+  /** Tally's stock value just before the period and at its end; null = left out of both profits, `stockMissing` says why. */
+  stock: { opening: string; closing: string } | null;
+  stockMissing: { reason: StockMissing; companies: string[] } | null;
   grossProfit: string;
   /** Negative = loss. */
   netProfit: string;
@@ -157,6 +162,8 @@ export interface AnalyticsGroup {
   topCustomers: AnalyticsTop[];
   topItems: AnalyticsTop[];
   ratios: AnalyticsRatios;
+  /** Whether the two margins count opening and closing stock. */
+  stockIncluded: boolean;
 }
 export interface AnalyticsResult {
   kind: "analytics";

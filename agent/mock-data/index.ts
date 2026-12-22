@@ -11,6 +11,7 @@
  *   D4 Sample Exports (mock)    USD company; its last sync failed
  *   E5 New Company (mock)       selected but never synced
  */
+import { stockDates } from "../src/sync/stock-dates";
 import Database from "better-sqlite3-multiple-ciphers";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -459,6 +460,15 @@ export function buildMockStore(path: string, keyHex: string, now: Date, size: "f
   raw("UPDATE sync_checkpoints SET updated_at = ? WHERE company_id = (SELECT id FROM companies WHERE guid = 'mock-services')", twoDaysAgo);
   // Traders has filled stock values, so its Stock Summary counts as read (a zero there is a real zero); Contracts has stock items but none read.
   raw("UPDATE companies SET stock_synced_at = ? WHERE guid = 'mock-traders'", now.toISOString());
+  const books = store.selectAll("SELECT replace(books_from, '-', '') AS f FROM companies WHERE guid = 'mock-traders'")[0] as { f: string } | undefined;
+  for (const date of books === undefined ? [] : stockDates(books.f, ymd(now))) {
+    raw(`INSERT INTO stock_values (company_id, date, value)
+         SELECT c.id, ?, coalesce((SELECT CAST(sum(s.closing_rate * max(0, coalesce((
+                  SELECT sum(CASE WHEN e.is_deemed_positive THEN abs(e.quantity) ELSE -abs(e.quantity) END) FROM voucher_inventory_entries e JOIN vouchers v ON v.id = e.voucher_id
+                   WHERE e.company_id = c.id AND e.stock_item_name = s.name AND v.is_cancelled = 0 AND v.date <= ?), 0)) / 10000) AS INTEGER)
+                FROM stock_items s WHERE s.company_id = c.id), 0)
+           FROM companies c WHERE c.guid = 'mock-traders'`, date, date);
+  }
   store.recordFailure("mock-exports", "vouchers", "TallyTimeout");
   return { store, close: () => store.close() };
 }
