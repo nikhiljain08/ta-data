@@ -15,8 +15,13 @@ function cell(v: Cell): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** Rows as CSV lines, each ending CRLF. `bom` adds the byte-order mark Excel needs; use it on the first chunk only. */
+export function toCsvRows(rows: Cell[][], bom = false): string {
+  return (bom ? "\uFEFF" : "") + rows.map((r) => r.map(cell).join(",") + "\r\n").join("");
+}
+
 export function toCsv(headers: string[], rows: Cell[][]): string {
-  return "\uFEFF" + [headers, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  return toCsvRows([headers, ...rows], true);
 }
 
 export function csvFileName(base: string, now: Date = new Date()): string {

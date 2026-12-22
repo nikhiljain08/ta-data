@@ -267,4 +267,12 @@ CREATE INDEX voucher_ledger_entries_ledger_idx ON voucher_ledger_entries (compan
 CREATE INDEX voucher_inventory_entries_item_idx ON voucher_inventory_entries (company_id, stock_item_name);
 `,
   },
+  {
+    version: 4,
+    // The voucher list totals read the cancelled and optional flags of every matching voucher. Without this covering index
+    // that is one random table read per voucher (about 1 s for 100,000 vouchers); with it the totals come from the index alone.
+    sql: `
+CREATE INDEX vouchers_flags_idx ON vouchers (company_id, is_cancelled, is_optional);
+`,
+  },
 ];

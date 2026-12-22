@@ -1,5 +1,5 @@
 import {
-  PAGE_MAX, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX, SEARCH_MAX,
+  PAGE_MAX, PAGE_SIZE_DEFAULT, PARENTS_MAX, PAGE_SIZE_MAX, SEARCH_MAX,
   type DetailKind, type DetailRequest, type ListKind, type ListRequest, type OutstandingSide, type ReportKind, type ReportRequest, type Scope, type SortDir,
 } from "./types";
 
@@ -40,6 +40,8 @@ export interface ParsedList {
   sort: string | null;
   dir: SortDir | null;
   voucherType: string | null;
+  parents: string[] | null;
+  totals: boolean;
   dateFrom: string | null;
   dateTo: string | null;
 }
@@ -63,6 +65,14 @@ export function parseListRequest(v: unknown): ParsedList {
   };
   const dir = v["dir"];
   if (dir !== undefined && dir !== null && dir !== "asc" && dir !== "desc") bad("dir must be asc or desc");
+  const parentsRaw = v["parents"];
+  let parents: string[] | null = null;
+  if (parentsRaw !== undefined && parentsRaw !== null) {
+    if (!Array.isArray(parentsRaw) || parentsRaw.length > PARENTS_MAX) bad(`parents must be a list of at most ${PARENTS_MAX} names`);
+    parents = (parentsRaw as unknown[]).map((x) => (typeof x === "string" && x.length <= 100 ? x : bad("parents must be names of up to 100 characters")));
+  }
+  const totalsRaw = v["totals"];
+  if (totalsRaw !== undefined && typeof totalsRaw !== "boolean") bad("totals must be true or false");
   const out: ParsedList = {
     kind: kind as ListKind,
     company: parseScope(v["company"]),
@@ -72,10 +82,13 @@ export function parseListRequest(v: unknown): ParsedList {
     sort: text("sort", 40),
     dir: (dir ?? null) as SortDir | null,
     voucherType: text("voucherType", 100),
+    parents,
+    totals: totalsRaw !== false,
     dateFrom: date("dateFrom"),
     dateTo: date("dateTo"),
   };
   if (out.voucherType !== null && out.kind !== "vouchers") bad("voucherType only applies to vouchers");
+  if (out.parents !== null && out.kind !== "ledgers") bad("parents only applies to ledgers");
   if ((out.dateFrom !== null || out.dateTo !== null) && out.kind !== "vouchers" && out.kind !== "purchase-orders") bad("dates only apply to vouchers and purchase orders");
   return out;
 }

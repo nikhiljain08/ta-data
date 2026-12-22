@@ -18,3 +18,16 @@ export function useUrlState(key: string): [string, (v: string | null) => void] {
   );
   return [value, set];
 }
+
+/** Changes several URL keys in one step (two separate replaces would each start from the old URL). */
+export function useUrlPatch(): (patch: Record<string, string | null>) => void {
+  const pathname = usePathname();
+  const router = useRouter();
+  return useCallback(
+    (patch) => {
+      const qs = mergeParams(window.location.search.slice(1), patch);
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router],
+  );
+}
