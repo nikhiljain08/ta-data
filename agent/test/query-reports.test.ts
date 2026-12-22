@@ -395,3 +395,57 @@ describe("statements agree with the trial balance", () => {
     expect(s.netProfit).toBe("131.50");
   });
 });
+
+const an = (req: Omit<ReportRequest, "kind">) => open().report({ kind: "analytics", ...req }) as AnalyticsResult;
+
+describe("analytics", () => {
+  it("months are the financial year's monthly sales and purchases, per currency, and equal monthly()", () => {
+    const qq = open();
+    const r = qq.report({ kind: "analytics", company: fx.ids.acme }) as AnalyticsResult;
+    expect(r.fy).toMatchObject({ label: "FY 2026-27", start: "20260401", end: "20261219" });
+    expect(r.groups).toHaveLength(1);
+    expect(r.groups[0]!.months).toEqual([
+      { month: "202605", sales: "1000.00", purchases: "0.00", margin: "1000.00" },
+      { month: "202606", sales: "400.00", purchases: "0.00", margin: "400.00" },
+      { month: "202608", sales: "0.00", purchases: "400.00", margin: "-400.00" },
+    ]);
+    const m = qq.monthly({ company: fx.ids.acme });
+    expect(r.groups[0]!.months.map((x) => [x.month, x.sales, x.purchases])).toEqual(m.map((x) => [x.month, x.sales, x.purchases]));
+  });
+
+  it("ratios are exact percents with one decimal; receivable and payable come from the sundry ledgers", () => {
+    const r = an({ company: fx_acme() });
+    expect(r.groups[0]!.ratios).toEqual({ grossMarginPct: "71.4", netMarginPct: "71.4", receivableOfSalesPct: "107.2", payableOfPurchasesPct: "175.1" });
+  });
+
+  it("rounds half up and a zero denominator gives null", () => {
+    const qq = open();
+    put("g-beta", "ledgers", [led("B Misc", "Indirect Expenses", true, "-0.5")]);
+    put("g-beta", "vouchers", [vch("B-9", "Journal", "20260701", [["B Misc", true, "-0.5"], ["B Cust", false, "0.5"]])]);
+    const b = (qq.report({ kind: "analytics", company: fx.ids.beta }) as AnalyticsResult).groups[0]!.ratios;
+    expect(b.netMarginPct).toBe("99.8");
+    expect(b.grossMarginPct).toBe("100.0");
+    expect(b.payableOfPurchasesPct).toBeNull();
+    const d = (qq.report({ kind: "analytics", company: fx.ids.delta }) as AnalyticsResult).groups[0]!;
+    expect(d.months).toEqual([]);
+    expect(d.ratios).toEqual({ grossMarginPct: null, netMarginPct: null, receivableOfSalesPct: null, payableOfPurchasesPct: null });
+  });
+
+  it("a loss gives a negative percent", () => {
+    const qq = open();
+    put("g-beta", "ledgers", [led("B Rent", "Indirect Expenses", true, "-300")]);
+    put("g-beta", "vouchers", [vch("B-8", "Journal", "20260701", [["B Rent", true, "-300"], ["B Cust", false, "300"]])]);
+    expect((qq.report({ kind: "analytics", company: fx.ids.beta }) as AnalyticsResult).groups[0]!.ratios.netMarginPct).toBe("-50.0");
+  });
+
+  it("two currencies give two groups, never added", () => {
+    const r = an({ company: "all" });
+    expect(r.groups.map((g) => g.currency)).toEqual(["INR", "USD"]);
+    expect(r.groups[0]!.months.find((x) => x.month === "202605")!.sales).toBe("1200.00");
+    expect(r.groups[1]!.months).toEqual([{ month: "202605", sales: "70.00", purchases: "0.00", margin: "70.00" }]);
+  });
+
+  it("refuses dates", () => {
+    expect(() => open().report({ kind: "analytics", company: "all", dateFrom: "20260101" })).toThrow(QueryInputError);
+  });
+});

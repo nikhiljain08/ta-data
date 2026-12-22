@@ -30,3 +30,11 @@ export const sumScaled = (xs: readonly bigint[]): bigint => xs.reduce((t, x) => 
 
 /** SQL text -> display money in one step. */
 export const money = (v: unknown): string => formatScaled(parseScaledText(v));
+
+/** Back from formatScaled's text ("1234.50", "-0.0001") to stored integer units; for figures our own query layer made. */
+export function decimalToScaled(text: string): bigint {
+  const m = text.match(/^(-?)(\d+)\.(\d+)$/);
+  if (m === null) throw new Error("bad amount");
+  const n = BigInt(m[2] as string) * SCALE + BigInt((m[3] as string).padEnd(4, "0"));
+  return m[1] === "-" ? -n : n;
+}

@@ -1,5 +1,5 @@
 import type { Sql } from "./db";
-import { formatScaled, parseScaledText } from "./money";
+import { decimalToScaled, formatScaled, parseScaledText } from "./money";
 import type { ParsedReport } from "./validate";
 import type {
   BalanceSheetResult, BalanceSheetStatement, ProfitLossResult, ProfitLossSectionKey, ProfitLossStatement, StatementRow, StatementSection,
@@ -164,13 +164,6 @@ export function profitLoss(sql: Sql, p: ParsedReport): ProfitLossResult {
 function parseScaledSection(sections: StatementSection[], key: string): bigint {
   const s = sections.find((x) => x.key === key);
   return s === undefined ? 0n : decimalToScaled(s.total);
-}
-
-function decimalToScaled(text: string): bigint {
-  const m = /^(-?)(\d+)\.(\d+)$/.exec(text);
-  if (m === null) throw new Error("bad amount");
-  const n = BigInt(m[2] as string) * 10_000n + BigInt((m[3] as string).padEnd(4, "0"));
-  return m[1] === "-" ? -n : n;
 }
 
 const A_CURRENT = ["Current Assets", "Bank Accounts", "Cash-in-Hand", "Sundry Debtors", "Stock-in-Hand", "Deposits (Asset)", "Loans & Advances (Asset)"] as const;
