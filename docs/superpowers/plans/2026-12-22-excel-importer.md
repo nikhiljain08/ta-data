@@ -6,7 +6,7 @@
 
 **Architecture:** A separate Node package `importer/` serves one local web page. Pure functions turn rows into a plan of records; a sender posts them to Tally one at a time and writes a JSON-lines run log.
 
-**Tech Stack:** Node 22, TypeScript strict (ESM), vitest, exceljs, saxes, `node:http`; plain HTML and JS for the page; esbuild for `npm start`.
+**Tech Stack:** Node 22, TypeScript strict (ESM), vitest, exceljs, saxes, `node:http`; the page is React + Vite + Tailwind 4 + shadcn (`base-nova`), built to one HTML file; esbuild for `npm start`.
 
 **Spec:** `docs/superpowers/specs/2026-12-22-excel-importer-design.md` (screens: `...-screens.html`)
 
@@ -107,11 +107,11 @@ Routes (JSON): `GET /` page, `GET /api/status`, `GET /api/template`, `GET /api/s
 - [ ] Run: FAIL. Implement (token = `randomBytes(32)`, put into the page). Run: PASS. Commit.
 
 ### Task 8: Screens
-**Files:** Create `importer/public/{index.html,app.js,app.css}`, `importer/README.md`; Test `importer/test/ui.test.ts`
+**Files:** Create `importer/ui/` (start from `docs/superpowers/specs/2026-12-22-excel-importer-screens-src/`), `importer/README.md`; Test `importer/test/ui.test.ts`
 **Consumes:** Task 7 routes.
 
 - [ ] Test (Playwright, installed browser, fake Tally): each of the five screens and Tally-off appears; Download template and Download sample each save a file; a voucher row opens its Dr/Cr lines by keyboard; filters work; no sideways scroll at 390 px; errors show the cell (`Ledgers D4`, from a new `cell` value: add `cell: string` to `RowError` in Task 1) and can be downloaded; Next disabled with errors; Send disabled until company name matches; a ledger named `<img src=x>` shows as text.
-- [ ] Run: FAIL. Build screens exactly as the screens file (`textContent`, never `innerHTML` with data). Run: PASS. Screenshot and compare. Commit.
+- [ ] Run: FAIL. Build screens exactly as the screens file, sample data replaced by the Task 7 routes (no `dangerouslySetInnerHTML`; drop the preview switcher bar). Run: PASS. Screenshot and compare. Commit.
 
 ### Task 9: Trial on a real dummy company (owner's Windows PC)
 **Files:** Create `importer/docs/trial.md`; Modify `MEMORY.md`, `DECISIONS.md`, `WORKFLOW.md`

@@ -63,8 +63,8 @@ The first screen has two downloads. **Template:** headers only. **Sample:** the 
 - Stop button: finishes the current record, sends no more.
 
 ## Screens
-See `2026-12-22-excel-importer-screens.html`: 1 Choose file, 2 Check, 3 Confirm, 4 Sending, 5 Result. UI rules:
-- Step list on the left; main action in a bar at the bottom.
+See `2026-12-22-excel-importer-screens.html` (source in `...-screens-src/`). Built with shadcn (`base-nova`, same as `web/`), the website's colour tokens, Geist and lucide, so it looks like the website: 1 Choose file, 2 Check, 3 Confirm, 4 Sending, 5 Result. UI rules:
+- Steps in a sidebar like the website's menu; main action in the page header or at the end of the form.
 - Confirm shows total debit = total credit, filters (All, New, Please look, Skipped), and each voucher opens to its Dr/Cr lines.
 - Errors name the Excel cell and how to fix it.
 - Send stays disabled until the company name is typed.
