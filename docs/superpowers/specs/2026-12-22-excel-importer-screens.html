@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Excel importer screens</title>
+<style>
+:root{--p:#3b5bdb;--bg:#fafafa;--card:#fff;--fg:#16181d;--mu:#6b7080;--bd:#e3e4e8;--ok:#1b7f3b;--bad:#c92a2a;--warn:#9a6700}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;padding:24px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:13px;color:var(--mu);margin:32px 0 8px}
+.s{max-width:820px;background:var(--card);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;padding:10px 20px;border-bottom:1px solid var(--bd);font-weight:600}
+.body{padding:20px}.steps{color:var(--mu);font-size:12px;margin-bottom:16px}.steps b{color:var(--p)}
+table{width:100%;border-collapse:collapse;margin:12px 0}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd)}
+th{font-size:12px;color:var(--mu)}.n{text-align:right;font-variant-numeric:tabular-nums}
+.btn{display:inline-block;padding:8px 16px;border-radius:8px;border:1px solid var(--bd);margin-right:8px;background:#fff}
+.pri{background:var(--p);border-color:var(--p);color:#fff}.off{opacity:.4}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.box{border:1px solid var(--bd);border-radius:8px;padding:12px;margin:12px 0}.drop{border-style:dashed;text-align:center;color:var(--mu);padding:28px}
+.cards{display:flex;gap:12px}.cards .box{flex:1;margin:0}.cards strong{display:block;font-size:22px}
+.in{border:1px solid var(--bd);border-radius:8px;padding:8px 12px;display:inline-block;min-width:240px}
+.prog{height:8px;background:var(--bd);border-radius:4px}.prog i{display:block;height:8px;width:45%;background:var(--p);border-radius:4px}
+</style>
+<h1>Excel importer: screens</h1><div>Sample data. Buttons do nothing.</div>
+
+<h2>1. CHOOSE FILE</h2><div class="s"><div class="bar"><span>Excel to Tally</span><span class="ok">● Tally connected</span></div><div class="body">
+<div class="steps"><b>1 Choose</b> › 2 Check › 3 Confirm › 4 Send › 5 Result</div>
+Company<br><span class="in">Demo Traders (test) ▾</span>
+<div class="box drop">Drop Excel file here, or <span class="btn">Browse</span><br>.xlsx, max 5 MB</div>
+<span class="btn">Download template</span><span class="btn pri">Check file</span></div></div>
+
+<h2>1b. TALLY OFF</h2><div class="s"><div class="bar"><span>Excel to Tally</span><span class="bad">● Tally not reachable</span></div><div class="body">
+<div class="box">Open TallyPrime and your company. Keep port 9000 on.</div><span class="btn pri">Try again</span></div></div>
+
+<h2>2. CHECK — errors (nothing can be sent)</h2><div class="s"><div class="bar"><span>Demo Traders (test)</span><span>dec.xlsx</span></div><div class="body">
+<div class="steps">1 Choose › <b>2 Check</b> › 3 Confirm › 4 Send › 5 Result</div>
+<div class="bad">✕ 3 errors. Fix in Excel and upload again.</div>
+<table><tr><th>Sheet</th><th>Row</th><th>Column</th><th>Problem</th></tr>
+<tr><td>Ledgers</td><td>4</td><td>GST Type</td><td>Required because GSTIN is filled</td></tr>
+<tr><td>Vouchers</td><td>7</td><td>Ledger</td><td>"Sales A/c" not found in Tally or Ledgers sheet</td></tr>
+<tr><td>Vouchers</td><td>9</td><td>Debit / Credit</td><td>Ref V3: debit 1,180.00 ≠ credit 1,090.00</td></tr></table>
+<span class="btn">Upload again</span><span class="btn pri off">Next</span></div></div>
+
+<h2>3. CONFIRM</h2><div class="s"><div class="bar"><span>Demo Traders (test)</span><span>dec.xlsx</span></div><div class="body">
+<div class="steps">1 Choose › 2 Check › <b>3 Confirm</b> › 4 Send › 5 Result</div>
+<div class="cards"><div class="box"><strong>12</strong>ledgers to create</div><div class="box"><strong>40</strong>vouchers to create</div><div class="box"><strong>3</strong>skipped</div></div>
+<table><tr><th>Ref</th><th>Date</th><th>Type</th><th>Number</th><th>Party</th><th class="n">Amount</th><th>Status</th></tr>
+<tr><td>V1</td><td>01-12-2026</td><td>Sales</td><td>S-101</td><td>ABC Traders</td><td class="n">1,180.00</td><td>New</td></tr>
+<tr><td>V2</td><td>02-12-2026</td><td>Receipt</td><td>R-12</td><td>ABC Traders</td><td class="n">1,180.00</td><td class="warn">⚠ Same date, party, amount in Tally</td></tr>
+<tr><td>V3</td><td>02-12-2026</td><td>Purchase</td><td>INV-55</td><td>XYZ Supply</td><td class="n">5,900.00</td><td class="warn">Skipped: already in Tally ☐ Send anyway</td></tr></table>
+<div class="box warn">⚠ Back up this Tally company first. Entries cannot be changed or removed from here.</div>
+Type the company name to confirm<br><span class="in">Demo Traders (test)</span><br><br>
+<span class="btn">Back</span><span class="btn pri">Send 52 records</span></div></div>
+
+<h2>4. SENDING</h2><div class="s"><div class="bar"><span>Demo Traders (test)</span><span>Sending…</span></div><div class="body">
+<div class="steps">1 Choose › 2 Check › 3 Confirm › <b>4 Send</b> › 5 Result</div>
+<div class="prog"><i></i></div><p>23 of 52 · <span class="ok">22 created</span> · <span class="bad">1 failed</span></p>
+<p>Do not close TallyPrime.</p><span class="btn">Stop after current record</span></div></div>
+
+<h2>5. RESULT</h2><div class="s"><div class="bar"><span>Demo Traders (test)</span><span>Done</span></div><div class="body">
+<div class="steps">1 Choose › 2 Check › 3 Confirm › 4 Send › <b>5 Result</b></div>
+<div class="cards"><div class="box ok"><strong>44</strong>created</div><div class="box"><strong>3</strong>skipped</div><div class="box bad"><strong>1</strong>failed</div><div class="box warn"><strong>1</strong>unknown</div></div>
+<table><tr><th>Row</th><th>Record</th><th>Result</th><th>Reason</th></tr>
+<tr><td>Vouchers 14</td><td>V6 Payment</td><td class="bad">✕ Failed</td><td>Tally: Voucher date is missing</td></tr>
+<tr><td>Vouchers 20</td><td>V9 Sales S-109</td><td class="warn">? Unknown</td><td>No reply. Check in Tally, then: <span class="btn">It is in Tally</span><span class="btn">It is not</span></td></tr></table>
+<div class="box warn">Run stopped at the unknown record. 6 records not sent. Mark it, then upload the same file again.</div>
+<span class="btn pri">Download result Excel</span><span class="btn">New file</span></div></div>
+</html>
