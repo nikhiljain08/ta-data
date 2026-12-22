@@ -1,3 +1,4 @@
+import { isFamily } from "./voucher-family";
 import { formatScaled, parseScaledText, sumScaled } from "./money";
 import type { Sql } from "./db";
 import type { CompanyInfo, CompanyKpis, CurrencyGroup, KpiResult, KpiValues, Scope } from "./types";
@@ -5,13 +6,23 @@ import type { CompanyInfo, CompanyKpis, CurrencyGroup, KpiResult, KpiValues, Sco
 /** Companies with data: an ok sync of anything but the company header row. */
 export const DATA_RUN = "r.status = 'ok' AND r.entity <> 'companies'";
 
+/**
+ * How fresh company `c`'s figures are; null = no data ever. A poll that found nothing new only moves its checkpoint's time.
+ * While something fails, the answer is the last good read of what fails: one good small read must not make old vouchers look new.
+ */
+export const LAST_SYNC = `(SELECT CASE WHEN max(r.finished_at) IS NULL THEN NULL ELSE coalesce(
+       (SELECT min(k.updated_at) FROM sync_checkpoints k WHERE k.company_id = c.id AND k.entity <> 'companies'
+          AND (SELECT f.status FROM sync_runs f WHERE f.company_id = c.id AND f.entity = k.entity ORDER BY f.id DESC LIMIT 1) = 'error'),
+       max(max(r.finished_at), coalesce((SELECT max(k.updated_at) FROM sync_checkpoints k WHERE k.company_id = c.id AND k.entity <> 'companies'), ''))) END
+  FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN})`;
+
 export function listCompanies(sql: Sql): CompanyInfo[] {
-  const rows = sql.all<{ id: number; guid: string; name: string; currency: string; books_from: string; last_sync_at: string | null }>(
-    `SELECT c.id, c.guid, c.name, c.currency, c.books_from,
-            (SELECT max(r.finished_at) FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN}) AS last_sync_at
+  const rows = sql.all<{ id: number; guid: string; name: string; currency: string; books_from: string; last_sync_at: string | null; stock_synced_at: string | null }>(
+    `SELECT c.id, c.guid, c.name, c.currency, c.books_from, c.stock_synced_at,
+            ${LAST_SYNC} AS last_sync_at
        FROM companies c ORDER BY c.name COLLATE NOCASE, c.id`,
   );
-  return rows.map((r) => ({ id: r.id, guid: r.guid, name: r.name, currency: r.currency, booksFrom: r.books_from, lastSyncAt: r.last_sync_at, hasData: r.last_sync_at !== null }));
+  return rows.map((r) => ({ id: r.id, guid: r.guid, name: r.name, currency: r.currency, booksFrom: r.books_from, lastSyncAt: r.last_sync_at, hasData: r.last_sync_at !== null, stockSyncedAt: r.stock_synced_at }));
 }
 
 const pad = (n: number): string => String(n).padStart(2, "0");
@@ -27,8 +38,8 @@ export function financialYear(now: Date): { label: string; start: string; end: s
  *  - receivable/payable: ledgers under the Sundry Debtors / Sundry Creditors group trees. A ledger counts on its own side:
  *    Tally exports a debit balance as negative, so a debit-side (deemed positive) ledger counts -closing, otherwise closing; only a positive result counts.
  *    Opposite balances (an advance) count 0, they are not netted.
- *  - sales/purchases: voucher ledger entries on ledgers under Sales Accounts / Purchase Accounts, only in vouchers whose type
- *    starts with Sales / Purchase, in the financial year, never cancelled or optional. abs(amount) and is_deemed_positive decide.
+ *  - sales/purchases: voucher ledger entries on ledgers under Sales Accounts / Purchase Accounts, only in sales / purchase
+ *    vouchers (voucher-family.ts), in the financial year, never cancelled or optional. abs(amount) and is_deemed_positive decide.
  *  - cash/bank (new): Cash-in-Hand and Bank Accounts trees, debit positive, so an overdraft lowers it.
  *  - stock value (new): sum of closing_value of stock items.
  * The root groups are seeded from a fixed list, so the trees work even if Tally did not export the reserved groups.
@@ -54,9 +65,9 @@ bal AS (
 ),
 trade AS (
   SELECT e.company_id AS company_id,
-         SUM(CASE WHEN t.root = 'Sales Accounts' AND substr(v.voucher_type, 1, 5) = 'Sales'
+         SUM(CASE WHEN t.root = 'Sales Accounts' AND ${isFamily("v", "Sales")}
                   THEN CASE WHEN e.is_deemed_positive THEN -abs(e.amount) ELSE abs(e.amount) END END) AS sales,
-         SUM(CASE WHEN t.root = 'Purchase Accounts' AND substr(v.voucher_type, 1, 8) = 'Purchase'
+         SUM(CASE WHEN t.root = 'Purchase Accounts' AND ${isFamily("v", "Purchase")}
                   THEN CASE WHEN e.is_deemed_positive THEN abs(e.amount) ELSE -abs(e.amount) END END) AS purchases
     FROM voucher_ledger_entries e
     JOIN vouchers v ON v.id = e.voucher_id
@@ -73,7 +84,8 @@ SELECT c.id AS id, c.name AS name, c.currency AS currency,
        CAST(coalesce(bal.payable, 0) AS TEXT) AS payable,
        CAST(coalesce(bal.cash_bank, 0) AS TEXT) AS cash_bank,
        CAST(coalesce((SELECT SUM(s.closing_value) FROM stock_items s WHERE s.company_id = c.id), 0) AS TEXT) AS stock_value,
-       (SELECT max(r.finished_at) FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN}) AS last_sync_at
+       c.stock_synced_at AS stock_synced_at,
+       ${LAST_SYNC} AS last_sync_at
   FROM companies c
   LEFT JOIN bal ON bal.company_id = c.id
   LEFT JOIN trade ON trade.company_id = c.id
@@ -82,7 +94,7 @@ SELECT c.id AS id, c.name AS name, c.currency AS currency,
 
 interface Raw {
   id: number; name: string; currency: string; sales: string; purchases: string; receivable: string; payable: string;
-  cash_bank: string; stock_value: string; last_sync_at: string | null;
+  cash_bank: string; stock_value: string; last_sync_at: string | null; stock_synced_at: string | null;
 }
 
 interface Scaled {
@@ -101,7 +113,7 @@ export function kpis(sql: Sql, now: Date, scope: Scope): KpiResult {
   const fy = financialYear(now);
   const raw = sql.all<Raw>(KPI_SQL, { cid: scope === "all" ? null : scope, fs: fy.start, fe: fy.end });
   const companies: CompanyKpis[] = raw.map((r) => ({
-    companyId: r.id, name: r.name, currency: r.currency, hasData: r.last_sync_at !== null, lastSyncAt: r.last_sync_at, ...values(scaled(r)),
+    companyId: r.id, name: r.name, currency: r.currency, hasData: r.last_sync_at !== null, lastSyncAt: r.last_sync_at, stockSyncedAt: r.stock_synced_at, ...values(scaled(r)),
   }));
   // Roll-up: one group per currency. Amounts are added only inside a group, and only for companies that have synced.
   const byCurrency = new Map<string, Raw[]>();
@@ -114,7 +126,7 @@ export function kpis(sql: Sql, now: Date, scope: Scope): KpiResult {
       sales: sumScaled(parts.map((p) => p.sales)), purchases: sumScaled(parts.map((p) => p.purchases)), receivable: sumScaled(parts.map((p) => p.receivable)),
       payable: sumScaled(parts.map((p) => p.payable)), cashBank: sumScaled(parts.map((p) => p.cashBank)), stockValue: sumScaled(parts.map((p) => p.stockValue)),
     };
-    return { currency, companyIds: members.map((m) => m.id), syncedCompanyIds: synced.map((m) => m.id), totals: synced.length === 0 ? null : values(total) };
+    return { currency, companyIds: members.map((m) => m.id), syncedCompanyIds: synced.map((m) => m.id), stockSynced: members.every((m) => m.stock_synced_at !== null), totals: synced.length === 0 ? null : values(total) };
   });
   return { fy, companies, groups };
 }

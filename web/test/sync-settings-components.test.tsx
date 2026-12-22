@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup as html } from "react-dom/server";
+import { AgentCardView, ErrorsView, TallyHelpView } from "@/components/agent/sync-panels";
+import { AboutView, BackupWarning, LockNowView } from "@/components/agent/settings-panels";
+import type { AgentSnapshot } from "@/components/agent-panel";
+
+const base: AgentSnapshot = { state: "idle", companies: [{ guid: "g", name: "A1 Sample (mock)" }], selected: ["g"], progress: {} };
+const noop = () => undefined;
+
+describe("AgentCardView", () => {
+  it("idle: Sync now enabled", () => {
+    const m = html(<AgentCardView s={base} onAct={noop} />);
+    expect(m).toContain("Up to date");
+    expect(m).toContain("Pause");
+    expect(m).not.toContain('disabled=""');
+  });
+  it("syncing: Sync now disabled, progress with entity and slow note", () => {
+    const m = html(<AgentCardView s={{ ...base, state: "syncing", progress: { g: { done: 10, total: 40, entity: "voucher" } } }} onAct={noop} />);
+    expect(m).toMatch(/disabled=""[^>]*>Syncing…/);
+    expect(m).toContain("Reading vouchers · 10 of 40 · 25%");
+    expect(m).toContain("This is normal");
+  });
+  it("paused: Resume", () => expect(html(<AgentCardView s={{ ...base, state: "paused" }} onAct={noop} />)).toContain("Resume"));
+  it("tally off in plain words", () => expect(html(<AgentCardView s={{ ...base, state: "tally-not-found" }} onAct={noop} />)).toContain("Tally is not open"));
+});
+
+describe("TallyHelpView", () => {
+  it("has the numbered steps", () => {
+    const m = html(<TallyHelpView onRetry={noop} />);
+    expect(m).toContain("<ol");
+    expect(m).toContain("Connectivity");
+    expect(m).toContain("Check again");
+  });
+});
+
+describe("ErrorsView", () => {
+  const row = (outcome: string) => ({ at: "2026-12-20T10:00:00Z", id: "x", detail: "", ms: 1, bytesIn: 0, outcome });
+  it("no problems", () => expect(html(<ErrorsView rows={[row("ok")]} />)).toContain("No problems"));
+  it("groups by kind with advice", () => {
+    const m = html(<ErrorsView rows={[row("timeout"), row("timeout"), row("ok")]} />);
+    expect(m).toContain("Tally took too long to answer (2 times)");
+    expect(m).toContain("Wait a few minutes");
+  });
+  it("renders nothing while loading", () => expect(html(<ErrorsView rows={null} />)).toBe(""));
+});
+
+describe("Settings pieces", () => {
+  it("about", () => {
+    const m = html(<AboutView version="0.1.0" port="47650" mode="manual" />);
+    expect(m).toContain("0.1.0");
+    expect(m).toContain("port 47650");
+    expect(m).toContain("Manual");
+  });
+  it("lock now only with a PIN", () => {
+    expect(html(<LockNowView pinSet onLock={noop} />)).toContain("Lock now</button>");
+    expect(html(<LockNowView pinSet={false} onLock={noop} />)).toContain("Set a PIN");
+  });
+  it("backup warning", () => expect(html(<BackupWarning />)).toContain("cannot be opened without it"));
+});

@@ -9,7 +9,7 @@ Standing rules. Read this file fully before touching anything.
 4. `WORKFLOW.md` (how work runs, fixes log, commands)
 
 ## Rule 0 — zero tolerance (Tally data is never touched, one exception: `importer/`)
-Nothing in this product may change, write to, or disturb the accountant's Tally data, except `importer/` (D73).
+Nothing in this product may change, write to, or disturb the accountant's Tally data, except `importer/` (D79).
 
 `importer/` (Excel to Tally, not built yet) may send `TALLYREQUEST=Import` only when:
 - it creates ledgers and vouchers from the user's Excel file; no alter or delete;
@@ -19,7 +19,7 @@ Nothing in this product may change, write to, or disturb the accountant's Tally 
 
 Everything else stays read-only:
 - The agent sends only `TALLYREQUEST=Export` (v1 templates in `app/xml/` use `Export Data`).
-- No commands table. No write-back outside `importer/` (D5, D73). The AI feature is read-only and never touches Tally.
+- No commands table. No write-back outside `importer/` (D5, D79). The AI feature is read-only and never touches Tally.
 - Never touch Tally files, `tally.ini` or the Tally folder.
 - Any new request type needs the owner's approval first.
 

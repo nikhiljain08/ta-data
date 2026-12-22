@@ -267,4 +267,38 @@ CREATE INDEX voucher_ledger_entries_ledger_idx ON voucher_ledger_entries (compan
 CREATE INDEX voucher_inventory_entries_item_idx ON voucher_inventory_entries (company_id, stock_item_name);
 `,
   },
+  {
+    version: 4,
+    // The voucher list totals read the cancelled and optional flags of every matching voucher. Without this covering index
+    // that is one random table read per voucher (about 1 s for 100,000 vouchers); with it the totals come from the index alone.
+    sql: `
+CREATE INDEX vouchers_flags_idx ON vouchers (company_id, is_cancelled, is_optional);
+`,
+  },
+  {
+    version: 5,
+    // When the agent last read Tally's Stock Summary for the company (null = never). Without it the site cannot tell a
+    // real zero stock from a stock that was never filled (D64). Additive and nullable. A company that already has stock
+    // figures can only have got them from a Stock Summary, so it counts as read.
+    sql: `
+ALTER TABLE companies ADD COLUMN stock_synced_at TEXT;
+UPDATE companies SET stock_synced_at = (
+  SELECT max(s.synced_at) FROM stock_items s WHERE s.company_id = companies.id AND (s.closing_balance <> 0 OR s.closing_value <> 0)
+);
+`,
+  },
+  {
+    version: 6,
+    // Records Tally sent that could not be read (a bad amount, no number). They are missing from every figure, and the checkpoint has moved
+    // past them, so without this list the site would say all is well. A row goes away when the same record is read properly later.
+    sql: `
+CREATE TABLE skipped_records (
+  company_id INTEGER NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  entity TEXT NOT NULL,
+  record_key TEXT NOT NULL,
+  first_seen TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (company_id, entity, record_key)
+) WITHOUT ROWID;
+`,
+  },
 ];

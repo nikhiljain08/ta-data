@@ -62,7 +62,7 @@ export interface BackupLike {
   restore(passphrase: string): Promise<BackupReply>;
 }
 
-export type Progress = Record<string, { done: number; total: number }>;
+export type Progress = Record<string, { done: number; total: number; entity?: string }>;
 
 export interface StatePayload extends Snapshot {
   state: AgentState;
@@ -92,8 +92,10 @@ export interface AgentApi {
 export function createAgentApi(c: ControllerLike, updates?: UpdatesLike, backups?: BackupLike, activity?: ActivityLog): AgentApi {
   const progress: Progress = {};
   c.on("progress", (e) => {
-    const p = e as { guid?: unknown; done?: unknown; total?: unknown };
-    if (typeof p.guid === "string" && typeof p.done === "number" && typeof p.total === "number") progress[p.guid] = { done: p.done, total: p.total };
+    const p = e as { guid?: unknown; done?: unknown; total?: unknown; entity?: unknown };
+    if (typeof p.guid === "string" && typeof p.done === "number" && typeof p.total === "number") {
+      progress[p.guid] = { done: p.done, total: p.total, ...(typeof p.entity === "string" ? { entity: p.entity } : {}) };
+    }
   });
   return {
     state: () => ({

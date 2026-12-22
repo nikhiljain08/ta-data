@@ -51,7 +51,7 @@ const pin = new PinStore(pinPath);
 const companies = queries.companies().map((c) => ({ guid: c.guid, name: c.name, booksFrom: c.booksFrom }));
 
 let scenario: Scenario = "ok";
-let progress: Record<string, { done: number; total: number }> = {};
+let progress: Record<string, { done: number; total: number; entity?: string }> = {};
 let ticker: NodeJS.Timeout | null = null;
 
 function setScenario(name: Scenario): void {
@@ -61,11 +61,12 @@ function setScenario(name: Scenario): void {
   progress = {};
   if (name === "syncing") {
     const first = companies[0];
-    if (first) progress[first.guid] = { done: 0, total: 40 };
+    if (first) progress[first.guid] = { done: 0, total: 40, entity: "ledger" };
     ticker = setInterval(() => {
       const p = first ? progress[first.guid] : undefined;
       if (!first || !p) return;
       p.done = Math.min(p.total, p.done + 1);
+      p.entity = ["ledger", "stock_item", "voucher"][Math.floor((p.done / p.total) * 3)] ?? "voucher";
       if (p.done >= p.total) setScenario("ok");
     }, 1500);
   }
@@ -114,7 +115,7 @@ const front = await startWebServer({
   app: { port: () => NEXT_PORT, secret: proxySecret }, devApp: true,
 });
 
-let next: ChildProcess | null = spawn("npm", ["run", "dev", "--", "-p", String(NEXT_PORT), "-H", "127.0.0.1"], {
+let next: ChildProcess | null = spawn("npm", ["run", process.env["MOCK_PROD"] === "1" ? "start" : "dev", "--", "-p", String(NEXT_PORT), "-H", "127.0.0.1"], {
   cwd: WEB_DIR, stdio: "inherit", shell: true,
   env: { ...process.env, AGENT_API_URL: `http://127.0.0.1:${front.port}`, AGENT_API_TOKEN: bearer, TALLYSYNC_PROXY_SECRET: proxySecret, NEXT_TELEMETRY_DISABLED: "1" },
 });

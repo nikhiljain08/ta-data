@@ -17,7 +17,7 @@ describe("the query layer source has no write path", () => {
   });
   it("the only pragmas are the read-only lock and the unlock key", () => {
     const pragmas = files.flatMap((x) => [...x.text.matchAll(/pragma\(\s*([^)]*)\)/g)].map((m) => `${x.f}: ${m[1]}`));
-    expect(pragmas.sort()).toEqual(['db.ts: "busy_timeout = 5000"', 'db.ts: "query_only = ON"', 'db.ts: "user_version", { simple: true }', "db.ts: pragma"]);
+    expect(pragmas.sort()).toEqual(['db.ts: "busy_timeout = 5000"', 'db.ts: "cache_size = -65536"', 'db.ts: "query_only = ON"', 'db.ts: "user_version", { simple: true }', "db.ts: pragma"]);
   });
   it("opens the database read-only and never imports the writer", () => {
     expect(readFileSync(join(DIR, "db.ts"), "utf8")).toMatch(/readonly: true, fileMustExist: true/);

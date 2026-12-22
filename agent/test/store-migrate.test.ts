@@ -7,6 +7,37 @@ const version = (db: Database.Database): number => db.pragma("user_version", { s
 const tables = (db: Database.Database): string[] =>
   (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map((r) => r.name);
 
+describe("real migrations", () => {
+  it("the voucher flags index exists (the list totals need it to stay fast at 100,000 vouchers)", () => {
+    const db = new Database(":memory:");
+    migrate(db, MIGRATIONS);
+    const idx = db.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND name='vouchers_flags_idx'").get() as { sql: string } | undefined;
+    expect(idx?.sql).toContain("(company_id, is_cancelled, is_optional)");
+    const plan = (db.prepare("EXPLAIN QUERY PLAN SELECT count(*) FROM vouchers x WHERE x.company_id = 1 AND x.is_cancelled = 0 AND x.is_optional = 0").all() as { detail: string }[]).map((r) => r.detail).join(" ");
+    expect(plan).toContain("COVERING INDEX vouchers_flags_idx");
+  });
+});
+
+describe("stock summary flag migration", () => {
+  it("a company whose stock was already filled before the update counts as read; one with only zeros does not", () => {
+    const db = new Database(":memory:");
+    migrate(db, MIGRATIONS.slice(0, 4));
+    db.exec(`INSERT INTO companies (id, guid, name, books_from) VALUES (1, 'a', 'Filled', '20240401'), (2, 'b', 'Zeros', '20240401');
+      INSERT INTO stock_items (company_id, name, closing_value, synced_at) VALUES (1, 'Pipe', 5, '2026-12-01T00:00:00.000Z'), (1, 'Bolt', 0, '2026-12-02T00:00:00.000Z'), (2, 'Nut', 0, '2026-12-02T00:00:00.000Z')`);
+    migrate(db, MIGRATIONS);
+    expect(db.prepare("SELECT name, stock_synced_at AS t FROM companies ORDER BY id").all()).toEqual([{ name: "Filled", t: "2026-12-01T00:00:00.000Z" }, { name: "Zeros", t: null }]);
+  });
+  it("adds a nullable stock_synced_at to companies, null for existing companies, without touching rows", () => {
+    const db = new Database(":memory:");
+    migrate(db, MIGRATIONS.slice(0, 4));
+    db.prepare("INSERT INTO companies (guid, name, books_from) VALUES ('g', 'Old Co', '20240401')").run();
+    migrate(db, MIGRATIONS);
+    const cols = db.prepare("PRAGMA table_info(companies)").all() as { name: string; notnull: number }[];
+    expect(cols.find((c) => c.name === "stock_synced_at")).toMatchObject({ notnull: 0 });
+    expect(db.prepare("SELECT name, stock_synced_at FROM companies").get()).toEqual({ name: "Old Co", stock_synced_at: null });
+  });
+});
+
 describe("migrate", () => {
   it("runs every migration on an empty database and records the version in user_version", () => {
     const db = new Database(":memory:");

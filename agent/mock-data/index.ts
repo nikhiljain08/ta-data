@@ -456,6 +456,9 @@ export function buildMockStore(path: string, keyHex: string, now: Date, size: "f
   };
   const twoDaysAgo = new Date(now.getTime() - 2 * 86_400_000).toISOString();
   raw("UPDATE sync_runs SET started_at = ?, finished_at = ? WHERE company_id = (SELECT id FROM companies WHERE guid = 'mock-services')", twoDaysAgo, twoDaysAgo);
-  store.recordFailure("mock-exports", "vouchers", "Tally did not answer in time (mock error).");
+  raw("UPDATE sync_checkpoints SET updated_at = ? WHERE company_id = (SELECT id FROM companies WHERE guid = 'mock-services')", twoDaysAgo);
+  // Traders has filled stock values, so its Stock Summary counts as read (a zero there is a real zero); Contracts has stock items but none read.
+  raw("UPDATE companies SET stock_synced_at = ? WHERE guid = 'mock-traders'", now.toISOString());
+  store.recordFailure("mock-exports", "vouchers", "TallyTimeout");
   return { store, close: () => store.close() };
 }

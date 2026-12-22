@@ -1,4 +1,4 @@
-import { DATA_RUN } from "./kpis";
+import { LAST_SYNC } from "./kpis";
 import type { Sql } from "./db";
 import type { CompanySyncHealth, EntitySync, SyncHealth, SyncStatus } from "./types";
 
@@ -29,7 +29,7 @@ interface EntityRaw {
 
 export function syncHealth(sql: Sql, now: Date, staleAfterMs: number): SyncHealth {
   const cos = sql.all<{ id: number; name: string; last_sync_at: string | null }>(
-    `SELECT c.id AS id, c.name AS name, (SELECT max(r.finished_at) FROM sync_runs r WHERE r.company_id = c.id AND ${DATA_RUN}) AS last_sync_at
+    `SELECT c.id AS id, c.name AS name, ${LAST_SYNC} AS last_sync_at
        FROM companies c ORDER BY c.name COLLATE NOCASE, c.id`,
   );
   const companies: CompanySyncHealth[] = cos.map((c) => {
@@ -48,6 +48,7 @@ export function syncHealth(sql: Sql, now: Date, staleAfterMs: number): SyncHealt
       companyId: c.id, name: c.name, status, lastSyncAt: c.last_sync_at,
       lastError: failing === undefined ? null : { at: failing.run_at ?? "", entity: failing.entity, message: failing.error ?? "" },
       entities,
+      skipped: sql.all<{ entity: string; count: number }>("SELECT entity, count(*) AS count FROM skipped_records WHERE company_id = @c GROUP BY entity ORDER BY entity", { c: c.id }),
       counts: sql.get<Record<string, number>>(COUNTS, { c: c.id }) ?? {},
     };
   });

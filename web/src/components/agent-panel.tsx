@@ -19,7 +19,7 @@ export type AgentSnapshot = {
   state: AgentState;
   companies: { guid: string; name: string }[];
   selected: string[] | null;
-  progress: Record<string, { done: number; total: number }>;
+  progress: Record<string, { done: number; total: number; entity?: string }>;
   update?: { state: UpdateState; version: string; mode: string; components?: Components };
   pinSet?: boolean | null;
 };
@@ -55,10 +55,10 @@ export function useAgentState() {
 export const card = "rounded-xl border border-border bg-card p-4 space-y-3";
 export const btn = "h-8 rounded-md border border-border bg-background px-3 text-sm hover:bg-muted disabled:opacity-50";
 export const primary = "h-8 rounded-md bg-primary px-3 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-50";
-const input = "h-8 rounded-md border border-border bg-background px-2 text-sm";
+export const input = "h-8 rounded-md border border-border bg-background px-2 text-sm";
 
 export function Chip({ tone, children }: { tone: "ok" | "warn" | "bad" | "info"; children: React.ReactNode }) {
-  const t = { ok: "bg-emerald-500/10 text-emerald-600", warn: "bg-amber-500/10 text-amber-600", bad: "bg-red-500/10 text-red-600", info: "bg-muted text-muted-foreground" }[tone];
+  const t = { ok: "bg-success text-success", warn: "bg-warning text-warning", bad: "bg-danger text-danger", info: "bg-muted text-muted-foreground" }[tone];
   return <span className={cn("rounded-full px-2 py-0.5 text-xs", t)}>{children}</span>;
 }
 
@@ -128,13 +128,13 @@ export function Pin({ pinSet, onSave }: { pinSet: boolean; onSave: (pin: string,
             {pinSet ? "Change PIN" : "Set PIN"}
           </button>
         </div>
-        {msg && <p role={msg.ok ? "status" : "alert"} className={cn("text-xs", msg.ok ? "text-muted-foreground" : "text-red-600")}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} className={cn("text-xs", msg.ok ? "text-muted-foreground" : "text-danger")}>{msg.text}</p>}
       </div>
     </section>
   );
 }
 
-function Backup() {
+export function Backup() {
   const [pass, setPass] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ ok: boolean; text: string } | null>(null);
@@ -157,12 +157,12 @@ function Backup() {
         <button className={btn} disabled={busy || pass.length < 8} onClick={() => void run("backup")()}>Back up…</button>
         <button className={btn} disabled={busy || pass.length < 8} onClick={() => void run("restore")()}>Restore…</button>
       </div>
-      {res && <p role={res.ok ? "status" : "alert"} className={cn("text-xs", res.ok ? "text-muted-foreground" : "text-red-600")}>{res.text}</p>}
+      {res && <p role={res.ok ? "status" : "alert"} className={cn("text-xs", res.ok ? "text-muted-foreground" : "text-danger")}>{res.text}</p>}
     </section>
   );
 }
 
-function Updates({ u, act }: { u: NonNullable<AgentSnapshot["update"]>; act: (n: string) => Promise<Reply<unknown>> }) {
+export function Updates({ u, act }: { u: NonNullable<AgentSnapshot["update"]>; act: (n: string) => Promise<Reply<unknown>> }) {
   const s = u.state;
   const c = u.components;
   const text = s.kind === "checking" ? "Checking for updates" : s.kind === "downloading" ? `Downloading ${s.percent}%` : s.kind === "ready" ? "Update ready: restart to install" : s.kind === "error" ? "Could not check for updates" : s.kind === "upToDate" ? "Up to date" : s.kind === "idle" ? (s.note ?? "") : "";
@@ -182,14 +182,14 @@ function Updates({ u, act }: { u: NonNullable<AgentSnapshot["update"]>; act: (n:
   );
 }
 
-const OUTCOME: Record<string, { text: string; tone: "ok" | "warn" | "bad" }> = {
+export const OUTCOME: Record<string, { text: string; tone: "ok" | "warn" | "bad" }> = {
   ok: { text: "OK", tone: "ok" }, timeout: { text: "Timed out", tone: "bad" }, unreachable: { text: "Tally not reachable", tone: "bad" },
   "app-error": { text: "Tally error", tone: "bad" }, empty: { text: "Empty reply", tone: "warn" }, "too-large": { text: "Reply too large", tone: "bad" },
   blocked: { text: "Blocked (not read-only)", tone: "bad" }, error: { text: "Error", tone: "bad" },
 };
 const kb = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
-function ActivityLog() {
+export function ActivityLog() {
   const [rows, setRows] = useState<Activity[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -204,7 +204,7 @@ function ActivityLog() {
       <p className="text-xs text-muted-foreground">The last requests sent to Tally. Only reads. A slow or failed request shows here at once.</p>
       {rows === null ? null : rows.length === 0 ? <p className="text-sm text-muted-foreground">Nothing sent to Tally yet.</p> : (
         <div className="overflow-x-auto"><table className="w-full text-xs">
-          <thead className="text-left text-muted-foreground"><tr><th className="py-1 pr-3">Time</th><th className="pr-3">Request</th><th className="pr-3">Took</th><th className="pr-3">Reply</th><th>Result</th></tr></thead>
+          <thead className="text-left text-muted-foreground"><tr><th scope="col" className="py-1 pr-3">Time</th><th scope="col" className="pr-3">Request</th><th scope="col" className="pr-3">Took</th><th scope="col" className="pr-3">Reply</th><th scope="col">Result</th></tr></thead>
           <tbody>{rows.map((r, i) => (
             <tr key={`${r.at}-${i}`} className="border-t border-border">
               <td className="py-1 pr-3">{new Date(r.at).toLocaleTimeString("en-IN")}</td>
@@ -231,80 +231,6 @@ export function useAct() {
   return { act, msg };
 }
 
-// Top of the Sync Center: connection state, setup steps while unfinished, pause / sync now, progress per company.
-export function AgentStatus() {
-  const { data: s, error, refetch } = useAgentState();
-  const { act, msg } = useAct();
-  const [skipPin, setSkipPin] = useState(false);
-  if (!s) return error ? <p role="alert" className="text-sm text-red-600">{error.message}</p> : null;
-  if (s.state === "tally-not-found") return <TallyOff onRetry={() => void act("retry")} />;
-  if (s.state === "choose-companies") return <Companies first all={s.companies} selected={[]} onSave={(g) => void act("choose-companies", { guids: g })} />;
-  const paused = s.state === "paused";
-  const needPin = s.pinSet === false && !skipPin;
-  const running = Object.entries(s.progress).filter(([, p]) => p.total > 0 && p.done < p.total);
-  return (
-    <>
-    {needPin && (
-      <div className="space-y-2">
-        <Pin pinSet={false} onSave={async (pin, current) => { const r = await agentCall<unknown>("set-pin", { pin, current }); void refetch(); return r.ok ? null : r.error; }} />
-        <button className="text-xs text-muted-foreground underline" onClick={() => setSkipPin(true)}>Skip for now</button>
-      </div>
-    )}
-    <section className={card} aria-label="Agent">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Agent</h2>
-          {s.state === "tally-busy" ? <Chip tone="warn">Tally busy</Chip> : paused ? <Chip tone="info">Paused</Chip> : <Chip tone="ok">{s.state === "syncing" ? "Syncing" : "Tally online"}</Chip>}
-        </div>
-        <div className="flex gap-2">
-          <button className={btn} onClick={() => void act(paused ? "resume" : "pause")}>{paused ? "Resume" : "Pause"}</button>
-          <button
-            className={`${primary} disabled:cursor-not-allowed disabled:opacity-60`}
-            disabled={s.state === "syncing"}
-            title={s.state === "syncing" ? "A sync is already running. The next one starts when it finishes." : s.state === "tally-busy" ? "Tally was slow, so the agent is resting. It starts again by itself; this asks it to try now." : "Check Tally for changes now"}
-            onClick={() => void act("sync-now")}
-          >
-            {s.state === "syncing" ? "Syncing…" : "Sync now"}
-          </button>
-        </div>
-      </div>
-      {running.map(([g, p]) => {
-        const pct = Math.round((p.done / p.total) * 100);
-        return (
-          <div key={g} className="space-y-1">
-            <div className="flex justify-between text-xs text-muted-foreground"><span>{s.companies.find((c) => c.guid === g)?.name ?? "Company"}</span><span>{p.done} of {p.total} windows · {pct}%</span></div>
-            <div className="h-1.5 rounded bg-muted"><div className="h-1.5 rounded bg-primary" style={{ width: `${pct}%` }} /></div>
-          </div>
-        );
-      })}
-      {msg && <p role="alert" className="text-xs text-red-600">{msg}</p>}
-    </section>
-    </>
-  );
-}
-
-// Bottom of the Sync Center: what Tally was asked, then the settings blocks.
-export function AgentSettings() {
-  const { data: s } = useAgentState();
-  const { act } = useAct();
-  const { refetch } = useAgentState();
-  if (!s || s.state === "tally-not-found" || s.state === "choose-companies") return null;
-  return (
-    <div className="space-y-4">
-      <ActivityLog />
-      <h2 className="pt-2 text-sm font-semibold text-foreground">Settings</h2>
-      <Companies key={(s.selected ?? []).join(",") + "|" + s.companies.map((c) => c.guid).join(",")} all={s.companies} selected={s.selected ?? s.companies.map((c) => c.guid)} onSave={(g) => void act("choose-companies", { guids: g })} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {s.pinSet !== null && s.pinSet !== undefined && (
-          <Pin key={String(s.pinSet)} pinSet={s.pinSet} onSave={async (pin, current) => { const r = await agentCall<unknown>("set-pin", { pin, current }); void refetch(); return r.ok ? null : r.error; }} />
-        )}
-        <Backup />
-      </div>
-      {s.update && <Updates u={s.update} act={act} />}
-    </div>
-  );
-}
-
 export const WIZARD_KEY = "ts-wizard";
 export const PIN_SKIPPED_KEY = "ts-pin-skipped";
 
@@ -327,7 +253,7 @@ export function SetupBanner() {
     if (goWelcome && !pathname.startsWith("/welcome")) router.replace("/welcome");
   }, [goWelcome, pathname, router]);
   if (!s || goWelcome) return null;
-  const cls = "block bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400";
-  if (s.pinSet === false) return <Link href="/sync" className={cls}>Set a sign-in PIN so only you can open this website. Set it in the Sync Center →</Link>;
+  const cls = "block print:hidden bg-warning px-4 py-2 text-center text-sm text-warning";
+  if (s.pinSet === false) return <Link href="/settings" className={cls}>Set a sign-in PIN so only you can open this website. Set it in Settings →</Link>;
   return null;
 }

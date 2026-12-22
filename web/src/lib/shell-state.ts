@@ -12,6 +12,8 @@ export function deriveShellState(input: {
   if (!agentState) return null;
   if (agentState === "syncing") return "syncing";
   if (agentState === "choose-companies") return "never-synced";
+  // Not read yet: saying "nothing synced" here would flash a false alarm on every page load.
+  if (lastSyncAt === undefined) return null;
   const level = freshnessLevel(lastSyncAt, now);
   if (level === "never") return "never-synced";
   if (agentState === "tally-not-found") return "tally-off";

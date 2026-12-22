@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDashboard } from "@/hooks/use-tally-data";
+import { progressLabel, progressPercent, entityLabel } from "@/lib/agent-text";
+import { countRows } from "@/lib/welcome-text";
 import { agentCall, useAgentState, useAct, Pin, Companies, TallyOff, primary, card, WIZARD_KEY, PIN_SKIPPED_KEY } from "@/components/agent-panel";
 
 const STEPS = ["Welcome", "Sign-in PIN", "Connect Tally", "Companies", "First sync", "Done"] as const;
@@ -22,7 +25,7 @@ export function Welcome() {
     setReady(true);
   }, []);
   if (!ready) return null;
-  if (!s) return <Shell step={0}>{error ? <p role="alert" className="text-sm text-red-600">{error.message}</p> : <p className="text-sm text-muted-foreground">Checking TallySync…</p>}</Shell>;
+  if (!s) return <Shell step={0}>{error ? <p role="alert" className="text-sm text-danger">{error.message}</p> : <p className="text-sm text-muted-foreground">Checking TallySync…</p>}</Shell>;
 
   const syncing = Object.entries(s.progress).filter(([, p]) => p.total > 0 && p.done < p.total);
   const finish = () => { localStorage.removeItem(WIZARD_KEY); router.replace("/"); };
@@ -57,13 +60,14 @@ export function Welcome() {
       <Shell step={4}>
         <section className={card} aria-label="First sync">
           <h2 className="text-sm font-semibold text-foreground">First sync is running</h2>
-          <p className="text-xs text-muted-foreground">This can take several minutes for a large company. You can leave this page: setup is saved and syncing continues.</p>
+          <p className="text-xs text-muted-foreground">A small company takes a minute or two. A big one, with many years of vouchers, can take 15 minutes or more. You can leave this page: setup is saved and syncing continues.</p>
+          <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">Tally is slow when it hands over a lot of data. This is normal. Please leave Tally open.</p>
           {syncing.length === 0 ? <p className="text-sm text-muted-foreground">Starting…</p> : syncing.map(([g, p]) => {
-            const pct = Math.round((p.done / p.total) * 100);
+            const pct = progressPercent(p);
             return (
-              <div key={g} className="space-y-1">
-                <div className="flex justify-between text-xs text-muted-foreground"><span>{s.companies.find((c) => c.guid === g)?.name ?? "Company"}</span><span>{pct}%</span></div>
-                <div className="h-1.5 rounded bg-muted"><div className="h-1.5 rounded bg-primary" style={{ width: `${pct}%` }} /></div>
+              <div key={g} className="space-y-1" aria-live="polite">
+                <div className="flex justify-between gap-2 text-xs text-muted-foreground"><span className="font-medium text-foreground">{s.companies.find((c) => c.guid === g)?.name ?? "Company"}</span><span>{progressLabel(p)}</span></div>
+                <div className="h-1.5 rounded bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-1.5 rounded bg-primary" style={{ width: `${pct}%` }} /></div>
               </div>
             );
           })}
@@ -72,18 +76,34 @@ export function Welcome() {
       </Shell>
     );
   }
+  return <Shell step={5}><Done onFinish={finish} /></Shell>;
+}
+
+function Done({ onFinish }: { onFinish: () => void }) {
+  const { data } = useDashboard();
+  const rows = countRows((data as { entityCounts?: Record<string, number> } | undefined)?.entityCounts);
   return (
-    <Shell step={5}>
+    <>
       <h1 className="text-xl font-semibold text-foreground">You&#8217;re all set</h1>
       <p className="text-sm text-muted-foreground">Your companies are synced and will keep updating on their own. Open TallySync from the tray icon any time.</p>
-      <button className={primary} onClick={finish}>Open the dashboard</button>
-    </Shell>
+      {rows.length > 0 && (
+        <section className={card} aria-label="What was synced">
+          <h2 className="text-sm font-semibold text-foreground">What was synced</h2>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
+            {rows.map((r) => (
+              <div key={r.key} className="flex justify-between gap-2 border-b border-border py-1"><dt className="capitalize text-muted-foreground">{entityLabel(r.key)}</dt><dd className="num font-medium text-foreground">{r.count.toLocaleString("en-IN")}</dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
+      <button className={primary} onClick={onFinish}>Open the dashboard</button>
+    </>
   );
 }
 
 function Shell({ step, children }: { step: number; children: React.ReactNode }) {
   return (
-    <div className="h-full overflow-auto bg-background">
+    <main className="h-full overflow-auto bg-background">
       <div className="mx-auto max-w-xl space-y-6 px-4 py-10">
         <ol className="flex items-center gap-1 text-[11px]" aria-label="Setup steps">
           {STEPS.map((label, i) => (
@@ -95,6 +115,6 @@ function Shell({ step, children }: { step: number; children: React.ReactNode }) 
         </ol>
         <div className="space-y-4">{children}</div>
       </div>
-    </div>
+    </main>
   );
 }

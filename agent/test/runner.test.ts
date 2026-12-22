@@ -41,8 +41,9 @@ function setup(o: Partial<AgentConfig> & { now?: () => number } = {}, respond: (
     }
     batches.push(b);
   };
-  const runner = new Runner({ tally, governor: new Governor(c, new FakeClock()), store, sink, cfg: c, guidOf: (n) => `guid-of-${n}`, now });
-  return { runner, store, batches, sent, state, w };
+  const skipped: string[][] = [];
+  const runner = new Runner({ onSkipped: (_g, _e, keys) => void skipped.push(keys), tally, governor: new Governor(c, new FakeClock()), store, sink, cfg: c, guidOf: (n) => `guid-of-${n}`, now });
+  return { runner, skipped, store, batches, sent, state, w };
 }
 
 describe("Runner.runWindow", () => {
@@ -189,6 +190,23 @@ describe("ledger balances come from Tally's Group Summary reports", () => {
   });
 });
 
+describe("stock summary signal for the real-zero flag", () => {
+  const stockRow = "<DSPACCNAME><DSPDISPNAME>Pipe</DSPDISPNAME></DSPACCNAME><DSPSTKINFO><DSPSTKCL><DSPCLQTY>4.00 PCS</DSPCLQTY><DSPCLRATE></DSPCLRATE><DSPCLAMTA>-1000.00</DSPCLAMTA></DSPSTKCL></DSPSTKINFO>";
+  it("a parsed Stock Summary reply gives a map (even an empty one); a skipped stock gives null", async () => {
+    const full = setup({}, () => `<ENVELOPE>${stockRow}</ENVELOPE>`);
+    expect((await full.runner.refreshBalances("Acme", "20240401", "20260101", [], true, "steady")).stock?.get("Pipe")?.value).toBe("1000");
+    const empty = setup({}, () => "<ENVELOPE></ENVELOPE>");
+    expect((await empty.runner.refreshBalances("Acme", "20240401", "20260101", [], true, "steady")).stock).toEqual(new Map());
+    const skipped = setup({}, () => "<ENVELOPE></ENVELOPE>");
+    expect((await skipped.runner.refreshBalances("Acme", "20240401", "20260101", [], false, "steady")).stock).toBeNull();
+    expect(skipped.sent).toHaveLength(0);
+  });
+  it("a failed Stock Summary request throws, so no result reaches the store and nothing is flagged", async () => {
+    const t = setup({}, () => new TallyTimeout("slow"));
+    await expect(t.runner.refreshBalances("Acme", "20240401", "20260101", [], true, "steady")).rejects.toBeInstanceOf(TallyTimeout);
+  });
+});
+
 describe("cool-off after a very slow answer", () => {
   it("pauses balance refresh for coolOffWaitMs, then allows it again", async () => {
     let clock = 0;
@@ -243,5 +261,26 @@ describe("cool-off after a very slow answer", () => {
     await t.runner.runWindow(t.w, "initial");
     expect(t.sent[0]).toContain(`>= ${resumedAt + 1}`);
     expect(t.store.checkpoint("Acme", "units")).toBe(20);
+  });
+});
+
+describe("records that cannot be read", () => {
+  const xml = `<ENVELOPE><BODY><DATA><COLLECTION><UNIT NAME="good"><GUID>g1</GUID><ALTERID>1</ALTERID></UNIT><UNIT NAME="bad"><GUID>g2</GUID><ALTERID>two</ALTERID></UNIT></COLLECTION></DATA></BODY></ENVELOPE>`;
+  it("are told by key, and the rest is stored", async () => {
+    const t = setup({}, () => xml);
+    await t.runner.runWindow(t.w, "initial");
+    expect(t.batches.flatMap((b) => b.records.map((r) => r["name"]))).toEqual(["good"]);
+    expect(t.skipped).toEqual([["bad"]]);
+  });
+  it("are told also when storing the window fails", async () => {
+    const t = setup({}, () => xml);
+    t.state.failAt = 1;
+    await expect(t.runner.runWindow(t.w, "initial")).rejects.toThrow("cloud down");
+    expect(t.skipped).toEqual([["bad"]]);
+  });
+  it("a clean window tells nothing", async () => {
+    const t = setup();
+    await t.runner.runWindow(t.w, "initial");
+    expect(t.skipped).toEqual([]);
   });
 });
