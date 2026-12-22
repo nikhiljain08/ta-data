@@ -37,6 +37,10 @@ describe("selectReleaseFiles", () => {
     "release/win-unpacked/TallySync Agent.exe",
     "release/win-unpacked/resources/app.asar",
   ];
+  it("with a signing key the small installer is part of every release", () => {
+    expect(selectReleaseFiles([...listing, "release/TallySyncSetup.exe"], true)).toContain("release/TallySyncSetup.exe");
+    expect(() => selectReleaseFiles(listing, true)).toThrow(/TallySyncSetup/);
+  });
   it("picks the installer, latest.yml and the blockmap, nothing else", () => {
     expect(selectReleaseFiles(listing).sort()).toEqual([
       "release/TallySyncAgentSetup.exe",

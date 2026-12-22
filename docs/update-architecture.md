@@ -1,6 +1,6 @@
 # Layered install and upgrade (D67)
 
-State: `web` and `agent` upgrades are built (D80 has the exact rules). Still to do: the signing key, the first releases, and the small installer. `runtime` changes only with an installer.
+State: `web` and `agent` upgrades are built (D80 has the exact rules). The small installer is built (D84). Still to do: the signing key and the first releases. `runtime` changes only with an installer.
 
 Goal: the installer never changes just because the website or the logic did. Three layers, each shipped and upgraded on its own.
 
@@ -22,7 +22,7 @@ The launcher starts the newest verified `agent` payload from `userData/component
 
 ## Flows
 
-- Install: a small installer (like the Windows Media Creation Tool) calls `check-update` with nothing installed, downloads `runtime`, `agent` and `web`, verifies, and shows progress. Offline: it says so and can be run again.
+- Install: a small installer (like the Windows Media Creation Tool) calls `check-update` with nothing installed, downloads and verifies `runtime` and shows progress; the app then gets the newest `agent` and `web` itself while the installer's window shows its steps (D84). Offline: it says so and can be run again.
 - Upgrade: the agent checks daily. The website shows "Upgrade available" with the layers it will change. One click downloads everything in the plan to a staging folder, verifies it, swaps atomically and restarts only what changed: `web` restarts its own process; `agent` restarts between sync cycles and resumes from the saved window ledger; `runtime` only on a real restart. A failed health check rolls back to the kept version.
 - Compatibility is enforced both ways: an old agent ignores a web bundle it cannot serve, and the website says an agent upgrade is needed.
 

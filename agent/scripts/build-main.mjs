@@ -14,6 +14,8 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+// publish.mjs --version: the app, the agent in it and layer.json must all say the same.
+if (process.env.TALLYSYNC_BUILD_VERSION) pkg.version = process.env.TALLYSYNC_BUILD_VERSION;
 // launcher.js is the runtime layer: only the installer brings it. index.js is the agent layer.
 for (const name of ["launcher", "index"]) {
   await build({

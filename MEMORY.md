@@ -137,7 +137,9 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## Layered install and update (D67, D80), state on 2026-12-22
 - Built and tested with the real build under a stand-in for Electron (`agent/test/update-e2e.test.ts`): website switched without a restart, broken website undone, broken agent undone with its data, good agent takes over. Settings shows the version of each part.
-- Not done: the owner has to make the signing key and add the public half to `SHIPPED_KEYS` (`agent/src/config/update-config.ts`); until then updates are off. First release of each layer not published. No small bootstrap installer: today's installer carries all three layers. Nothing of this has run on a real Windows PC.
+- Small installer built (D84). The CI job `Windows install test` runs it on a Windows Server 2025 machine with the real app and real Electron: changed answer and changed file refused, app installed, newest website and agent in use after about 35 s, uninstall keeps the data. No Tally there, and it is not a user's PC (no SmartScreen or antivirus check).
+- Its first run found two faults, both fixed: the open app did not answer an installer that was run again (5 minutes of waiting), and a cut-off download stayed in the temp folder.
+- Not done: the owner has to make the signing key and add the public half to `SHIPPED_KEYS` (`agent/src/config/update-config.ts`); until then updates are off and the small installer cannot be built for release. First releases not published.
 - Installed copies from before the launcher cannot start downloaded parts: they need one new installer first.
 ## Layered install and update (D67): what is built and what is missing (checked in code, 2026-12-22)
 - Built and tested: `check-update` resolver, publish script with signing (`release-service/`), agent check, download, hash and signature check, unpack, version store, undo (`agent/src/main/components/`), Settings buttons.

@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import {
   DOWNLOADS_REPO, INSTALLER_NAME, checkSigning, downloadUrl, isNewerThan, parseEnvFile, parseVersion, selectReleaseFiles, signingEnv, buildEnvFor,
 } from "./publish-lib.mjs";
+import { shippedConfig, SMALL_INSTALLER_NAME } from "./installer-lib.mjs";
 
 const AGENT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -76,14 +77,19 @@ if (publish) {
 
 console.log(`Agent version ${version}`);
 const dir = join("release", `v${version}`); // fresh folder, so old installers are never published
-sh("npm run build");
+sh("npm run build", { TALLYSYNC_BUILD_VERSION: version });
 sh(`npx electron-builder --win --publish never -c.extraMetadata.version=${version} -c.directories.output=${dir}`, signingEnv(buildEnv()));
 
+const hasKeys = (await shippedConfig()).keys.length > 0;
 let files;
-try { files = selectReleaseFiles(filesIn(join(AGENT, dir))); } catch (e) { die(e.message); }
+// The small installer goes into every release, so that its link always works. It needs the public signing key (D84).
+if (hasKeys) sh(`node scripts/build-installer.mjs --out "${join(dir, SMALL_INSTALLER_NAME)}"`);
+else console.warn("\nWARNING: no public signing key in SHIPPED_KEYS, so the small installer was not built.");
+try { files = selectReleaseFiles(filesIn(join(AGENT, dir)), hasKeys); } catch (e) { die(e.message); }
 console.log(`\nBuilt:\n${files.join("\n")}`);
 if (!publish) { console.log("\n--no-publish: nothing uploaded."); process.exit(0); }
 
 try { gh(["release", "create", `v${version}`, ...files, "-R", DOWNLOADS_REPO, "--title", version, "--notes", "", "--latest"]); }
 catch { gh(["release", "upload", `v${version}`, ...files, "-R", DOWNLOADS_REPO, "--clobber"]); }
+if (hasKeys) console.log(`\nNow tell the release service, or the small installer keeps installing the version before:\n  node release-service/scripts/publish.mjs publish --installer agent/${dir.replaceAll("\\", "/")}/${INSTALLER_NAME} --version ${version}`);
 console.log(`\nPublished ${version}.\nDownload URL (never changes): ${downloadUrl(INSTALLER_NAME)}`);

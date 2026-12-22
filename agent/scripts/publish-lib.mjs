@@ -25,8 +25,8 @@ export function isNewerThan(next, latest) {
 
 const base = (p) => p.split(/[\\/]/).pop() ?? p;
 
-/** Installer, latest.yml and blockmap from a build folder listing. Throws when one is missing. */
-export function selectReleaseFiles(paths) {
+/** Installer, latest.yml, blockmap and (with `small`) the small installer from a build folder listing. Throws when one is missing. */
+export function selectReleaseFiles(paths, small = false) {
   const pick = (test) => paths.filter((p) => test(base(p)));
   const installer = pick((n) => n === INSTALLER_NAME);
   const blockmap = pick((n) => n === `${INSTALLER_NAME}.blockmap`);
@@ -34,7 +34,10 @@ export function selectReleaseFiles(paths) {
   if (!installer.length) throw new Error(`The installer ${INSTALLER_NAME} was not built.`);
   if (!latest.length) throw new Error("latest.yml was not built.");
   if (!blockmap.length) throw new Error(`${INSTALLER_NAME}.blockmap was not built.`);
-  return [...installer, ...latest, ...blockmap];
+  if (!small) return [...installer, ...latest, ...blockmap];
+  const setup = pick((n) => n === "TallySyncSetup.exe");
+  if (!setup.length) throw new Error("TallySyncSetup.exe was not built.");
+  return [...installer, ...latest, ...blockmap, ...setup];
 }
 
 export function checkSigning(env, unsigned) {
