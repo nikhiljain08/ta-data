@@ -203,7 +203,7 @@ export function AppShell({ children }: SidebarProps) {
 
   return (
     <MobileNavContext.Provider value={mobileNavCtx}>
-      <div className="flex h-screen overflow-hidden bg-background">
+      <div className="print-flow flex h-screen overflow-hidden bg-background">
 
         {/* Mobile backdrop */}
         <AnimatePresence>
@@ -224,7 +224,7 @@ export function AppShell({ children }: SidebarProps) {
           ref={sidebarRef as React.RefObject<HTMLElement>}
           style={{ width: effectiveWidth }}
           className={cn(
-            "group flex flex-col h-full bg-sidebar border-r border-sidebar-border select-none",
+            "group flex flex-col h-full bg-sidebar border-r border-sidebar-border select-none print:hidden",
             // Mobile: fixed overlay, slide from left
             "fixed inset-y-0 left-0 z-50",
             "transition-[transform,width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
@@ -443,7 +443,7 @@ export function AppShell({ children }: SidebarProps) {
         )}
 
         {/* Main content — on mobile takes full width since sidebar is fixed */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div className="print-flow flex-1 flex flex-col min-w-0 overflow-hidden">
           {children}
         </div>
       </div>

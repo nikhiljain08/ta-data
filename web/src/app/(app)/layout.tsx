@@ -9,7 +9,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Topbar />
       <SetupBanner />
       <ShellBanner />
-      <main className="flex-1 overflow-auto">
+      <main className="print-flow flex-1 overflow-auto">
         {children}
       </main>
     </AppShell>

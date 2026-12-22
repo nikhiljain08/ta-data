@@ -43,7 +43,7 @@ const navItems: CommandItem[] = [
   { id: "customers", label: "Customers", sublabel: "Receivables & party ledgers", icon: Users, category: "Navigation", href: "/customers" },
   { id: "suppliers", label: "Suppliers", sublabel: "Payables & creditors", icon: Truck, category: "Navigation", href: "/suppliers" },
   { id: "stock", label: "Stock & Inventory", sublabel: "Item positions & movement", icon: Package, category: "Navigation", href: "/stock" },
-  { id: "reports", label: "Reports", sublabel: "P&L, GST, aging reports", icon: FileText, category: "Navigation", href: "/reports" },
+  { id: "reports", label: "Reports", sublabel: "Trial balance, day book, registers, outstanding", icon: FileText, category: "Navigation", href: "/reports" },
   { id: "companies", label: "Companies", sublabel: "Connected Tally companies", icon: Building2, category: "Navigation", href: "/companies" },
 ];
 

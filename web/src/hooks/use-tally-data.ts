@@ -12,6 +12,9 @@ export interface Company {
   color: string;
   syncStatus: "live" | "delayed";
   lastSync: string;
+  /** ISO time of the last sync that carried data; null = never. */
+  lastSyncAt?: string | null;
+  hasData?: boolean;
   revenue: number;
   profit: number;
   receivables: number;

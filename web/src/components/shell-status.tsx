@@ -25,7 +25,7 @@ export function BannerView({ state }: { state: ShellState }) {
     <Link
       href="/sync"
       role="status"
-      className="block bg-warning px-4 py-2 text-center text-sm text-warning hover:underline"
+      className="block print:hidden bg-warning px-4 py-2 text-center text-sm text-warning hover:underline"
     >
       {TEXT[state]}
     </Link>

@@ -264,3 +264,15 @@
     transform: translateY(0);
   }
 }
+
+/* Print: the shell steps aside and the page flows over as many sheets as it needs. */
+@media print {
+  .print-flow {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body {
+    background: white;
+  }
+}
