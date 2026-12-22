@@ -17,7 +17,8 @@ type LedgerView = ReturnType<typeof adaptLedger> & { name?: string; parent?: str
 
 async function fetchLedger(id: string): Promise<LedgerView | null> {
   const res = await fetch(`/w/api/data/ledger/${id}`);
-  if (!res.ok) return null;
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error("read failed");
   return res.json();
 }
 
@@ -26,9 +27,16 @@ const th = "px-4 py-2 text-[10px] uppercase text-muted-foreground font-medium";
 export default function LedgerDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: l, isLoading } = useQuery({ queryKey: ["ledger-detail", params.id], queryFn: () => fetchLedger(params.id) });
+  const { data: l, isLoading, isError, refetch } = useQuery({ queryKey: ["ledger-detail", params.id], queryFn: () => fetchLedger(params.id) });
 
   if (isLoading) return <DetailSkeleton />;
+  if (isError && !l) {
+    return (
+      <div className="p-6">
+        <StateBlock kind="error" title="This ledger could not be read" action={<button onClick={() => void refetch()} className="text-xs text-primary hover:underline">Try again</button>} />
+      </div>
+    );
+  }
   if (!l) {
     return (
       <div className="p-6">
@@ -89,13 +97,13 @@ export default function LedgerDetailPage() {
           <div className="p-4"><StateBlock kind="empty" title="No vouchers yet" hint="No voucher touches this ledger in the synced books." /></div>
         ) : (
           <>
-            <table className="w-full text-xs">
+            <div className="overflow-x-auto"><table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  <th className={`${th} text-left`}>Date</th>
-                  <th className={`${th} text-left`}>Voucher</th>
-                  <th className={`${th} text-left`}>Party</th>
-                  <th className={`${th} text-right`}>Amount</th>
+                  <th scope="col" className={`${th} text-left`}>Date</th>
+                  <th scope="col" className={`${th} text-left`}>Voucher</th>
+                  <th scope="col" className={`${th} text-left`}>Party</th>
+                  <th scope="col" className={`${th} text-right`}>Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -111,7 +119,7 @@ export default function LedgerDetailPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             {l.voucher_count > l.recent_vouchers.length && (
               <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
                 Showing the latest {l.recent_vouchers.length} of {l.voucher_count.toLocaleString("en-IN")} vouchers.

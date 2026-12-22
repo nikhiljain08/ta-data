@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
-  Bell,
   ChevronRight,
   Sun,
   Moon,
@@ -17,7 +16,6 @@ import {
   ShoppingCart,
   BarChart3,
   FileText,
-  Sparkles,
   Settings,
   Building2,
   Home,
@@ -50,10 +48,13 @@ const routeConfig: Record<string, { label: string; icon: React.ElementType }> = 
 };
 
 function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   return (
     <button
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      type="button"
+      aria-label="Switch between light and dark"
+      title="Switch between light and dark"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       className="flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors duration-100 cursor-pointer"
     >
       <Sun className="h-4 w-4 dark:hidden" />
@@ -112,10 +113,6 @@ export function Topbar() {
         <CommandPalette />
         <SyncButton />
         <ThemeToggle />
-        <button className="relative flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors duration-100 cursor-pointer">
-          <Bell className="h-4 w-4" />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-warning rounded-full" />
-        </button>
       </div>
     </header>
   );

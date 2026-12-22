@@ -16,7 +16,8 @@ type VoucherView = ReturnType<typeof adaptVoucher>;
 
 async function fetchVoucher(id: string): Promise<VoucherView | null> {
   const res = await fetch(`/w/api/data/voucher/${id}`);
-  if (!res.ok) return null;
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error("read failed");
   return res.json();
 }
 
@@ -25,9 +26,16 @@ const th = "px-4 py-2 text-[10px] uppercase text-muted-foreground font-medium";
 export default function VoucherDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: v, isLoading } = useQuery({ queryKey: ["voucher-detail", params.id], queryFn: () => fetchVoucher(params.id) });
+  const { data: v, isLoading, isError, refetch } = useQuery({ queryKey: ["voucher-detail", params.id], queryFn: () => fetchVoucher(params.id) });
 
   if (isLoading) return <DetailSkeleton />;
+  if (isError && !v) {
+    return (
+      <div className="p-6">
+        <StateBlock kind="error" title="This voucher could not be read" action={<button onClick={() => void refetch()} className="text-xs text-primary hover:underline">Try again</button>} />
+      </div>
+    );
+  }
   if (!v) {
     return (
       <div className="p-6">
@@ -70,12 +78,12 @@ export default function VoucherDetailPage() {
 
       <section className="mb-5 overflow-hidden rounded-xl border border-border bg-card">
         <p className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ledger entries</p>
-        <table className="w-full text-xs">
+        <div className="overflow-x-auto"><table className="w-full text-xs">
           <thead>
             <tr className="border-b border-border bg-muted/30">
-              <th className={`${th} text-left`}>Ledger</th>
-              <th className={`${th} text-right`}>Debit</th>
-              <th className={`${th} text-right`}>Credit</th>
+              <th scope="col" className={`${th} text-left`}>Ledger</th>
+              <th scope="col" className={`${th} text-right`}>Debit</th>
+              <th scope="col" className={`${th} text-right`}>Credit</th>
             </tr>
           </thead>
           <tbody>
@@ -94,20 +102,20 @@ export default function VoucherDetailPage() {
               <td className="px-4 py-2 text-right"><Money value={v.balance.credit} /></td>
             </tr>
           </tfoot>
-        </table>
+        </table></div>
       </section>
 
       {v.inventory_entries.length > 0 && (
         <section className="mb-5 overflow-hidden rounded-xl border border-border bg-card">
           <p className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Inventory</p>
-          <table className="w-full text-xs">
+          <div className="overflow-x-auto"><table className="w-full text-xs">
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                <th className={`${th} text-left`}>Item</th>
-                <th className={`${th} text-left`}>Godown</th>
-                <th className={`${th} text-right`}>Qty</th>
-                <th className={`${th} text-right`}>Rate</th>
-                <th className={`${th} text-right`}>Amount</th>
+                <th scope="col" className={`${th} text-left`}>Item</th>
+                <th scope="col" className={`${th} text-left`}>Godown</th>
+                <th scope="col" className={`${th} text-right`}>Qty</th>
+                <th scope="col" className={`${th} text-right`}>Rate</th>
+                <th scope="col" className={`${th} text-right`}>Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -121,21 +129,21 @@ export default function VoucherDetailPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       )}
 
       {v.gst_details.length > 0 && (
         <section className="mb-5 overflow-hidden rounded-xl border border-border bg-card">
           <p className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">GST</p>
-          <table className="w-full text-xs">
+          <div className="overflow-x-auto"><table className="w-full text-xs">
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                <th className={`${th} text-left`}>HSN</th>
-                <th className={`${th} text-right`}>Taxable</th>
-                <th className={`${th} text-right`}>IGST</th>
-                <th className={`${th} text-right`}>CGST</th>
-                <th className={`${th} text-right`}>SGST</th>
+                <th scope="col" className={`${th} text-left`}>HSN</th>
+                <th scope="col" className={`${th} text-right`}>Taxable</th>
+                <th scope="col" className={`${th} text-right`}>IGST</th>
+                <th scope="col" className={`${th} text-right`}>CGST</th>
+                <th scope="col" className={`${th} text-right`}>SGST</th>
               </tr>
             </thead>
             <tbody>
@@ -149,7 +157,7 @@ export default function VoucherDetailPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       )}
 

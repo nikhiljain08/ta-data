@@ -53,7 +53,7 @@ export function AgentCardView({ s, onAct, msg }: { s: AgentSnapshot; onAct: (nam
           <p className="text-xs text-muted-foreground">Tally can be slow with big companies. This is normal.</p>
         </div>
       )}
-      {msg && <p role="alert" className="text-xs text-red-600">{msg}</p>}
+      {msg && <p role="alert" className="text-xs text-danger">{msg}</p>}
     </section>
   );
 }
@@ -82,7 +82,7 @@ export function ErrorsView({ rows }: { rows: Activity[] | null }) {
             const n = bad.filter((b) => b.outcome === r.outcome).length;
             return (
               <li key={r.outcome} className={cn("flex gap-2 rounded-md border border-border p-3 text-sm")}>
-                <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <div>
                   <p className="font-medium text-foreground">{a.what}{n > 1 ? ` (${n} times)` : ""}</p>
                   <p className="text-xs text-muted-foreground">{a.advice}</p>

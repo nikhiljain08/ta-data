@@ -58,7 +58,7 @@ export const primary = "h-8 rounded-md bg-primary px-3 text-sm text-primary-fore
 export const input = "h-8 rounded-md border border-border bg-background px-2 text-sm";
 
 export function Chip({ tone, children }: { tone: "ok" | "warn" | "bad" | "info"; children: React.ReactNode }) {
-  const t = { ok: "bg-emerald-500/10 text-emerald-600", warn: "bg-amber-500/10 text-amber-600", bad: "bg-red-500/10 text-red-600", info: "bg-muted text-muted-foreground" }[tone];
+  const t = { ok: "bg-success text-success", warn: "bg-warning text-warning", bad: "bg-danger text-danger", info: "bg-muted text-muted-foreground" }[tone];
   return <span className={cn("rounded-full px-2 py-0.5 text-xs", t)}>{children}</span>;
 }
 
@@ -128,7 +128,7 @@ export function Pin({ pinSet, onSave }: { pinSet: boolean; onSave: (pin: string,
             {pinSet ? "Change PIN" : "Set PIN"}
           </button>
         </div>
-        {msg && <p role={msg.ok ? "status" : "alert"} className={cn("text-xs", msg.ok ? "text-muted-foreground" : "text-red-600")}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} className={cn("text-xs", msg.ok ? "text-muted-foreground" : "text-danger")}>{msg.text}</p>}
       </div>
     </section>
   );
@@ -157,7 +157,7 @@ export function Backup() {
         <button className={btn} disabled={busy || pass.length < 8} onClick={() => void run("backup")()}>Back up…</button>
         <button className={btn} disabled={busy || pass.length < 8} onClick={() => void run("restore")()}>Restore…</button>
       </div>
-      {res && <p role={res.ok ? "status" : "alert"} className={cn("text-xs", res.ok ? "text-muted-foreground" : "text-red-600")}>{res.text}</p>}
+      {res && <p role={res.ok ? "status" : "alert"} className={cn("text-xs", res.ok ? "text-muted-foreground" : "text-danger")}>{res.text}</p>}
     </section>
   );
 }
@@ -204,7 +204,7 @@ export function ActivityLog() {
       <p className="text-xs text-muted-foreground">The last requests sent to Tally. Only reads. A slow or failed request shows here at once.</p>
       {rows === null ? null : rows.length === 0 ? <p className="text-sm text-muted-foreground">Nothing sent to Tally yet.</p> : (
         <div className="overflow-x-auto"><table className="w-full text-xs">
-          <thead className="text-left text-muted-foreground"><tr><th className="py-1 pr-3">Time</th><th className="pr-3">Request</th><th className="pr-3">Took</th><th className="pr-3">Reply</th><th>Result</th></tr></thead>
+          <thead className="text-left text-muted-foreground"><tr><th scope="col" className="py-1 pr-3">Time</th><th scope="col" className="pr-3">Request</th><th scope="col" className="pr-3">Took</th><th scope="col" className="pr-3">Reply</th><th scope="col">Result</th></tr></thead>
           <tbody>{rows.map((r, i) => (
             <tr key={`${r.at}-${i}`} className="border-t border-border">
               <td className="py-1 pr-3">{new Date(r.at).toLocaleTimeString("en-IN")}</td>
@@ -253,7 +253,7 @@ export function SetupBanner() {
     if (goWelcome && !pathname.startsWith("/welcome")) router.replace("/welcome");
   }, [goWelcome, pathname, router]);
   if (!s || goWelcome) return null;
-  const cls = "block print:hidden bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-700 dark:text-amber-400";
+  const cls = "block print:hidden bg-warning px-4 py-2 text-center text-sm text-warning";
   if (s.pinSet === false) return <Link href="/settings" className={cls}>Set a sign-in PIN so only you can open this website. Set it in Settings →</Link>;
   return null;
 }

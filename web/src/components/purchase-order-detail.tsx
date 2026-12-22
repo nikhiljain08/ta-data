@@ -41,13 +41,13 @@ export function PurchaseOrderDetail({ po }: { po: PoDetail }) {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
-                  <th className={`${th} text-left`}>Item</th>
-                  <th className={`${th} text-left`}>Godown</th>
-                  <th className={`${th} text-right`}>Ordered</th>
-                  <th className={`${th} text-right`}>Billed</th>
-                  <th className={`${th} text-right`}>Pending</th>
-                  <th className={`${th} text-right`}>Rate</th>
-                  <th className={`${th} text-right`}>Amount</th>
+                  <th scope="col" className={`${th} text-left`}>Item</th>
+                  <th scope="col" className={`${th} text-left`}>Godown</th>
+                  <th scope="col" className={`${th} text-right`}>Ordered</th>
+                  <th scope="col" className={`${th} text-right`}>Billed</th>
+                  <th scope="col" className={`${th} text-right`}>Pending</th>
+                  <th scope="col" className={`${th} text-right`}>Rate</th>
+                  <th scope="col" className={`${th} text-right`}>Amount</th>
                 </tr>
               </thead>
               <tbody>

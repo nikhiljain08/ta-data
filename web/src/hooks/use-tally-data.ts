@@ -7,24 +7,12 @@ export interface Company {
   id: string;
   name: string;
   initials: string;
-  type: string;
-  city: string;
   color: string;
-  syncStatus: "live" | "delayed";
   lastSync: string;
   /** ISO time of the last sync that carried data; null = never. */
   lastSyncAt?: string | null;
   hasData?: boolean;
-  revenue: number;
-  profit: number;
-  receivables: number;
-  gstin: string;
-  country: string;
-  state: string;
   booksFrom: string;
-  startingFrom: string;
-  endingAt: string;
-  alterId: number;
 }
 
 export interface Customer {
@@ -150,7 +138,8 @@ export interface Analytics {
 
 async function fetcher<T>(url: string): Promise<T> {
   const res = await fetch(`/w${url}`);
-  if (!res.ok) return [] as unknown as T;
+  // An error must reach the page: an empty list here would read as "no data".
+  if (!res.ok) throw new Error(`request failed (${res.status})`);
   return res.json();
 }
 
@@ -222,6 +211,15 @@ export function useKpiGroups() {
   });
 }
 
+/** Every company's figures, whatever company is picked in the sidebar. */
+export function useAllCompanyKpis() {
+  return useQuery({
+    queryKey: ["kpi-groups", null],
+    queryFn: () => fetcher<import("@/lib/kpi-types").KpiResult | null>("/api/data/kpi-groups"),
+    staleTime: 60_000,
+  });
+}
+
 export function useMonthlyRevenue() {
   const { companyName } = useCompanyContext();
   return useQuery({
@@ -254,11 +252,12 @@ export function useSyncRuns(params?: { entityType?: string; status?: string; lim
   return useQuery({
     queryKey: ["sync-runs", companyName, params],
     queryFn: () => {
-      let url = withCompany("/api/sync/runs", companyName);
-      if (params?.entityType) url += `&entity_type=${encodeURIComponent(params.entityType)}`;
-      if (params?.status) url += `&status=${encodeURIComponent(params.status)}`;
-      if (params?.limit) url += `&limit=${params.limit}`;
-      return fetcher<import("@/lib/domain-types").SyncRun[]>(url);
+      const q = new URLSearchParams();
+      if (companyName) q.set("company", companyName);
+      if (params?.entityType) q.set("entity_type", params.entityType);
+      if (params?.status) q.set("status", params.status);
+      if (params?.limit) q.set("limit", String(params.limit));
+      return fetcher<import("@/lib/domain-types").SyncRun[]>(`/api/sync/runs?${q}`);
     },
     staleTime: 15_000,
     refetchInterval: 30_000,

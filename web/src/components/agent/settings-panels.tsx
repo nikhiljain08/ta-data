@@ -50,14 +50,14 @@ export function RemovePinView({ onRemove }: { onRemove: (current: string) => Pro
         </label>
         <button className={`${btn} whitespace-nowrap`} disabled={current === ""} onClick={() => void onRemove(current).then((err) => { setMsg(err); if (err === null) setCurrent(""); })}>Remove PIN</button>
       </div>
-      {msg && <p role="alert" className="text-xs text-red-600">{msg}</p>}
+      {msg && <p role="alert" className="text-xs text-danger">{msg}</p>}
     </section>
   );
 }
 
 export function BackupWarning() {
   return (
-    <p role="note" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+    <p role="note" className="rounded-md border border-[var(--warning)] bg-warning px-3 py-2 text-xs text-warning">
       Keep your backup passphrase somewhere safe. It is never stored, and a backup cannot be opened without it. We cannot recover it for you.
     </p>
   );

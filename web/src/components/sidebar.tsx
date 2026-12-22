@@ -13,7 +13,6 @@ import {
   Package,
   BarChart3,
   FileText,
-  Sparkles,
   Settings,
   Lock,
   Building2,
@@ -22,12 +21,10 @@ import {
   Check,
   Activity,
   ShoppingCart,
-  Tag,
-  Ruler,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useCompanies, type Company } from "@/hooks/use-tally-data";
+import { useCompanies } from "@/hooks/use-tally-data";
 import {
   useSidebarWidth,
   SIDEBAR_MAX_WIDTH as MAX_WIDTH,
@@ -68,18 +65,16 @@ export const MobileNavContext = createContext<MobileNavCtx>({
 
 export function useMobileNav() { return useContext(MobileNavContext); }
 
-// ── isMobile hook ─────────────────────────────────────────────────────────────
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false
-  );
+// ── Window width ──────────────────────────────────────────────────────────────
+function useMedia(query: string) {
+  const [on, setOn] = useState(() => (typeof window !== "undefined" ? window.matchMedia(query).matches : false));
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    const mq = window.matchMedia(query);
+    const handler = (e: MediaQueryListEvent) => setOn(e.matches);
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
-  }, []);
-  return isMobile;
+  }, [query]);
+  return on;
 }
 
 // ── Nav structure ──────────────────────────────────────────────────────────────
@@ -114,11 +109,6 @@ const navSections = [
     ],
   },
   {
-    label: "Masters",
-    items: [
-    ],
-  },
-  {
     label: "Platform",
     items: [
       { href: "/sync", label: "Sync Center", icon: Activity },
@@ -136,21 +126,22 @@ export function AppShell({ children }: SidebarProps) {
   const { width, setWidth, collapsed } = useSidebarWidth();
   const [isResizing, setIsResizing] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [pickedCompany, setSelectedCompany] = useState<Company | null>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const { data: companies = [] } = useCompanies();
-  const { setCompanyName } = useCompanyContext();
-  const isMobile = useIsMobile();
+  const { companyName, setCompanyName } = useCompanyContext();
+  const isMobile = useMedia("(max-width: 767px)");
+  // A small laptop window: the menu becomes an icon rail so tables keep their room. The saved width is left alone.
+  const isNarrow = useMedia("(min-width: 768px) and (max-width: 1099px)");
   const { data: agent } = useAgentState();
   const badge = agentBadge(agent);
 
   // Derive effective values
-  const effectiveWidth = isMobile ? DEFAULT_WIDTH : width;
-  const effectiveCollapsed = isMobile ? false : collapsed;
+  const effectiveWidth = isMobile ? DEFAULT_WIDTH : isNarrow ? COLLAPSED_WIDTH : width;
+  const effectiveCollapsed = isMobile ? false : isNarrow || collapsed;
 
   // Default to the first company until the user picks one
-  const selectedCompany = pickedCompany ?? companies[0] ?? null;
+  const selectedCompany = companies.find((c) => c.name === companyName) ?? companies[0] ?? null;
   const selectedName = selectedCompany?.name;
   useEffect(() => {
     if (selectedName) setCompanyName(selectedName);
@@ -237,6 +228,8 @@ export function AppShell({ children }: SidebarProps) {
         >
           {/* Mobile close button */}
           <button
+            type="button"
+            aria-label="Close navigation"
             onClick={() => setMobileOpen(false)}
             className="absolute top-3 right-3 md:hidden flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors"
           >
@@ -246,7 +239,7 @@ export function AppShell({ children }: SidebarProps) {
           {/* Company switcher */}
           <div className="flex items-center gap-2 px-3 py-3 border-b border-sidebar-border">
             <DropdownMenu>
-              <DropdownMenuTrigger className={cn(
+              <DropdownMenuTrigger aria-label={`Company: ${selectedCompany?.name ?? "none"}. Switch company`} className={cn(
                 "flex items-center gap-2 rounded-lg p-1.5 hover:bg-sidebar-accent transition-colors duration-100 cursor-pointer w-full min-w-0",
                 effectiveCollapsed && "justify-center"
               )}>
@@ -279,7 +272,7 @@ export function AppShell({ children }: SidebarProps) {
                   {companies.map((co) => (
                     <DropdownMenuItem
                       key={co.id}
-                      onClick={() => { setSelectedCompany(co); setCompanyName(co.name); }}
+                      onClick={() => setCompanyName(co.name)}
                       className="flex items-center gap-2 cursor-pointer"
                     >
                       <div
@@ -290,7 +283,6 @@ export function AppShell({ children }: SidebarProps) {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm truncate">{co.name}</div>
-                        <div className="text-xs text-muted-foreground">{co.type}</div>
                       </div>
                       {selectedCompany?.id === co.id && (
                         <Check className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -312,7 +304,7 @@ export function AppShell({ children }: SidebarProps) {
           {!effectiveCollapsed && <ReadOnlyBadge className="flex w-full px-4 py-2 border-b border-sidebar-border" />}
 
           {/* Nav */}
-          <nav className="flex-1 overflow-y-auto py-2 px-2">
+          <nav aria-label="Main" className="flex-1 overflow-y-auto py-2 px-2">
             {navSections.map((section) => (
               <div key={section.label} className="mb-3">
                 <AnimatePresence>
@@ -345,6 +337,8 @@ export function AppShell({ children }: SidebarProps) {
                           : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                       )}
                       title={effectiveCollapsed ? item.label : undefined}
+                      aria-label={effectiveCollapsed ? item.label : undefined}
+                      aria-current={isActive ? "page" : undefined}
                     >
                       <item.icon
                         className={cn(
@@ -378,6 +372,7 @@ export function AppShell({ children }: SidebarProps) {
             <a
               href="/w/sync"
               title="Agent and setup"
+              aria-label={`Agent and setup: ${badge.text}`}
               className={cn(
                 "flex items-center gap-2.5 px-2 py-1.5 rounded-md text-sm text-sidebar-foreground hover:bg-sidebar-accent",
                 effectiveCollapsed && "justify-center"
@@ -396,6 +391,8 @@ export function AppShell({ children }: SidebarProps) {
             </a>
             {agent?.pinSet === true && (
               <button
+                type="button"
+                aria-label="Lock"
                 title="Lock: sign out and ask for the PIN again"
                 onClick={() => void agentCall("sign-out").then(() => window.location.assign("/"))}
                 className={cn(
@@ -414,7 +411,8 @@ export function AppShell({ children }: SidebarProps) {
             onMouseDown={startResizing}
             onDoubleClick={toggleCollapse}
             className={cn(
-              "hidden md:block absolute right-0 top-0 bottom-0 w-1 cursor-col-resize group z-10",
+              isNarrow ? "hidden" : "hidden md:block",
+              "absolute right-0 top-0 bottom-0 w-1 cursor-col-resize group z-10",
               "hover:bg-primary/40 transition-colors duration-200",
               isResizing && "bg-primary/60"
             )}
@@ -422,9 +420,12 @@ export function AppShell({ children }: SidebarProps) {
 
           {/* Collapse toggle arrow — desktop only */}
           <button
+            type="button"
+            aria-label={collapsed ? "Expand the menu" : "Collapse the menu"}
             onClick={toggleCollapse}
             className={cn(
-              "hidden md:flex absolute -right-3 top-[72px] items-center justify-center w-6 h-6",
+              isNarrow ? "hidden" : "hidden md:flex",
+              " absolute -right-3 top-[72px] items-center justify-center w-6 h-6",
               "bg-background border border-border rounded-full shadow-sm",
               "text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-150",
               "opacity-0 group-hover:opacity-100 focus:opacity-100",

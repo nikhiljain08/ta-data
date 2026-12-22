@@ -37,12 +37,12 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
 
 const voucherTypeConfig: Record<string, { label: string; className: string }> = {
   sales: { label: "Sales invoice", className: "bg-primary/10 text-primary" },
-  purchase: { label: "Purchase bill", className: "bg-danger/10 text-danger" },
-  receipt: { label: "Receipt", className: "bg-success/10 text-success" },
-  payment: { label: "Payment", className: "bg-warning/10 text-warning" },
+  purchase: { label: "Purchase bill", className: "bg-danger text-danger" },
+  receipt: { label: "Receipt", className: "bg-success text-success" },
+  payment: { label: "Payment", className: "bg-warning text-warning" },
   journal: { label: "Journal", className: "bg-muted text-muted-foreground" },
-  "debit-note": { label: "Debit note", className: "bg-warning/10 text-warning" },
-  "credit-note": { label: "Credit note", className: "bg-success/10 text-success" },
+  "debit-note": { label: "Debit note", className: "bg-warning text-warning" },
+  "credit-note": { label: "Credit note", className: "bg-success text-success" },
 };
 
 export function VoucherTypeBadge({ type }: { type: string }) {

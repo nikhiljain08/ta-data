@@ -25,7 +25,7 @@ export function Welcome() {
     setReady(true);
   }, []);
   if (!ready) return null;
-  if (!s) return <Shell step={0}>{error ? <p role="alert" className="text-sm text-red-600">{error.message}</p> : <p className="text-sm text-muted-foreground">Checking TallySync…</p>}</Shell>;
+  if (!s) return <Shell step={0}>{error ? <p role="alert" className="text-sm text-danger">{error.message}</p> : <p className="text-sm text-muted-foreground">Checking TallySync…</p>}</Shell>;
 
   const syncing = Object.entries(s.progress).filter(([, p]) => p.total > 0 && p.done < p.total);
   const finish = () => { localStorage.removeItem(WIZARD_KEY); router.replace("/"); };

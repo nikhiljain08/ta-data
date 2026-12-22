@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useReducedMotion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { KpiGroupBlock } from "@/components/kpi-group-block";
 import { useShellState } from "@/components/shell-status";
+import { Button } from "@/components/ui/button";
 import { Freshness } from "@/components/ui/freshness";
 import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
@@ -39,7 +41,8 @@ function PartyList({ title, rows, href }: { title: string; rows: Party[]; href: 
 }
 
 export default function DashboardPage() {
-  const { data: kpi, isLoading } = useKpiGroups();
+  const { data: kpi, isLoading, isError, refetch } = useKpiGroups();
+  const reduced = useReducedMotion() === true;
   const { data: health } = useSyncHealth();
   const { data: months = [] } = useMonthlyRevenue();
   const { data: dash } = useDashboard();
@@ -50,7 +53,7 @@ export default function DashboardPage() {
     : null;
   const attention = kpi ? needsAttention({ companies: kpi.companies, health: healthView }) : [];
   const singleCurrency = (kpi?.groups.length ?? 0) <= 1;
-  const empty = !isLoading && (!kpi || kpi.companies.length === 0);
+  const empty = !isLoading && !isError && (!kpi || kpi.companies.length === 0);
 
   return (
     <div className="min-h-full px-4 py-6 md:px-6 lg:px-8">
@@ -61,6 +64,9 @@ export default function DashboardPage() {
       />
 
       {isLoading && <CardGridSkeleton />}
+      {isError && !kpi && (
+        <StateBlock kind="error" title="The figures could not be read" hint="Is TallySync running? Check it, then try again." action={<Button size="sm" variant="outline" onClick={() => void refetch()}>Try again</Button>} />
+      )}
       {empty && <StateBlock kind="never-synced" />}
 
       {kpi && kpi.companies.length > 0 && (
@@ -98,8 +104,8 @@ export default function DashboardPage() {
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                     <YAxis width={64} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => formatCompact(String(Math.round(v))).replace("₹", "").replace(" crore", " Cr").replace(" lakh", " L")} />
                     <Tooltip formatter={(v) => formatCompact(String(Math.round(Number(v))))} cursor={{ fill: "var(--muted)", opacity: 0.5 }} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
-                    <Bar dataKey="revenue" name="Sales" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="expenses" name="Purchases" fill="var(--chart-3)" radius={[3, 3, 0, 0]} />
+                    <Bar isAnimationActive={!reduced} dataKey="revenue" name="Sales" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
+                    <Bar isAnimationActive={!reduced} dataKey="expenses" name="Purchases" fill="var(--chart-3)" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

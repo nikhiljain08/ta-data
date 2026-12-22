@@ -3,9 +3,9 @@ import type { SyncHealth, SyncRun } from "@/lib/domain-types";
 
 const runStatusConfig: Record<SyncRun["status"], { label: string; className: string }> = {
   running: { label: "Running", className: "bg-primary/10 text-primary" },
-  completed: { label: "Completed", className: "bg-success/10 text-success" },
-  failed: { label: "Failed", className: "bg-danger/10 text-danger" },
-  partial: { label: "Partial", className: "bg-warning/10 text-warning" },
+  completed: { label: "Completed", className: "bg-success text-success" },
+  failed: { label: "Failed", className: "bg-danger text-danger" },
+  partial: { label: "Partial", className: "bg-warning text-warning" },
 };
 
 export function SyncRunStatusBadge({ status, className }: { status: SyncRun["status"]; className?: string }) {
@@ -19,9 +19,9 @@ export function SyncRunStatusBadge({ status, className }: { status: SyncRun["sta
 }
 
 const healthConfig: Record<SyncHealth["status"], { label: string; dot: string; text: string }> = {
-  healthy: { label: "All systems synced", dot: "bg-success", text: "text-success" },
-  degraded: { label: "Sync degraded", dot: "bg-warning", text: "text-warning" },
-  failing: { label: "Sync failing", dot: "bg-danger", text: "text-danger" },
+  healthy: { label: "All systems synced", dot: "bg-[var(--success)]", text: "text-success" },
+  degraded: { label: "Sync degraded", dot: "bg-[var(--warning)]", text: "text-warning" },
+  failing: { label: "Sync failing", dot: "bg-[var(--danger)]", text: "text-danger" },
   unknown: { label: "No sync data", dot: "bg-muted-foreground", text: "text-muted-foreground" },
 };
 
@@ -29,7 +29,7 @@ export function SyncHealthIndicator({ status, className }: { status: SyncHealth[
   const config = healthConfig[status];
   return (
     <div className={cn("flex items-center gap-1.5", className)}>
-      <span className={cn("w-2 h-2 rounded-full", config.dot, status === "healthy" && "animate-pulse")} />
+      <span className={cn("w-2 h-2 rounded-full", config.dot, status === "healthy" && "motion-safe:animate-pulse")} />
       <span className={cn("text-xs font-medium", config.text)}>{config.label}</span>
     </div>
   );

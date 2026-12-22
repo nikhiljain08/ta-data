@@ -24,7 +24,6 @@ export function BannerView({ state }: { state: ShellState }) {
   return (
     <Link
       href="/sync"
-      role="status"
       className="block print:hidden bg-warning px-4 py-2 text-center text-sm text-warning hover:underline"
     >
       {TEXT[state]}
@@ -34,5 +33,6 @@ export function BannerView({ state }: { state: ShellState }) {
 
 export function ShellBanner() {
   const { state } = useShellState();
-  return state ? <BannerView state={state} /> : null;
+  // The live region stays mounted, so a screen reader hears each change.
+  return <div aria-live="polite">{state && <BannerView state={state} />}</div>;
 }

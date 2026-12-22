@@ -56,13 +56,13 @@ export function StockItemDetail({ item: s }: { item: StockDetail }) {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border bg-muted/30">
-                    <th className={`${th} text-left`}>Date</th>
-                    <th className={`${th} text-left`}>Voucher</th>
-                    <th className={`${th} text-left`}>Godown</th>
-                    <th className={`${th} text-left`}>Direction</th>
-                    <th className={`${th} text-right`}>Quantity</th>
-                    <th className={`${th} text-right`}>Rate</th>
-                    <th className={`${th} text-right`}>Amount</th>
+                    <th scope="col" className={`${th} text-left`}>Date</th>
+                    <th scope="col" className={`${th} text-left`}>Voucher</th>
+                    <th scope="col" className={`${th} text-left`}>Godown</th>
+                    <th scope="col" className={`${th} text-left`}>Direction</th>
+                    <th scope="col" className={`${th} text-right`}>Quantity</th>
+                    <th scope="col" className={`${th} text-right`}>Rate</th>
+                    <th scope="col" className={`${th} text-right`}>Amount</th>
                   </tr>
                 </thead>
                 <tbody>

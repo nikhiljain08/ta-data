@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Database, RefreshCw, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import { useSyncHealth, useSyncRuns } from "@/hooks/use-tally-data";
 import { SyncRunStatusBadge, SyncHealthIndicator } from "@/components/ui/sync-status-badge";
@@ -10,6 +10,7 @@ import { ListRowsSkeleton } from "@/components/ui/table-skeleton";
 import { cn } from "@/lib/utils";
 import { SyncAgentSection } from "@/components/agent/sync-panels";
 import { PageHeader } from "@/components/ui/page-header";
+import { StateBlock } from "@/components/ui/state-block";
 import { ReadOnlyBadge } from "@/components/ui/read-only-badge";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
@@ -48,8 +49,9 @@ const CustomTooltip = ({ active, payload, label }: any) => { // eslint-disable-l
 };
 
 export default function SyncCenterPage() {
-  const { data: health, isLoading: healthLoading } = useSyncHealth();
-  const { data: runs = [], isLoading: runsLoading } = useSyncRuns({ limit: 50 });
+  const { data: health, isLoading: healthLoading, isError: healthError } = useSyncHealth();
+  const reduced = useReducedMotion() === true;
+  const { data: runs = [], isLoading: runsLoading, isError: runsError } = useSyncRuns({ limit: 50 });
   const [entityFilter, setEntityFilter] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("");
 
@@ -86,6 +88,8 @@ export default function SyncCenterPage() {
 
       <div className="mb-6"><SyncAgentSection /></div>
 
+      {(healthError || runsError) && <StateBlock kind="error" title="The sync history could not be read" hint="Is TallySync running? This page tries again by itself." className="mb-6" />}
+
       {/* Summary cards */}
       <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <motion.div variants={item}>
@@ -121,9 +125,9 @@ export default function SyncCenterPage() {
                 <XAxis dataKey="name" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.5 }} />
-                <Bar dataKey="inserted" name="inserted" fill="var(--success)" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="updated" name="updated" fill="var(--primary)" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="skipped" name="skipped" fill="var(--warning)" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive={!reduced} dataKey="inserted" name="inserted" fill="var(--success)" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive={!reduced} dataKey="updated" name="updated" fill="var(--primary)" radius={[3, 3, 0, 0]} />
+                <Bar isAnimationActive={!reduced} dataKey="skipped" name="skipped" fill="var(--warning)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -131,7 +135,7 @@ export default function SyncCenterPage() {
 
         <div className="bg-card border border-border rounded-xl p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">Checkpoints</p>
-          <div className="space-y-2 max-h-[220px] overflow-y-auto">
+          <div tabIndex={0} role="region" aria-label="Checkpoints" className="space-y-2 max-h-[220px] overflow-y-auto">
             {healthLoading ? (
               <ListRowsSkeleton count={5} />
             ) : (
@@ -140,7 +144,7 @@ export default function SyncCenterPage() {
                 <span className="text-foreground font-medium">{c.entity_type}</span>
                 <div className="text-right">
                   <div className="num text-muted-foreground">alter_id {c.last_alter_id}</div>
-                  <div className="text-[10px] text-muted-foreground/70">
+                  <div className="text-[10px] text-muted-foreground">
                     {c.last_synced_at ? formatDateTime(c.last_synced_at) : "never"}
                   </div>
                 </div>
@@ -160,6 +164,7 @@ export default function SyncCenterPage() {
           <p className="text-sm font-semibold text-foreground">Health: recent sync runs</p>
           <div className="flex gap-2">
             <select
+              aria-label="Entity"
               value={entityFilter}
               onChange={(e) => setEntityFilter(e.target.value)}
               className="text-xs border border-border rounded-md px-2 py-1 bg-background text-foreground cursor-pointer"
@@ -168,6 +173,7 @@ export default function SyncCenterPage() {
               {entityTypes.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
             <select
+              aria-label="Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="text-xs border border-border rounded-md px-2 py-1 bg-background text-foreground cursor-pointer"
@@ -185,7 +191,7 @@ export default function SyncCenterPage() {
             <thead>
               <tr className="border-b border-border bg-muted/30">
                 {["Entity", "Status", "Started", "Duration", "Inserted", "Updated", "Skipped", "Parser"].map((h, i) => (
-                  <th key={h} className={cn("text-[10px] font-semibold uppercase tracking-wider text-muted-foreground px-3 py-2", i > 3 && "text-right", i === 0 && "text-left pl-4")}>
+                  <th scope="col" key={h} className={cn("text-[10px] font-semibold uppercase tracking-wider text-muted-foreground px-3 py-2", i > 3 && "text-right", i === 0 && "text-left pl-4")}>
                     {h}
                   </th>
                 ))}
