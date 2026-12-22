@@ -21,7 +21,9 @@ export const GET = guard(async (req: NextRequest, { params }: { params: Promise<
   const sp = req.nextUrl.searchParams;
   const period = info.hasPeriod ? resolvePeriod({ period: "custom", from: sp.get("from"), to: sp.get("to") }) : resolvePeriod({ period: "all" });
   if (period.error) return json({ error: period.error }, 400);
-  const side: OutstandingSide = sp.get("side") === "payable" ? "payable" : "receivable";
+  const sideParam = sp.get("side");
+  if (sideParam !== null && sideParam !== "payable" && sideParam !== "receivable") return json({ error: "side must be receivable or payable" }, 400);
+  const side: OutstandingSide = sideParam === "payable" ? "payable" : "receivable";
   const page = Math.max(0, Number.parseInt(sp.get("page") ?? "0", 10) || 0);
 
   if (sp.get("format") !== "csv") {

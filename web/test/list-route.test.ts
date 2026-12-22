@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sortKeys } from "../../agent/src/main/query/lists";
-import { CSV_PAGE, KINDS, LIST_KINDS, csvChunks, isListKind, runList, type AgentCaller } from "@/lib/local/list-route";
+import { CSV_PAGE, CSV_ROW_LIMIT, CsvTooLarge, KINDS, LIST_KINDS, csvChunks, isListKind, runList, type AgentCaller } from "@/lib/local/list-route";
 import type { AgentRow } from "@/lib/local/adapt";
 
 type Req = { totals?: boolean; kind: string; company: number | "all"; page: number; pageSize: number; q: string; sort: string; dir: string; voucherType?: string; parents?: string[] };
@@ -116,6 +116,13 @@ describe("csvChunks", () => {
     const boom = (async () => { throw new Error("down"); }) as AgentCaller;
     await expect(csvChunks(boom, "vouchers", "all", sp("")).next()).rejects.toThrow("down");
   });
+
+describe("CSV size", () => {
+  it("refuses an export larger than the limit before sending any row", async () => {
+    const call = (async () => ({ rows: [], total: CSV_ROW_LIMIT + 1, page: 0, pageSize: 200, totals: [], sortable: [] })) as never;
+    await expect(collect(csvChunks(call, "ledgers", 1, sp("")))).rejects.toBeInstanceOf(CsvTooLarge);
+  });
+});
 
 describe("CSV money", () => {
   it("keeps a negative (debit) balance a number, not text with an apostrophe", async () => {

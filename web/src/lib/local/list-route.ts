@@ -21,6 +21,13 @@ export const isListKind = (v: string): v is ListKindName => (LIST_KINDS as reado
 export const CSV_PAGE = 200; // the agent refuses a larger page
 export const CSV_ROW_LIMIT = 1_000_000;
 
+/** More rows match than one export carries; the route answers 413 before sending anything. */
+export class CsvTooLarge extends Error {
+  constructor(readonly total: number) {
+    super(`Too many rows to export (${total.toLocaleString("en-US")}); narrow the search.`);
+  }
+}
+
 type Cells = (r: AgentRow) => (string | number | null)[];
 interface KindSpec {
   agentKind: ListKindName;
@@ -161,15 +168,11 @@ export async function* csvChunks(call: AgentCaller, kind: ListKindName, scope: n
   let sent = 0;
   for (let page = 0; ; page++) {
     const r = await call<AgentListReply>("list", { ...body(kind, scope, state, filter, page, CSV_PAGE), totals: false });
-    const take = r.rows.slice(0, CSV_ROW_LIMIT - sent);
+    if (page === 0 && r.total > CSV_ROW_LIMIT) throw new CsvTooLarge(r.total);
     // The header travels with the first page, so a failing agent fails before anything is sent.
-    const lines = take.map((x) => k.csv(x));
+    const lines = r.rows.map((x) => k.csv(x));
     yield page === 0 ? toCsvRows([[...k.csvHeaders], ...lines], true) : toCsvRows(lines);
-    sent += take.length;
-    if (sent >= CSV_ROW_LIMIT && sent < r.total) {
-      yield toCsvRows([[`Stopped at ${CSV_ROW_LIMIT.toLocaleString("en-US")} rows; narrow the search to export the rest.`]]);
-      return;
-    }
+    sent += r.rows.length;
     if (r.rows.length < CSV_PAGE || sent >= r.total) return;
   }
 }

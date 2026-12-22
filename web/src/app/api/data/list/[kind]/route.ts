@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 import type { NextRequest } from "next/server";
 import { agentCall, agentCallWith, proxyProof } from "@/lib/local/client";
-import { csvChunks, isListKind, runList } from "@/lib/local/list-route";
+import { csvChunks, CsvTooLarge, isListKind, runList } from "@/lib/local/list-route";
 import { guard, json, scopeOf } from "@/lib/local/serve";
 import { csvFileName } from "@/lib/csv";
 
@@ -17,7 +17,13 @@ export const GET = guard(async (req: NextRequest, ctx: { params: Promise<{ kind:
   const proof = await proxyProof();
   const it = csvChunks((name, body) => agentCallWith(proof, name, body), kind, scope, sp);
   // The first page is read before the headers go out, so a failure is a 502, not a broken download.
-  let pending: IteratorResult<string> | null = await it.next();
+  let pending: IteratorResult<string> | null;
+  try {
+    pending = await it.next();
+  } catch (e) {
+    if (e instanceof CsvTooLarge) return json({ error: e.message }, 413);
+    throw e;
+  }
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async pull(c) {
