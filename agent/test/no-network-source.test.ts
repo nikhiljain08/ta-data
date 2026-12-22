@@ -14,9 +14,9 @@ const files = walk(SRC).map((p) => ({ rel: relative(SRC, p).split(sep).join("/")
 
 /** Only these files may open network connections. */
 const HTTP_ALLOWED = ["main/web/server.ts", "tally/client.ts"];
-// main/web/next-app.ts (D66) starts the built website app as a child process (Electron's own binary as plain Node) and probes its private 127.0.0.1 port; it opens no connection to anything else.
+// main/web/next-app.ts (D66) starts the built website app as a child process (Electron's own binary as plain Node) and asks it for two pages on its private 127.0.0.1 port to see that it works; it opens no connection to anything else.
 const PROC_ALLOWED = ["main/web/next-app.ts"];
-const FETCH_ALLOWED: string[] = ["main/release-check.ts", "main/components/check.ts"];
+const FETCH_ALLOWED: string[] = ["main/release-check.ts", "main/components/check.ts", "main/web/next-app.ts"];
 // main/web/server.ts (D61) is the dashboard website for this computer: it listens on 127.0.0.1 only (checked below).
 // main/components/check.ts (D67) does one POST to the configured check-update endpoint with only component versions, channel and platform, and validates the answer; its download links must be https on the same host.
 // main/release-check.ts (D48, manual update mode) does one GET to the public GitHub releases API for our own downloads repo. No Tally address, no user or machine data.

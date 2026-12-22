@@ -97,3 +97,15 @@ export function parsePairs(list, numeric) {
   }
   return out;
 }
+
+/** layer.json, written by the agent's and the website's build. */
+export function readLayer(text) {
+  const l = JSON.parse(text);
+  if (typeof l.component !== "string" || typeof l.version !== "string") throw new Error("layer.json is not valid.");
+  return {
+    component: l.component,
+    version: l.version,
+    requires: parsePairs(Object.entries(l.requires ?? {}).map(([k, x]) => `${k}=${x}`), false),
+    provides: parsePairs(Object.entries(l.provides ?? {}).map(([k, x]) => `${k}=${x}`), true),
+  };
+}

@@ -103,7 +103,14 @@ export interface TrustedKey {
   key: string;
 }
 
-/** `trust.publicKeys` in config.json, or TALLYSYNC_TRUST_KEYS as JSON. Empty = no upgrade can be applied. */
+/**
+ * The keys whose signature is accepted without any setting. Public, so they belong in the code.
+ * Make the pair with `release-service/scripts/publish.mjs keygen` on the developer's own computer and add only the public half here.
+ * Empty = updates stay off until a key is added.
+ */
+export const SHIPPED_KEYS: TrustedKey[] = [];
+
+/** SHIPPED_KEYS, or `trust.publicKeys` in config.json, or TALLYSYNC_TRUST_KEYS as JSON; the last one set wins. */
 export function loadTrustedKeys(fileText: string | null, env: Record<string, string | undefined>): TrustedKey[] {
   const read = (v: unknown, from: string): TrustedKey[] => {
     if (v === undefined) return [];
@@ -116,10 +123,11 @@ export function loadTrustedKeys(fileText: string | null, env: Record<string, str
       return { id: o.id, key: o.key };
     });
   };
-  let keys: TrustedKey[] = [];
+  let keys: TrustedKey[] = SHIPPED_KEYS;
   if (fileText !== null) {
     try {
-      keys = read((JSON.parse(fileText) as { trust?: { publicKeys?: unknown } }).trust?.publicKeys, "config file");
+      const set = (JSON.parse(fileText) as { trust?: { publicKeys?: unknown } }).trust?.publicKeys;
+      if (set !== undefined) keys = read(set, "config file");
     } catch (e) {
       if (e instanceof ConfigError) throw e;
       throw new ConfigError("The config file is not valid JSON.");
