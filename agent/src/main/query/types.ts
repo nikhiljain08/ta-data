@@ -63,6 +63,8 @@ export interface KpiResult {
 }
 
 export type ListKind = "ledgers" | "vouchers" | "stock-items" | "purchase-orders" | "customers" | "suppliers";
+export const PO_STATUS_FILTERS = ["pending", "billed", "cancelled"] as const;
+export type PoStatusFilter = (typeof PO_STATUS_FILTERS)[number];
 export type SortDir = "asc" | "desc";
 
 export interface ListRequest {
@@ -80,6 +82,8 @@ export interface ListRequest {
   parents?: string[];
   /** false skips the totals query (a full export pages through thousands of rows and needs no totals). Default true. */
   totals?: boolean;
+  /** purchase orders only: pending (not cancelled, not optional, not fully billed), billed (fully billed) or cancelled */
+  poStatus?: PoStatusFilter;
   /** vouchers and purchase orders: inclusive YYYYMMDD bounds */
   dateFrom?: string;
   dateTo?: string;

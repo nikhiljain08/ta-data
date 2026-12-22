@@ -95,6 +95,9 @@ export function seed(): Fixture {
       ],
     },
     { voucher_number: "PO-2", guid: "po2", alter_id: 1, date: "20260802", party_ledger: "Supp B", is_cancelled: true, items: [{ stock_item_name: "Widget", quantity: "1", billed_qty: "0", rate: "1", amount: "1" }] },
+    { voucher_number: "PO-3", guid: "po3", alter_id: 1, date: "20260803", party_ledger: "Supp C", items: [{ stock_item_name: "Widget", quantity: "20", billed_qty: "0", rate: "10", amount: "200" }] },
+    { voucher_number: "PO-4", guid: "po4", alter_id: 1, date: "20260804", party_ledger: "Supp D", items: [{ stock_item_name: "Gadget", quantity: "15", billed_qty: "15", rate: "20", amount: "300" }] },
+    { voucher_number: "PO-5", guid: "po5", alter_id: 1, date: "20260805", party_ledger: "Supp E", is_optional: true, items: [{ stock_item_name: "Gadget", quantity: "2", billed_qty: "0", rate: "25", amount: "50" }] },
   ] as R[]));
 
   store.writeBatch(b("g-beta", "ledgers", [ledger("B Cust", "Sundry Debtors", true, "-300"), ledger("B Sales", "Sales Accounts", false, "0")]));

@@ -1,7 +1,7 @@
 import type { Sql } from "./db";
 import { money } from "./money";
 import { QueryInputError, type ParsedList } from "./validate";
-import type { ListKind, ListResult, Row, SortDir } from "./types";
+import type { ListKind, ListResult, PoStatusFilter, Row, SortDir } from "./types";
 
 interface ListSpec {
   /** FROM clause; the main table is `x`, its company is `c`. */
@@ -64,6 +64,14 @@ function partySpec(family: "Sales" | "Purchase"): ListSpec {
     total: { expr: "x.billed", live: "1 = 1" },
   };
 }
+
+// Same rules as the website's status chip: fully billed = something billed and nothing left to bill.
+const PO_FULLY_BILLED = `(${PO_BILLED} <> 0 AND ${PO_ORDERED} - ${PO_BILLED} <= 0)`;
+const PO_STATUS_SQL: Readonly<Record<PoStatusFilter, string>> = {
+  pending: `(x.is_cancelled = 0 AND x.is_optional = 0 AND NOT ${PO_FULLY_BILLED})`,
+  billed: `(x.is_cancelled = 0 AND x.is_optional = 0 AND ${PO_FULLY_BILLED})`,
+  cancelled: "x.is_cancelled = 1",
+};
 
 const SPECS: Readonly<Record<ListKind, ListSpec>> = {
   customers: partySpec("Sales"),
@@ -158,6 +166,7 @@ export function list(sql: Sql, p: ParsedList): ListResult {
     where.push("x.voucher_type = @vt");
     params["vt"] = p.voucherType;
   }
+  if (p.poStatus !== null) where.push(PO_STATUS_SQL[p.poStatus]);
   if (p.parents !== null) {
     if (p.parents.length === 0) where.push("0 = 1");
     else {

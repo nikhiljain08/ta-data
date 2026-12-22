@@ -1,6 +1,6 @@
 import {
-  PAGE_MAX, PAGE_SIZE_DEFAULT, PARENTS_MAX, PAGE_SIZE_MAX, SEARCH_MAX,
-  type DetailKind, type DetailRequest, type ListKind, type ListRequest, type OutstandingSide, type ReportKind, type ReportRequest, type Scope, type SortDir,
+  PAGE_MAX, PO_STATUS_FILTERS, PAGE_SIZE_DEFAULT, PARENTS_MAX, PAGE_SIZE_MAX, SEARCH_MAX,
+  type DetailKind, type DetailRequest, type ListKind, type ListRequest, type OutstandingSide, type PoStatusFilter, type ReportKind, type ReportRequest, type Scope, type SortDir,
 } from "./types";
 
 /** Thrown for a request that is malformed. The message is safe to show the user. */
@@ -40,6 +40,7 @@ export interface ParsedList {
   sort: string | null;
   dir: SortDir | null;
   voucherType: string | null;
+  poStatus: PoStatusFilter | null;
   parents: string[] | null;
   totals: boolean;
   dateFrom: string | null;
@@ -65,6 +66,8 @@ export function parseListRequest(v: unknown): ParsedList {
   };
   const dir = v["dir"];
   if (dir !== undefined && dir !== null && dir !== "asc" && dir !== "desc") bad("dir must be asc or desc");
+  const poStatusRaw = v["poStatus"];
+  if (poStatusRaw !== undefined && poStatusRaw !== null && !(PO_STATUS_FILTERS as readonly unknown[]).includes(poStatusRaw)) bad(`poStatus must be one of ${PO_STATUS_FILTERS.join(", ")}`);
   const parentsRaw = v["parents"];
   let parents: string[] | null = null;
   if (parentsRaw !== undefined && parentsRaw !== null) {
@@ -82,12 +85,14 @@ export function parseListRequest(v: unknown): ParsedList {
     sort: text("sort", 40),
     dir: (dir ?? null) as SortDir | null,
     voucherType: text("voucherType", 100),
+    poStatus: (poStatusRaw ?? null) as PoStatusFilter | null,
     parents,
     totals: totalsRaw !== false,
     dateFrom: date("dateFrom"),
     dateTo: date("dateTo"),
   };
   if (out.voucherType !== null && out.kind !== "vouchers") bad("voucherType only applies to vouchers");
+  if (out.poStatus !== null && out.kind !== "purchase-orders") bad("poStatus only applies to purchase orders");
   if (out.parents !== null && out.kind !== "ledgers") bad("parents only applies to ledgers");
   if ((out.dateFrom !== null || out.dateTo !== null) && out.kind !== "vouchers" && out.kind !== "purchase-orders") bad("dates only apply to vouchers and purchase orders");
   return out;
