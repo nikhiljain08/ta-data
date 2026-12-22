@@ -12,6 +12,7 @@ Nothing secret is kept here. The edge function gets its URL and service key from
 
 ```
 node release-service/scripts/publish.mjs keygen --out <outside-the-repo>/release-key.pem
+node release-service/scripts/publish.mjs publish --installer agent/release/v0.1.N/TallySyncAgentSetup.exe --version 0.1.N   # the runtime layer; the file is on GitHub (D81)
 node release-service/scripts/publish.mjs publish --dir agent/dist/web-app [--dry-run]      # or agent/dist/agent-layer; layer.json in the folder says what it is
 node release-service/scripts/publish.mjs yank --component web --version 1.0.0 [--undo]
 ```

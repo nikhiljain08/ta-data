@@ -70,8 +70,11 @@ describe.skipIf(compiler() === null && process.platform !== "win32")("the compil
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
     base = `https://localhost:${(server.address() as AddressInfo).port}`;
   }, 60_000);
-  afterAll(() => {
-    p?.kill();
+  afterAll(async () => {
+    // Windows keeps the file of a running program; it must be gone before the folder can go.
+    const gone = new Promise((r) => p.once("exit", r));
+    p.kill();
+    await gone;
     server?.closeAllConnections();
     server?.close();
     rmSync(dir, { recursive: true, force: true });
@@ -126,7 +129,8 @@ describe.skipIf(compiler() === null && process.platform !== "win32")("the compil
     expect(await ask("ask", `${base}/check`)).toMatch(/internet connection/);
     expect(await ask("ask", "https://localhost:1/check")).toMatch(/internet connection/);
     expect(await ask("ask", "http://localhost:1/check")).toMatch(/not secure/);
-  });
+    // Windows tries a closed port several times before it gives up.
+  }, 30_000);
 
   const big = randomBytes(700_000);
   const sha = (b: Buffer): string => createHash("sha256").update(b).digest("hex");
