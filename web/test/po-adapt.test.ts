@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adaptPoDetail, adaptPoRow, filterPo, poStatus, sortPo, type PoRow } from "@/lib/local/po-adapt";
+import { adaptPoDetail, adaptPoRow, poStatus } from "@/lib/local/po-adapt";
 
 const raw = { id: 3, company_id: 1, company_name: "Acme (mock)", currency: "INR", voucher_number: "PO-1", date: "20261101", party_ledger: "Sup A", narration: "n", order_due_date: "20261201", amount: "190000.00", ordered_qty: "250", billed_qty: "0", pending_qty: "250", item_count: 2, is_cancelled: false, is_optional: false };
 
@@ -16,32 +16,6 @@ describe("poStatus", () => {
   it("fully billed when nothing is pending", () => expect(s({ billed: "10", pending: "0.000" })).toBe("billed"));
   it("part billed", () => expect(s({ billed: "4", pending: "6" })).toBe("part-billed"));
   it("not billed", () => expect(s({})).toBe("not-billed"));
-});
-
-const rows: PoRow[] = [
-  adaptPoRow(raw),
-  adaptPoRow({ ...raw, id: 4, voucher_number: "PO-2", date: "20261105", party_ledger: "Zed Traders", amount: "9007199254740993.02", billed_qty: "250", pending_qty: "0" }),
-  adaptPoRow({ ...raw, id: 5, voucher_number: "PO-3", date: "20261020", order_due_date: "", is_cancelled: true }),
-];
-
-describe("filterPo", () => {
-  it("search matches number, party and narration", () => {
-    expect(filterPo(rows, "zed", "all").map((r) => r.id)).toEqual([4]);
-    expect(filterPo(rows, "po-3", "all").map((r) => r.id)).toEqual([5]);
-  });
-  it("status chips", () => {
-    expect(filterPo(rows, "", "billed").map((r) => r.id)).toEqual([4]);
-    expect(filterPo(rows, "", "pending").map((r) => r.id)).toEqual([3]);
-    expect(filterPo(rows, "", "cancelled").map((r) => r.id)).toEqual([5]);
-    expect(filterPo(rows, "", "all")).toHaveLength(3);
-  });
-});
-
-describe("sortPo", () => {
-  it("date newest first", () => expect(sortPo(rows, "date").map((r) => r.id)).toEqual([4, 3, 5]));
-  it("amount descending, exact", () => expect(sortPo(rows, "amount").map((r) => r.id)).toEqual([4, 3, 5]));
-  it("due: soonest first, no due date last", () => expect(sortPo(rows, "due").map((r) => r.id)).toEqual([3, 4, 5]));
-  it("number ascending", () => expect(sortPo(rows, "number").map((r) => r.number)).toEqual(["PO-1", "PO-2", "PO-3"]));
 });
 
 describe("adaptPoDetail", () => {

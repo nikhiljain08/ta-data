@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { StockItemDetail } from "@/components/stock-item-detail";
-import { PoTable } from "@/components/purchase-orders-view";
+import { PoStatusChip } from "@/components/po-status-chip";
 import { PurchaseOrderDetail } from "@/components/purchase-order-detail";
 import { adaptPoRow, adaptPoDetail } from "@/lib/local/po-adapt";
 import { adaptStockDetail, adaptStockRow } from "@/lib/local/stock-adapt";
@@ -38,22 +38,12 @@ describe("StockItemDetail", () => {
 
 const praw = { id: 3, company_name: "Acme (mock)", currency: "INR", voucher_number: "PO-1", date: "20261101", party_ledger: "Sup A", narration: "", order_due_date: "20261201", amount: "1900000.00", ordered_qty: "250", billed_qty: "40", pending_qty: "210", item_count: 2, is_cancelled: false, is_optional: false };
 
-describe("PoTable", () => {
-  it("number links to the order; shows party, dates, items, status, amount", () => {
-    const out = html(<PoTable rows={[adaptPoRow(praw)]} />);
-    expect(out).toContain('href="/purchase-order/3"');
-    expect(out).toContain("PO-1");
-    expect(out).toContain("Sup A");
-    expect(out).toContain("01 Nov 2026");
-    expect(out).toContain("01 Dec 2026");
-    expect(out).toContain("Part billed");
-    expect(out).toContain("₹19,00,000.00");
-  });
-  it("cancelled order is labelled, not hidden", () => {
-    expect(html(<PoTable rows={[adaptPoRow({ ...praw, is_cancelled: true })]} />)).toContain("Cancelled");
-  });
-  it("no due date shows a dash", () => {
-    expect(html(<PoTable rows={[adaptPoRow({ ...praw, order_due_date: "" })]} />)).toContain("—");
+describe("PoStatusChip", () => {
+  it("labels each status from the list row's quantities", () => {
+    expect(html(<PoStatusChip status={adaptPoRow(praw).status} />)).toContain("Part billed");
+    expect(html(<PoStatusChip status={adaptPoRow({ ...praw, billed_qty: "250", pending_qty: "0" }).status} />)).toContain("Fully billed");
+    expect(html(<PoStatusChip status={adaptPoRow({ ...praw, billed_qty: "0", pending_qty: "250" }).status} />)).toContain("Not billed");
+    expect(html(<PoStatusChip status={adaptPoRow({ ...praw, is_cancelled: true }).status} />)).toContain("Cancelled");
   });
 });
 

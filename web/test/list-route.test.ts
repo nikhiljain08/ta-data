@@ -3,7 +3,7 @@ import { sortKeys } from "../../agent/src/main/query/lists";
 import { CSV_PAGE, KINDS, LIST_KINDS, csvChunks, isListKind, runList, type AgentCaller } from "@/lib/local/list-route";
 import type { AgentRow } from "@/lib/local/adapt";
 
-type Req = { totals?: boolean; kind: string; company: number | "all"; page: number; pageSize: number; q: string; sort: string; dir: string; voucherType?: string; parents?: string[] };
+type Req = { totals?: boolean; kind: string; company: number | "all"; page: number; pageSize: number; q: string; sort: string; dir: string; voucherType?: string; parents?: string[]; poStatus?: string };
 
 /** A fake agent holding `n` invented vouchers; pages like the real one and records every request. */
 function fakeAgent(n: number, calls: Req[] = []): AgentCaller {
@@ -60,6 +60,30 @@ describe("runList", () => {
     await runList(fakeAgent(5, calls), "ledgers", "all", sp("type=Liabilities"));
     expect(calls[0]?.parents).toContain("Sundry Creditors");
     expect(calls[0]?.parents).not.toContain("Sundry Debtors");
+  });
+  it("purchase order status chips become the agent's poStatus", async () => {
+    for (const [url, want] of [["pending", "pending"], ["billed", "billed"], ["cancelled", "cancelled"], ["Pending", "pending"]] as const) {
+      const calls: Req[] = [];
+      await runList(fakeAgent(5, calls), "purchase-orders", "all", sp(`status=${url}`));
+      expect(calls[0]?.poStatus).toBe(want);
+    }
+  });
+  it("an unknown status, or one on another list, filters nothing", async () => {
+    const calls: Req[] = [];
+    await runList(fakeAgent(5, calls), "purchase-orders", "all", sp("status=optional"));
+    await runList(fakeAgent(5, calls), "purchase-orders", "all", sp("status=constructor"));
+    await runList(fakeAgent(5, calls), "vouchers", "all", sp("status=pending"));
+    for (const c of calls) expect(c).not.toHaveProperty("poStatus");
+  });
+  it("the export carries the status filter on every page", async () => {
+    const calls: Req[] = [];
+    await collect(csvChunks(fakeAgent(CSV_PAGE + 5, calls), "purchase-orders", "all", sp("status=pending")));
+    expect(calls).toHaveLength(2);
+    for (const c of calls) expect(c.poStatus).toBe("pending");
+  });
+  it("the export's status column uses the same wording as the chip", async () => {
+    const call = (async () => ({ rows: [{ id: 1, voucher_number: "PO-1", billed_qty: "4", pending_qty: "6", is_cancelled: false, is_optional: false }], total: 1, page: 0, pageSize: 200, totals: [], sortable: [] })) as AgentCaller;
+    expect(await collect(csvChunks(call, "purchase-orders", "all", sp("")))).toContain("Part billed");
   });
   it("a page past the end returns the last page", async () => {
     const calls: Req[] = [];

@@ -59,32 +59,6 @@ export function adaptPoRow(r: AgentRow): PoRow {
   return { ...base, status: poStatus(base) };
 }
 
-export type PoFilter = "all" | "pending" | "billed" | "cancelled";
-export const PO_FILTERS: readonly PoFilter[] = ["all", "pending", "billed", "cancelled"];
-
-export function filterPo(rows: PoRow[], q: string, filter: PoFilter): PoRow[] {
-  const s = q.trim().toLowerCase();
-  return rows.filter((r) => {
-    if (filter === "pending" && r.status !== "not-billed" && r.status !== "part-billed") return false;
-    if (filter === "billed" && r.status !== "billed") return false;
-    if (filter === "cancelled" && r.status !== "cancelled") return false;
-    return !s || [r.number, r.party, r.narration].some((f) => f.toLowerCase().includes(s));
-  });
-}
-
-export type PoSort = "date" | "due" | "amount" | "number";
-export const PO_SORTS: readonly PoSort[] = ["date", "due", "amount", "number"];
-
-export function sortPo(rows: PoRow[], sort: PoSort): PoRow[] {
-  const out = [...rows];
-  const byNumber = (a: PoRow, b: PoRow) => a.number.localeCompare(b.number, undefined, { numeric: true });
-  if (sort === "amount") out.sort((a, b) => compareDecimal(b.amount, a.amount) || byNumber(a, b));
-  else if (sort === "number") out.sort(byNumber);
-  else if (sort === "due") out.sort((a, b) => (a.dueDate && b.dueDate ? a.dueDate.localeCompare(b.dueDate) : a.dueDate ? -1 : b.dueDate ? 1 : 0) || byNumber(a, b));
-  else out.sort((a, b) => b.date.localeCompare(a.date) || byNumber(b, a));
-  return out;
-}
-
 export interface PoItem {
   id: number;
   item: string;
@@ -152,6 +126,3 @@ export function adaptPoDetail(d: { row: AgentRow; lists: Record<string, AgentRow
     items,
   };
 }
-
-/** The Purchase orders list loads this many latest orders; the page says so when it is reached. */
-export const PO_ROW_CAP = 5000;
