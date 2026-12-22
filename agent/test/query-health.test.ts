@@ -85,7 +85,7 @@ describe("sync health", () => {
 
   it("how many rows are stored", () => {
     const c = co(open().syncHealth(), fx.ids.acme);
-    expect(c.counts).toMatchObject({ ledgers: 11, vouchers: 9, stockItems: 2, purchaseOrders: 2, ledgerGroups: 6 });
+    expect(c.counts).toMatchObject({ ledgers: 11, vouchers: 9, stockItems: 2, purchaseOrders: 5, ledgerGroups: 6 });
   });
 
   it("recent errors, newest first, across companies", () => {

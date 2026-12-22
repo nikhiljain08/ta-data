@@ -221,20 +221,47 @@ describe("stock items list", () => {
 describe("purchase orders list", () => {
   it("amount, ordered, billed and pending come from the items", () => {
     const r = open().list({ kind: "purchase-orders", company: "all" });
-    expect(r.total).toBe(2);
+    expect(r.total).toBe(5);
     const po1 = r.rows.find((x) => x.voucher_number === "PO-1")!;
     expect(po1).toMatchObject({ date: "20260801", party_ledger: "Supp A", order_due_date: "20260901", amount: "1100.00", ordered_qty: "105.00", billed_qty: "45.00", pending_qty: "60.00", is_cancelled: false, item_count: 2 });
     expect(r.rows.find((x) => x.voucher_number === "PO-2")).toMatchObject({ is_cancelled: true, amount: "1.00" });
   });
 
-  it("totals leave out cancelled orders", () => {
-    expect(open().list({ kind: "purchase-orders", company: "all" }).totals).toEqual([{ currency: "INR", amount: "1100.00" }]);
+  it("totals leave out cancelled and optional orders", () => {
+    expect(open().list({ kind: "purchase-orders", company: "all" }).totals).toEqual([{ currency: "INR", amount: "1600.00" }]);
   });
 
   it("search and date filter", () => {
     const qq = open();
     expect(names(qq.list({ kind: "purchase-orders", company: "all", q: "supp b" }).rows)).toEqual(["PO-2"]);
-    expect(names(qq.list({ kind: "purchase-orders", company: "all", dateFrom: "20260802" }).rows)).toEqual(["PO-2"]);
+    expect(names(qq.list({ kind: "purchase-orders", company: "all", dateFrom: "20260802", dateTo: "20260802" }).rows)).toEqual(["PO-2"]);
+  });
+
+  describe("status filter", () => {
+    const po = (poStatus: string | undefined) => open().list({ kind: "purchase-orders", company: "all", sort: "voucher_number", dir: "asc", ...(poStatus === undefined ? {} : { poStatus }) } as ListRequest);
+    it("pending = not cancelled, not optional, not fully billed (not billed or part billed)", () => {
+      expect(names(po("pending").rows)).toEqual(["PO-1", "PO-3"]);
+    });
+    it("billed = fully billed", () => expect(names(po("billed").rows)).toEqual(["PO-4"]));
+    it("cancelled", () => expect(names(po("cancelled").rows)).toEqual(["PO-2"]));
+    it("count and totals follow the filter", () => {
+      expect(po("pending").total).toBe(2);
+      expect(po("pending").totals).toEqual([{ currency: "INR", amount: "1300.00" }]);
+      expect(po("billed").totals).toEqual([{ currency: "INR", amount: "300.00" }]);
+      expect(po("cancelled").total).toBe(1);
+      expect(po("cancelled").totals).toEqual([{ currency: "INR", amount: "0.00" }]);
+    });
+    it("combines with search and paging", () => {
+      expect(names(open().list({ kind: "purchase-orders", company: "all", poStatus: "pending", q: "supp c" }).rows)).toEqual(["PO-3"]);
+      const p2 = open().list({ kind: "purchase-orders", company: "all", poStatus: "pending", pageSize: 1, page: 1, sort: "voucher_number", dir: "asc" });
+      expect(p2.total).toBe(2);
+      expect(names(p2.rows)).toEqual(["PO-3"]);
+    });
+    it("refuses other values and other lists", () => {
+      for (const v of ["optional", "all", "PENDING", "", "pending; DROP TABLE x", 1, true])
+        expect(() => open().list({ kind: "purchase-orders", company: "all", poStatus: v } as unknown as ListRequest)).toThrow(QueryInputError);
+      expect(() => open().list({ kind: "vouchers", company: "all", poStatus: "pending" } as unknown as ListRequest)).toThrow(QueryInputError);
+    });
   });
 });
 

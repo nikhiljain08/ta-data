@@ -5,7 +5,7 @@ import { KpiCard } from "@/components/ui/kpi-card";
 import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { StateBlock } from "@/components/ui/state-block";
-import { PoStatusChip } from "@/components/purchase-orders-view";
+import { PoStatusChip } from "@/components/po-status-chip";
 import { formatQty } from "@/lib/format/quantity";
 import type { PoDetail } from "@/lib/local/po-adapt";
 

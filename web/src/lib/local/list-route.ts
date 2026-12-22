@@ -1,6 +1,7 @@
 import { isoDate, str, type AgentRow } from "./adapt";
 import { parseListState, type ListState } from "../url-state";
 import { toCsvRows } from "../csv";
+import { PO_STATUS_LABEL, adaptPoRow } from "./po-adapt";
 
 /** What the agent's `list` answers. Money is decimal strings and totals are the agent's own, per currency. */
 export interface AgentListReply {
@@ -40,8 +41,18 @@ interface KindSpec {
   csvHeaders: readonly string[];
   csv: Cells;
   /** Turns the `type` URL value into agent filters; an unknown value filters nothing. */
-  typeFilter?: (value: string) => { voucherType?: string; parents?: string[] };
+  typeFilter?: (value: string) => AgentFilter;
+  /** Turns the `status` URL value into agent filters; an unknown value filters nothing. */
+  statusFilter?: (value: string) => AgentFilter;
 }
+
+export interface AgentFilter {
+  voucherType?: string;
+  parents?: string[];
+  poStatus?: "pending" | "billed" | "cancelled";
+}
+
+const PO_STATUSES: Record<string, "pending" | "billed" | "cancelled"> = { pending: "pending", billed: "billed", cancelled: "cancelled" };
 
 const VOUCHER_TYPES: Record<string, string> = {
   sales: "Sales", purchase: "Purchase", receipt: "Receipt", payment: "Payment", journal: "Journal", contra: "Contra",
@@ -102,7 +113,11 @@ export const KINDS: Record<ListKindName, KindSpec> = {
     defaultDir: "desc",
     fields: ["id", "company_name", "currency", "voucher_number", "date", "party_ledger", "narration", "order_due_date", "amount", "ordered_qty", "billed_qty", "pending_qty", "item_count", "is_cancelled", "is_optional"],
     csvHeaders: ["Order No", "Date", "Party", "Narration", "Due date", "Amount", "Ordered qty", "Billed qty", "Pending qty", "Currency", "Company", "Status"],
-    csv: (r) => [str(r["voucher_number"]), isoDate(r["date"]), str(r["party_ledger"]), str(r["narration"]), isoDate(r["order_due_date"]), str(r["amount"]), str(r["ordered_qty"]), str(r["billed_qty"]), str(r["pending_qty"]), str(r["currency"]), str(r["company_name"]), flag(r)],
+    csv: (r) => [str(r["voucher_number"]), isoDate(r["date"]), str(r["party_ledger"]), str(r["narration"]), isoDate(r["order_due_date"]), str(r["amount"]), str(r["ordered_qty"]), str(r["billed_qty"]), str(r["pending_qty"]), str(r["currency"]), str(r["company_name"]), PO_STATUS_LABEL[adaptPoRow(r).status]],
+    statusFilter: (v) => {
+      const k = v.toLowerCase();
+      return Object.hasOwn(PO_STATUSES, k) ? { poStatus: PO_STATUSES[k] } : {};
+    },
   },
   customers: {
     agentKind: "customers",
@@ -134,11 +149,12 @@ export interface ListOut {
   sortable: string[];
 }
 
-export function readQuery(kind: ListKindName, sp: URLSearchParams): { state: ListState; filter: { voucherType?: string; parents?: string[] } } {
+export function readQuery(kind: ListKindName, sp: URLSearchParams): { state: ListState; filter: AgentFilter } {
   const k = KINDS[kind];
   const state = parseListState(sp, { sortable: k.sortable, defaultSort: k.defaultSort, defaultDir: k.defaultDir });
   const type = sp.get("type");
-  return { state, filter: type !== null && k.typeFilter ? k.typeFilter(type) : {} };
+  const status = sp.get("status");
+  return { state, filter: { ...(type !== null && k.typeFilter ? k.typeFilter(type) : {}), ...(status !== null && k.statusFilter ? k.statusFilter(status) : {}) } };
 }
 
 const pick = (kind: ListKindName, r: AgentRow): AgentRow => {
