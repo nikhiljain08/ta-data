@@ -156,7 +156,9 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 
 ## "Matched with Tally" check (approved 2026-12-22, not built yet)
 - Plan: compare GUID and AlterID of every voucher, and per ledger opening + our vouchers = Tally's closing; keep a full copy of a voucher before it is removed; Sync Center shows matched / not matched / not checked. Green only when proven.
-- First run `npm run tally:watch` (`agent/scripts/plan0/watch.ts`, read-only, dummy company): it shows what Tally changes on edit, delete, rename, period change and restore. Tested only against a fake Tally.
+- First evidence: `npm run tally:monitor` (`agent/scripts/plan0/monitor.ts`, read-only, not shipped; replaced the step-by-step `tally:watch`). It runs all day, keeps its own SQLite state, and records every new, changed, deleted and returned record with old and new field values, balances that move, changes that did not move the AlterID, AlterIDs that go down or are used again, and fields with data that the app does not read. `report.txt` has no names or amounts. Tested only against a fake Tally.
+- `--all-fields` (off by default, needs COPY typed) asks for `*` one voucher at a time and a master as an object. Never tried on live Tally; balance fields crashed it (D64), so a kind that fails once is never asked again, also after a restart.
+- Limits: a change made and undone between two looks is not seen; who made a change is not known; old values are known only for vouchers already read in full (newest first).
 - Seen in other people's public Tally sync projects, **not verified by us**: a deletion is never reported by AlterID, so they compare full GUID lists; after a restored backup the highest AlterID can go down, and a new voucher can get the GUID and AlterID of a lost one (then GUID + AlterID is not enough, date, number and amount must be compared too); a ledger's AlterID does not move when only its vouchers change.
 - To find out with the tool: does renaming a ledger change the AlterID of its vouchers? If not, our vouchers keep the old name.
 
