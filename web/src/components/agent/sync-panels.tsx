@@ -32,10 +32,10 @@ export function AgentCardView({ s, onAct, msg, failure = null, lastSyncAt }: { s
           </div>
         </div>
         <div className="flex gap-2">
-          <button className={btn} onClick={() => onAct(paused ? "resume" : "pause")}>{paused ? "Resume" : "Pause"}</button>
+          {s.remote !== true && <button className={btn} onClick={() => onAct(paused ? "resume" : "pause")}>{paused ? "Resume" : "Pause"}</button>}
           <button
             className={primary}
-            disabled={syncing}
+            disabled={syncing || (s.remote === true && paused)}
             title={syncing ? "A sync is already running. The next one starts when it finishes." : s.state === "tally-busy" ? "Tally was slow, so the agent is resting. It starts again by itself; this asks it to try now." : "Check Tally for changes now"}
             onClick={() => onAct("sync-now")}
           >
@@ -125,10 +125,11 @@ export function SyncAgentSection({ health }: { health: SyncHealth | undefined })
     <div className="space-y-4">
       <AgentCardView s={s} msg={msg} failure={health?.companies.find((c) => c.status === "failing")?.lastError?.message ?? null} lastSyncAt={health?.lastSyncAt} onAct={(n) => void act(n)} />
       {s.state === "tally-not-found" && <TallyHelpView onRetry={() => void act("retry")} />}
-      {s.state === "choose-companies" && <Companies first all={s.companies} selected={[]} onSave={(g) => void act("choose-companies", { guids: g })} />}
+      {s.state === "choose-companies" && s.remote === true && <StateBlock kind="empty" title="Setup is not finished" hint="Choose the companies on the computer where TallySync runs." />}
+      {s.state === "choose-companies" && s.remote !== true && <Companies first all={s.companies} selected={[]} onSave={(g) => void act("choose-companies", { guids: g })} />}
       {chosen && health && health.companies.length > 0 && <CompanySyncList companies={health.companies} />}
       {chosen && rows?.some((r) => r.outcome !== "ok") && <ErrorsView rows={rows} />}
-      {chosen && s.state !== "tally-not-found" && (
+      {chosen && s.remote !== true && s.state !== "tally-not-found" && (
         <Companies key={(s.selected ?? []).join(",") + "|" + s.companies.map((c) => c.guid).join(",")} all={s.companies} selected={s.selected ?? s.companies.map((c) => c.guid)} onSave={(g) => void act("choose-companies", { guids: g })} />
       )}
     </div>

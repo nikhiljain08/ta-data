@@ -98,6 +98,16 @@ Build: `pyinstaller tallysync.spec` (CI: `.github/workflows/build.yml`, Windows,
 - Deleted vouchers (D86): `cd agent && npx vitest run test/deleted-vouchers.test.ts`. By hand: delete a voucher in a DUMMY company in Tally, press Sync now, see "deleted vouchers" in Sync Center's history.
 - What Tally changes, field by field: on the PC with Tally, quit TallySync, then `cd agent && npm install && npm run tally:monitor -- "Company name" 20260401 20270331` (books start, year end). It only reads and runs until `q`; start it again to go on. Type a line to note what you did; `?` lists changes worth trying (only in a copy). Files in `agent/plan0-out/monitor-<company>/` (not in git): `report.txt` can be sent, `changes.txt` and `state.db` hold names and amounts and are NOT encrypted: delete the folder when done. Quit TallySync first also because a copy has the same company GUID, so test changes would sync into the real company's data.
 
+## Phone access (D88)
+
+1. Install Tailscale on the PC and the phone; sign in to both with the same account.
+2. On the PC run `tailscale serve --bg 47650` (Settings shows the real port). It prints an address ending in `.ts.net`. Never use `tailscale funnel`: that is the public internet, and TallySync refuses it.
+3. TallySync on the PC: Settings, set a PIN of at least 6 digits, then Remote access: enter the address and the PIN, Turn on.
+4. Open the address on the phone and enter the PIN. The PC must be on.
+5. Lost phone: Settings, Sign out next to it (or Turn off remote access), and remove it in Tailscale too.
+
+First real try, check: the phone opens; Import is not in its menu; Sign out on the PC ends the phone's page; the PC still opens from the tray.
+
 ## Excel importer
 - Code: `agent/src/import/` (tests `cd agent && npx vitest run test/import`), page `web/src/app/(app)/import`, views `web/src/components/import/`. Trial: `docs/import-trial.md`. Spec, screens, plan (first, separate-app version): `docs/superpowers/`.
 - 2026-12-22 review fixes: preview id per tab; unclear replies are `unknown`; aliases, broken cells, date cells, commas, repeated numbers, numbering methods, amount FETCH.

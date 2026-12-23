@@ -173,6 +173,7 @@ Each phase ends with passing tests, a clean `tsc`, and a real run against the li
 `web/src/app/(app)/*`, `web/src/components/*` (new shared components in `web/src/components/ui/`), `web/src/app/globals.css`, `web/src/lib/local/*` (adapters), `agent/src/main/query/*` only if a new read query is required (report totals, ageing), `agent/src/main/web/server.ts` for locked and expired pages. Update `MEMORY.md`, `DECISIONS.md`, `WORKFLOW.md` with every phase.
 
 ### 7.9 Remote access (D72)
+- Built (D88, which wins where it differs): the PIN page is the agent's own sign-in page at the `.ts.net` address, not `/w/unlock`; the PIN needs at least 6 digits.
 - **Remote PIN page** (`/w/unlock` served in the app's style): company-neutral (no company name or numbers before sign-in), PC name, 4 to 8 digit PIN field with a numeric keypad on phones, "Unlock" button, states: ready, wrong PIN (tries left), too many tries (wait N seconds, live countdown), remote access turned off on the PC, PIN not set on the PC. Works at 320 px wide.
 - **Settings card "Remote access":** switch (off by default), method (Tailscale, Cloudflare Tunnel, ngrok) with a one-line risk note each, allowed host name field, PIN required notice, "Sign out all devices", list of signed-in devices (name, last seen).
 - **In the app while remote:** a small "Signed in from another device" cue in the sidebar footer and a Lock button that works on every device.

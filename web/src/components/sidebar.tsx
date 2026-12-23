@@ -321,7 +321,7 @@ export function AppShell({ children }: SidebarProps) {
                     </motion.div>
                   )}
                 </AnimatePresence>
-                {section.items.map((item) => {
+                {section.items.filter((item) => !(agent?.remote === true && item.href === "/import")).map((item) => {
                   const isActive =
                     isActiveNav(item.href, pathname);
                   return (
@@ -367,6 +367,7 @@ export function AppShell({ children }: SidebarProps) {
 
           {/* Footer */}
           <div className="border-t border-sidebar-border p-2">
+            {agent?.remote === true && !effectiveCollapsed && <p className="px-2 pb-1 text-[11px] text-muted-foreground">Signed in from another device</p>}
             {/* "/" is the agent page, served by the agent, not by this app */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a

@@ -30,6 +30,11 @@ export class PinStore {
     return Math.max(0, Math.ceil((this.lockedUntil - this.now()) / 1000));
   }
 
+  /** Wrong tries left before the next lock. */
+  triesLeft(): number {
+    return MAX_FAILS - this.fails;
+  }
+
   set(pin: string): void {
     if (!isValidPin(pin)) throw new Error("A PIN is 4 to 12 digits.");
     const salt = randomBytes(16);
