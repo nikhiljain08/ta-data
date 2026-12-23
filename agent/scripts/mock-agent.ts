@@ -18,6 +18,7 @@ import { buildMockStore } from "../mock-data";
 import { openReader } from "../src/main/query";
 import { startWebServer } from "../src/main/web/server";
 import { PinStore } from "../src/main/web/pin";
+import { RemoteStore } from "../src/main/web/remote";
 import type { AgentApi, StatePayload } from "../src/main/agent-api";
 import type { AgentState } from "../src/main/controller";
 
@@ -111,7 +112,7 @@ const agent: AgentApi = {
 const proxySecret = randomBytes(24).toString("hex");
 const bearer = randomBytes(24).toString("hex");
 const front = await startWebServer({
-  queries, agent, secret: randomBytes(32).toString("hex"), port: FRONT_PORT, portTries: 1, pin, bearer,
+  queries, agent, secret: randomBytes(32).toString("hex"), port: FRONT_PORT, portTries: 1, pin, remote: new RemoteStore(join(tmp, "web.remote"), pinPath), bearer,
   app: { port: () => NEXT_PORT, secret: proxySecret }, devApp: true,
 });
 

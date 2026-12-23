@@ -3,6 +3,7 @@ import type { AgentState } from "./controller";
 import type { InstallResult, UpdateState } from "./updater";
 import type { UpdateMode } from "./update-info";
 import { QueryInputError } from "./query/validate";
+import type { RemoteInfo } from "./web/remote";
 import type { ActivityEntry, ActivityLog } from "./activity";
 
 /** What a read-only data request returns. A bad request is { ok: false } with a message safe to show; it never throws. */
@@ -80,6 +81,10 @@ export interface StatePayload extends Snapshot {
   update?: UpdatePayload;
   /** Whether a sign-in PIN exists. null = PIN sign-in is not offered (tests). */
   pinSet?: boolean | null;
+  /** True when the one asking is another device (D72). */
+  remote?: true;
+  /** Remote access as its owner sees it. Never sent to a remote device. */
+  remoteAccess?: RemoteInfo;
 }
 
 /** Everything the website may ask the agent to do besides reading data. Each is a control of the agent itself. */

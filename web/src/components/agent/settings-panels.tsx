@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { agentCall, useAgentState, useAct, Backup, Chip, Pin, Updates, btn, card, type AgentSnapshot } from "@/components/agent-panel";
+import { RemoteAccessCard, RemoteSettings } from "@/components/agent/remote-access";
 import { StateBlock } from "@/components/ui/state-block";
 
 export function AboutView({ version, port, mode, layers }: { version?: string; port: string; mode?: string; layers?: { runtime: string; agent: string; web: string | null } }) {
@@ -83,6 +84,8 @@ export function SettingsSection() {
   const { act } = useAct();
   const port = useSyncExternalStore(() => () => undefined, () => window.location.port, () => "");
   if (!s) return error ? <StateBlock kind="error" title="TallySync is not answering" hint={error.message} /> : null;
+  const lock = () => void agentCall("sign-out").then(() => window.location.assign("/"));
+  if (s.remote === true) return <RemoteSettings onLock={lock} />;
   const savePin = async (pin: string, current: string) => { const r = await agentCall<unknown>("set-pin", { pin, current }); void refetch(); return r.ok ? null : r.error; };
   const removePin = async (current: string) => { const r = await agentCall<unknown>("clear-pin", { current }); void refetch(); return r.ok ? null : r.error; };
   const hasPinControls = s.pinSet !== null && s.pinSet !== undefined;
@@ -90,9 +93,14 @@ export function SettingsSection() {
     <div className="space-y-8">
       <Group title="Who can open this website">
         {hasPinControls && <Pin key={String(s.pinSet)} pinSet={s.pinSet === true} onSave={savePin} />}
-        <LockNowView pinSet={s.pinSet} onLock={() => void agentCall("sign-out").then(() => window.location.assign("/"))} />
-        {s.pinSet === true && <RemovePinView onRemove={removePin} />}
+        <LockNowView pinSet={s.pinSet} onLock={lock} />
+        {s.pinSet === true && s.remoteAccess?.on !== true && <RemovePinView onRemove={removePin} />}
       </Group>
+      {s.remoteAccess && (
+        <Group title="Open it on your phone">
+          <RemoteAccessCard key={String(s.remoteAccess.on)} r={s.remoteAccess} pinSet={s.pinSet === true} call={async (name, body) => { const r = await agentCall<unknown>(name, body); void refetch(); return r.ok ? null : r.error; }} />
+        </Group>
+      )}
       <Group title="Your data">
         <Backup />
         <BackupWarning />

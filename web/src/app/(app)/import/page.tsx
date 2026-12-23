@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChooseView, ConfirmView, ErrorsView, ResultView, SendingView, type Preview as View, type Run, type Screen } from "@/components/import/import-views";
 import { Button } from "@/components/ui/button";
+import { useAgentState } from "@/components/agent-panel";
 import { StateBlock } from "@/components/ui/state-block";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,13 @@ async function api<T>(path: string, body?: File | object): Promise<T> {
 }
 
 export default function ImportPage() {
+  const { data: agent } = useAgentState();
+  // The agent refuses it too: what goes into Tally is decided at the computer (D83).
+  if (agent?.remote === true) return <div className="p-6"><StateBlock kind="empty" title="Import works only on the computer" hint="Open TallySync on the computer where Tally runs to import from Excel." /></div>;
+  return agent ? <Import /> : null;
+}
+
+function Import() {
   const [screen, setScreen] = useState<Screen>("choose");
   const [companies, setCompanies] = useState<string[]>([]);
   const [company, setCompany] = useState("");

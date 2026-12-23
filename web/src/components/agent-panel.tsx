@@ -22,7 +22,12 @@ export type AgentSnapshot = {
   progress: Record<string, { done: number; total: number; entity?: string }>;
   update?: { state: UpdateState; version: string; mode: string; components?: Components; layers?: { runtime: string; agent: string; web: string | null } };
   pinSet?: boolean | null;
+  /** This browser is on another device, through Tailscale (D72). */
+  remote?: boolean;
+  /** Only on the computer itself. Missing with an older agent. */
+  remoteAccess?: RemoteAccess;
 };
+export type RemoteAccess = { on: boolean; host: string; port: number; devices: { id: string; name: string; login: string; created: number; seen: number }[] };
 type Activity = { at: string; id: string; detail: string; ms: number; bytesIn: number; outcome: string };
 
 export async function agentCall<T>(name: string, body?: unknown, get = false): Promise<Reply<T>> {
@@ -32,7 +37,7 @@ export async function agentCall<T>(name: string, body?: unknown, get = false): P
       credentials: "same-origin",
       ...(get ? {} : { headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }),
     });
-    if (res.status === 401) return { ok: false, error: "Signed out. Open TallySync from the tray icon again." };
+    if (res.status === 401) return { ok: false, error: ["127.0.0.1", "localhost"].includes(window.location.hostname) ? "Signed out. Open TallySync from the tray icon again." : "Signed out. Reload this page and enter the PIN." };
     return (await res.json()) as Reply<T>;
   } catch {
     return { ok: false, error: "TallySync is not running. Start it, then reload." };
@@ -245,7 +250,8 @@ export function SetupBanner() {
   const { data: s } = useAgentState();
   const pathname = usePathname();
   const router = useRouter();
-  const firstRun = !!s && s.selected === null;
+  // Setup is done at the computer; a phone has nothing to choose there.
+  const firstRun = !!s && s.selected === null && s.remote !== true;
   const [flag, setFlag] = useState(false);
   useEffect(() => {
     if (!s) return;
