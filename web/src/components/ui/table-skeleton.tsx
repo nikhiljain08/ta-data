@@ -27,9 +27,9 @@ export function TableSkeleton({ rows = 8, cols = 5, className, colWidths }: Tabl
 
 export function CardGridSkeleton({ count = 8, className }: { count?: number; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2", className)}>
+    <div className={cn("grid grid-cols-2 gap-4 lg:grid-cols-4", className)}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="bg-muted/40 rounded-lg px-2.5 py-2">
+        <div key={i} className="rounded-3xl bg-card p-5">
           <div className="h-2.5 w-14 bg-muted skeleton-shimmer rounded mb-2" />
           <div className="h-4 w-10 bg-muted skeleton-shimmer rounded" />
         </div>
@@ -40,7 +40,7 @@ export function CardGridSkeleton({ count = 8, className }: { count?: number; cla
 
 export function DetailSkeleton() {
   return (
-    <div className="min-h-full px-4 py-6 md:px-6 lg:px-8">
+    <div className="min-h-full px-4 pb-8 pt-4 md:pl-3 md:pr-7">
       <div className="h-3 w-24 bg-muted skeleton-shimmer rounded mb-4" />
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -55,7 +55,7 @@ export function DetailSkeleton() {
       <div className="h-9 w-72 bg-muted skeleton-shimmer rounded-xl mb-6" />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {[0, 1].map((i) => (
-          <div key={i} className="bg-card border border-border rounded-xl p-4">
+          <div key={i} className="rounded-3xl bg-card p-5">
             <div className="h-2.5 w-24 bg-muted skeleton-shimmer rounded mb-4" />
             {Array.from({ length: 5 }).map((_, r) => (
               <div key={r} className="flex justify-between py-2 border-b border-border/50 last:border-0">

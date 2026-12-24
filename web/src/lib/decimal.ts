@@ -25,3 +25,13 @@ export function compareDecimal(a: string | null | undefined, b: string | null | 
 export function unsigned(v: string | null | undefined): string {
   return (v ?? "").replace(/^-/, "");
 }
+
+/** Exact sum of decimal text; use `negate` to take one off. Unparsable text counts as zero. */
+export function sumDecimal(...values: string[]): string {
+  const f = Math.max(...values.map(fracLen), 0);
+  const total = values.reduce((n, v) => n + (scaled(v, f) ?? 0n), 0n);
+  const digits = (total < 0n ? -total : total).toString().padStart(f + 1, "0");
+  return `${total < 0n ? "-" : ""}${f === 0 ? digits : `${digits.slice(0, -f)}.${digits.slice(-f)}`}`;
+}
+
+export const negate = (v: string): string => (v.trim().startsWith("-") ? v.trim().slice(1) : `-${v.trim()}`);

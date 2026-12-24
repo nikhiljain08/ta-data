@@ -15,13 +15,6 @@ export interface Company {
   booksFrom: string;
 }
 
-export interface MonthlyRevenue {
-  month: string;
-  revenue: number;
-  expenses: number;
-  profit: number;
-}
-
 async function fetcher<T>(url: string): Promise<T> {
   const res = await fetch(`/w${url}`);
   // An error must reach the page: an empty list here would read as "no data".
@@ -57,15 +50,6 @@ export function useAllCompanyKpis() {
   return useQuery({
     queryKey: ["kpi-groups", null],
     queryFn: () => fetcher<import("@/lib/kpi-types").KpiResult | null>("/api/data/kpi-groups"),
-    staleTime: 60_000,
-  });
-}
-
-export function useMonthlyRevenue() {
-  const { companyName } = useCompanyContext();
-  return useQuery({
-    queryKey: ["monthly-revenue", companyName],
-    queryFn: () => fetcher<MonthlyRevenue[]>(withCompany("/api/data/monthly-revenue", companyName)),
     staleTime: 60_000,
   });
 }

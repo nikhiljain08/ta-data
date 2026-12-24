@@ -2,12 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Asterisk } from "lucide-react";
 import { useDashboard } from "@/hooks/use-tally-data";
-import { progressLabel, progressPercent, entityLabel } from "@/lib/agent-text";
+import { entityLabel } from "@/lib/agent-text";
 import { countRows } from "@/lib/welcome-text";
-import { agentCall, useAgentState, useAct, Pin, Companies, TallyOff, primary, card, WIZARD_KEY, PIN_SKIPPED_KEY } from "@/components/agent-panel";
+import { agentCall, useAgentState, useAct, Pin, Companies, StepList, TallyOff, WIZARD_KEY, PIN_SKIPPED_KEY } from "@/components/agent-panel";
+import { overallPercent, ReadProgress, stillReading } from "@/components/agent/read-progress";
+import { PulseRings } from "@/components/charts/pulse-rings";
+import { Button } from "@/components/ui/button";
+import { CountUpNumber } from "@/components/ui/count-up";
+import { Notice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { StepPills } from "@/components/ui/step-pills";
 
 const STEPS = ["Welcome", "Sign-in PIN", "Connect Tally", "Companies", "First sync", "Done"] as const;
 
@@ -25,23 +32,19 @@ export function Welcome() {
     setReady(true);
   }, []);
   if (!ready) return null;
-  if (!s) return <Shell step={0}>{error ? <p role="alert" className="text-sm text-danger">{error.message}</p> : <p className="text-sm text-muted-foreground">Checking TallySync…</p>}</Shell>;
+  if (!s) return <Shell step={0}>{error ? <Notice tone="danger" role="alert">{error.message}</Notice> : <p className="text-sm text-muted-foreground">Checking TallySync…</p>}</Shell>;
 
-  const syncing = Object.entries(s.progress).filter(([, p]) => p.total > 0 && p.done < p.total);
+  const syncing = stillReading(s.progress);
   const finish = () => { localStorage.removeItem(WIZARD_KEY); router.replace("/"); };
 
   if (!welcomed) {
     return (
-      <Shell step={0}>
-        <h1 className="text-xl font-semibold text-foreground">Welcome to TallySync</h1>
-        <p className="text-sm text-muted-foreground">TallySync reads your accounts from TallyPrime on this computer and keeps them up to date here. Syncing only reads. Tally changes only when you import from Excel and confirm. Setup takes about a minute.</p>
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground">
-          <li>Set a PIN that protects this website</li>
-          <li>Connect to Tally</li>
-          <li>Choose which companies to sync</li>
-          <li>Watch the first sync</li>
-        </ol>
-        <button className={primary} onClick={() => { sessionStorage.setItem("ts-welcomed", "1"); setWelcomed(true); }}>Get started</button>
+      <Shell step={0} title="Welcome to TallySync">
+        <Panel order={0} className="p-6">
+          <p className="max-w-2xl text-sm leading-relaxed text-foreground">TallySync reads your accounts from TallyPrime on this computer and keeps them up to date here. Syncing only reads. Tally changes only when you import from Excel and confirm. Setup takes about a minute.</p>
+          <div className="my-5"><StepList steps={["Set a PIN that protects this website", "Connect to Tally", "Choose which companies to sync", "Watch the first sync"]} /></div>
+          <Button size="lg" onClick={() => { sessionStorage.setItem("ts-welcomed", "1"); setWelcomed(true); }}>Get started</Button>
+        </Panel>
       </Shell>
     );
   }
@@ -49,7 +52,7 @@ export function Welcome() {
     return (
       <Shell step={1}>
         <Pin pinSet={false} onSave={async (pin, current) => { const r = await agentCall<unknown>("set-pin", { pin, current }); void refetch(); return r.ok ? null : r.error; }} />
-        <button className="text-xs text-muted-foreground underline" onClick={() => { localStorage.setItem(PIN_SKIPPED_KEY, "1"); setPinSkipped(true); }}>Skip for now (a reminder stays on every page)</button>
+        <Button variant="ghost" className="h-auto min-h-10 whitespace-normal text-muted-foreground" onClick={() => { localStorage.setItem(PIN_SKIPPED_KEY, "1"); setPinSkipped(true); }}>Skip for now (a reminder stays on every page)</Button>
       </Shell>
     );
   }
@@ -58,25 +61,24 @@ export function Welcome() {
   if (s.state === "syncing" || syncing.length > 0) {
     return (
       <Shell step={4}>
-        <section className={card} aria-label="First sync">
-          <h2 className="text-sm font-semibold text-foreground">First sync is running</h2>
-          <p className="text-xs text-muted-foreground">A small company takes a minute or two. A big one, with many years of vouchers, can take 15 minutes or more. You can leave this page: setup is saved and syncing continues.</p>
-          <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">Tally is slow when it hands over a lot of data. This is normal. Please leave Tally open.</p>
-          {syncing.length === 0 ? <p className="text-sm text-muted-foreground">Starting…</p> : syncing.map(([g, p]) => {
-            const pct = progressPercent(p);
-            return (
-              <div key={g} className="space-y-1" aria-live="polite">
-                <div className="flex justify-between gap-2 text-xs text-muted-foreground"><span className="font-medium text-foreground">{s.companies.find((c) => c.guid === g)?.name ?? "Company"}</span><span>{progressLabel(p)}</span></div>
-                <div className="h-1.5 rounded bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-1.5 rounded bg-primary" style={{ width: `${pct}%` }} /></div>
-              </div>
-            );
-          })}
-        </section>
-        <button className="text-xs text-muted-foreground underline" onClick={finish}>Open the dashboard while it syncs</button>
+        <Panel label="First sync" order={0} className="overflow-hidden p-6">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="min-w-0 flex-1 basis-64">
+              <h2 className="text-2xl font-extrabold tracking-tight text-foreground">First sync is running</h2>
+              <p className="mt-2 max-w-lg text-sm text-muted-foreground">A small company takes a minute or two. A big one, with many years of vouchers, can take 15 minutes or more. You can leave this page: setup is saved and syncing continues.</p>
+            </div>
+            <PulseRings className="mx-auto sm:mr-4">
+              {syncing.length === 0 ? <span className="text-sm font-bold">Starting…</span> : <><span className="num text-4xl font-extrabold leading-none tracking-tight">{overallPercent(s.progress)}%</span><span className="mt-1.5 text-xs font-medium">read so far</span></>}
+            </PulseRings>
+          </div>
+          <Notice className="my-5">Tally is slow when it hands over a lot of data. This is normal. Please leave Tally open.</Notice>
+          <ReadProgress running={syncing} companies={s.companies} />
+        </Panel>
+        <Button variant="outline" onClick={finish}>Open the dashboard while it syncs</Button>
       </Shell>
     );
   }
-  return <Shell step={5}><Done onFinish={finish} /></Shell>;
+  return <Shell step={5} title="You’re all set"><Done onFinish={finish} /></Shell>;
 }
 
 function Done({ onFinish }: { onFinish: () => void }) {
@@ -84,36 +86,34 @@ function Done({ onFinish }: { onFinish: () => void }) {
   const rows = countRows((data as { entityCounts?: Record<string, number> } | undefined)?.entityCounts);
   return (
     <>
-      <h1 className="text-xl font-semibold text-foreground">You&#8217;re all set</h1>
-      <p className="text-sm text-muted-foreground">Your companies are synced and will keep updating on their own. Open TallySync from the tray icon any time.</p>
+      <p className="max-w-2xl text-sm text-muted-foreground">Your companies are synced and will keep updating on their own. Open TallySync from the tray icon any time.</p>
       {rows.length > 0 && (
-        <section className={card} aria-label="What was synced">
-          <h2 className="text-sm font-semibold text-foreground">What was synced</h2>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
+        <Panel label="What was synced" order={0}>
+          <PanelHeader title="What was synced" />
+          <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {rows.map((r) => (
-              <div key={r.key} className="flex justify-between gap-2 border-b border-border py-1"><dt className="capitalize text-muted-foreground">{entityLabel(r.key)}</dt><dd className="num font-medium text-foreground">{r.count.toLocaleString("en-IN")}</dd></div>
+              <div key={r.key} className="flex flex-col-reverse justify-end gap-1 rounded-2xl bg-surface px-4 py-3"><dt className="text-xs text-muted-foreground first-letter:capitalize">{entityLabel(r.key)}</dt><dd className="text-2xl font-extrabold tracking-tight text-foreground"><CountUpNumber value={r.count} /></dd></div>
             ))}
           </dl>
-        </section>
+        </Panel>
       )}
-      <button className={primary} onClick={onFinish}>Open the dashboard</button>
+      <Button size="lg" onClick={onFinish}>Open the dashboard</Button>
     </>
   );
 }
 
-function Shell({ step, children }: { step: number; children: React.ReactNode }) {
+function Shell({ step, title = STEPS[step], children }: { step: number; title?: string; children: React.ReactNode }) {
   return (
     <main className="h-full overflow-auto bg-background">
-      <div className="mx-auto max-w-xl space-y-6 px-4 py-10">
-        <ol className="flex items-center gap-1 text-[11px]" aria-label="Setup steps">
-          {STEPS.map((label, i) => (
-            <li key={label} aria-current={i === step ? "step" : undefined} className={cn("flex flex-1 flex-col gap-1", i <= step ? "text-foreground" : "text-muted-foreground")}>
-              <span className={cn("h-1 rounded", i <= step ? "bg-primary" : "bg-muted")} />
-              <span className="flex items-center gap-1 truncate">{i < step && <Check className="h-3 w-3" />}{label}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="space-y-4">{children}</div>
+      <div className="mx-auto grid min-h-full max-w-6xl content-start gap-6 px-4 py-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:content-stretch lg:gap-10 lg:px-8 lg:py-8">
+        <aside className="rounded-3xl bg-card p-5">
+          <p className="mb-5 flex items-center gap-2 text-base font-extrabold tracking-tight text-foreground lg:mb-10"><Asterisk aria-hidden className="size-7" strokeWidth={2.6} />TallySync</p>
+          <StepPills steps={STEPS} at={step} label="Setup steps" vertical />
+        </aside>
+        <div className="min-w-0 lg:py-4">
+          <PageHeader kicker={`Step ${step + 1} of ${STEPS.length}`} title={title} />
+          <div className="space-y-4">{children}</div>
+        </div>
       </div>
     </main>
   );

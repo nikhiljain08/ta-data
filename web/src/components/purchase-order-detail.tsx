@@ -1,82 +1,73 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { DateText } from "@/components/ui/date-text";
-import { KpiCard } from "@/components/ui/kpi-card";
-import { Money } from "@/components/ui/money";
-import { PageHeader } from "@/components/ui/page-header";
-import { StateBlock } from "@/components/ui/state-block";
+import type { ReactNode } from "react";
 import { PoStatusChip } from "@/components/po-status-chip";
+import { DataTable, type TableColumn } from "@/components/ui/data-table";
+import { DateText } from "@/components/ui/date-text";
+import { DetailPage, PanelRow } from "@/components/ui/detail-page";
+import { FactList } from "@/components/ui/fact-list";
+import { FigureTile } from "@/components/ui/figure-tile";
+import { Money } from "@/components/ui/money";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { ShareBar } from "@/components/ui/share-bar";
+import { StateBlock } from "@/components/ui/state-block";
 import { formatQty } from "@/lib/format/quantity";
-import type { PoDetail } from "@/lib/local/po-adapt";
+import type { PoDetail, PoItem } from "@/lib/local/po-adapt";
 
-const th = "px-4 py-2 text-[10px] font-medium uppercase text-muted-foreground";
+const MAX_BARS = 5;
+
+const COLUMNS: TableColumn<PoItem>[] = [
+  { key: "item", header: "Item", cell: (i) => <span className="font-bold">{i.item}</span> },
+  { key: "godown", header: "Godown", tone: "quiet", cell: (i) => i.godown || "—" },
+  { key: "ordered", header: "Ordered", align: "right", cell: (i) => <span className="num">{formatQty(i.quantity)}</span> },
+  { key: "billed", header: "Billed", align: "right", cell: (i) => <span className="num">{formatQty(i.billed)}</span> },
+  { key: "pending", header: "Pending", align: "right", cell: (i) => <span className="num">{formatQty(i.pending)}</span> },
+  { key: "rate", header: "Rate", align: "right", cell: (i) => <Money value={i.rate} /> },
+  { key: "amount", header: "Amount", align: "right", tone: "strong", cell: (i) => <Money value={i.amount} /> },
+];
 
 export function PurchaseOrderDetail({ po }: { po: PoDetail }) {
-  const info: [string, React.ReactNode][] = [
+  const info: [string, ReactNode][] = [
     ["Party", po.party || "—"],
     ["Order date", <DateText key="d" value={po.date} />],
     ["Due date", <DateText key="due" value={po.dueDate} />],
     ["Company", po.company],
     ["Narration", po.narration || "—"],
   ];
+  const bars = po.items.slice(0, MAX_BARS);
   return (
-    <div className="min-h-full px-4 py-6 md:px-6 lg:px-8">
-      <Link href="/purchase-orders" className="mb-4 flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground print:hidden">
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to purchase orders
-      </Link>
-      <PageHeader title={`Purchase order ${po.number}`} subtitle={`${po.party || "No party"} · ${po.company}`} actions={<PoStatusChip status={po.status} />} />
-
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <KpiCard label="Order total" value={<Money value={po.amount} />} hint={po.currency !== "INR" ? po.currency : undefined} />
-        <KpiCard label="Due date" value={<DateText value={po.dueDate} />} />
-        <KpiCard label="Items" value={<span className="num">{po.items.length.toLocaleString("en-IN")}</span>} />
-      </div>
-
-      <section className="mb-5 overflow-hidden rounded-xl border border-border bg-card">
-        <p className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Items</p>
-        {po.items.length === 0 ? (
-          <div className="p-4"><StateBlock kind="empty" title="No items" hint="This order has no item lines in the synced books." /></div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                  <th scope="col" className={`${th} text-left`}>Item</th>
-                  <th scope="col" className={`${th} text-left`}>Godown</th>
-                  <th scope="col" className={`${th} text-right`}>Ordered</th>
-                  <th scope="col" className={`${th} text-right`}>Billed</th>
-                  <th scope="col" className={`${th} text-right`}>Pending</th>
-                  <th scope="col" className={`${th} text-right`}>Rate</th>
-                  <th scope="col" className={`${th} text-right`}>Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {po.items.map((i) => (
-                  <tr key={i.id} className="border-b border-border/50 last:border-0">
-                    <td className="px-4 py-2">{i.item}</td>
-                    <td className="px-4 py-2 text-muted-foreground">{i.godown || "—"}</td>
-                    <td className="num px-4 py-2 text-right">{formatQty(i.quantity)}</td>
-                    <td className="num px-4 py-2 text-right">{formatQty(i.billed)}</td>
-                    <td className="num px-4 py-2 text-right">{formatQty(i.pending)}</td>
-                    <td className="px-4 py-2 text-right"><Money value={i.rate} /></td>
-                    <td className="px-4 py-2 text-right"><Money value={i.amount} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+    <DetailPage kicker="Purchase order" title={po.number || "(no number)"} subtitle={`${po.party || "No party"}, ${po.company}`} back={{ href: "/purchase-orders", label: "Back to purchase orders" }}>
+      <PanelRow>
+        <FigureTile tone="iris" order={0} className="flex-[1_1_17rem]" label="Order total" pill={<PoStatusChip status={po.status} />} value={<Money value={po.amount} />} note={po.currency !== "INR" ? po.currency : undefined} />
+        {bars.length > 0 && (
+          <Panel order={1} className="flex-[2_1_26rem]">
+            <PanelHeader title="Billed so far" note={po.items.length > bars.length ? `First ${bars.length} of ${po.items.length.toLocaleString("en-IN")} items, all in the table below` : "Quantity billed out of quantity ordered"} />
+            <div className="mt-4 flex flex-col gap-4">
+              {bars.map((i) => {
+                const ordered = Number(i.quantity);
+                return <ShareBar key={i.id} label={i.item} value={<span className="num">{formatQty(i.billed)} of {formatQty(i.quantity)}</span>} share={ordered > 0 ? Number(i.billed) / ordered : 0} />;
+              })}
+            </div>
+          </Panel>
         )}
-      </section>
+        <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-4">
+          <FigureTile order={2} className="flex-1" label="Due date" value={<DateText value={po.dueDate} />} />
+          <FigureTile order={3} className="flex-1" label="Items" value={<span className="num">{po.items.length.toLocaleString("en-IN")}</span>} />
+        </div>
+      </PanelRow>
 
-      <section className="rounded-xl border border-border bg-card p-4">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Order details</p>
-        {info.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-4 border-b border-border/50 py-2 text-xs last:border-0">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="text-right text-foreground">{value}</span>
-          </div>
-        ))}
-      </section>
-    </div>
+      <PanelRow>
+        <Panel order={4} className="flex-[3_1_40rem]">
+          <PanelHeader title="Items" />
+          {po.items.length === 0 ? (
+            <StateBlock className="mt-4 bg-surface" kind="empty" title="No items" hint="This order has no item lines in the synced books." />
+          ) : (
+            <DataTable label="Items" className="[&>table]:min-w-[720px]" columns={COLUMNS} rows={po.items} rowKey={(i) => i.id} />
+          )}
+        </Panel>
+        <Panel order={5} className="flex-[1_1_20rem]">
+          <PanelHeader title="Order details" />
+          <FactList facts={info} />
+        </Panel>
+      </PanelRow>
+    </DetailPage>
   );
 }

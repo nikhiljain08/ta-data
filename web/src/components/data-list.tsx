@@ -5,10 +5,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
+import { Panel } from "@/components/ui/panel";
 import { StateBlock } from "@/components/ui/state-block";
+import { TABLE, TABLE_BOX, cellClass, headClass, type TableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { formatDecimal } from "@/lib/format/money";
 import { PAGE_SIZES, parseListState, type ListState } from "@/lib/url-state";
@@ -16,18 +18,15 @@ import { KINDS, type ListKindName, type ListOut } from "@/lib/local/list-route";
 import { useList } from "@/hooks/use-list";
 import { useUrlPatch } from "@/hooks/use-url-state";
 
-export interface Column<Row> {
-  key: string;
-  header: string;
+export interface Column<Row> extends TableColumn<Row> {
   /** Needs the agent to accept `key` as a sort key; ignored by the agent otherwise. */
   sortable?: boolean;
   /** Direction of the first click on the header. */
   firstDir?: "asc" | "desc";
-  align?: "right";
-  cell: (row: Row) => ReactNode;
 }
 
-const ROW_H = "h-11";
+const ROW_H = "h-14";
+const WHITE_PILL = "border-transparent px-4 font-bold";
 
 /** A money amount in the company's own currency; INR gets the rupee format, any other currency shows its code. Never converted. */
 export function AmountCell({ value, currency, className }: { value: string | null | undefined; currency: string; className?: string }) {
@@ -72,59 +71,61 @@ export function DataListView<Row>(p: DataListViewProps<Row>) {
   const pages = Math.max(1, Math.ceil(p.total / state.pageSize));
   const filtered = state.q !== "";
   return (
-    <section aria-label={noun} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 md:px-6">
-        <div className="flex flex-1 flex-wrap items-center gap-1.5">{p.filters}</div>
-        <div className="relative">
-          <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label={`Search ${noun}`}
-            placeholder={p.searchPlaceholder ?? `Search ${noun}…`}
-            value={p.searchText}
-            onChange={(e) => p.onSearchText?.(e.target.value)}
-            maxLength={100}
-            className="h-7 w-56 pl-8 text-xs"
-          />
-          {p.searchText !== "" && (
-            <button type="button" aria-label="Clear search" onClick={() => p.onSearchText?.("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-              <X className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-        <span className="num text-xs text-muted-foreground" data-testid="matching">
+    <Panel label={noun} className="flex min-h-0 flex-1 flex-col p-4 md:p-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 print:hidden">
+        {p.filters && <div className="flex flex-wrap items-center gap-2">{p.filters}</div>}
+        <span className="num text-sm text-muted-foreground" data-testid="matching">
           {p.status === "ready" ? `${fmt(p.total)} matching` : "\u00A0"}
         </span>
-        <a
-          href={p.exportHref}
-          download
-          aria-disabled={p.total === 0}
-          title="Downloads every matching row, not only this page"
-          className={cn("inline-flex h-7 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[0.8rem] font-medium hover:bg-muted", p.total === 0 && "pointer-events-none opacity-50")}
-        >
-          <Download aria-hidden className="h-3.5 w-3.5" />
-          <span>Export CSV</span>
-        </a>
+        <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:contents">
+          <div className="relative max-sm:order-last max-sm:basis-full">
+            <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label={`Search ${noun}`}
+              placeholder={p.searchPlaceholder ?? `Search ${noun}…`}
+              value={p.searchText}
+              onChange={(e) => p.onSearchText?.(e.target.value)}
+              maxLength={100}
+              className="h-11 border-transparent pl-11 pr-10 sm:w-68 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {p.searchText !== "" && (
+              <button type="button" aria-label="Clear search" onClick={() => p.onSearchText?.("")} className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+                <X aria-hidden className="size-4" />
+              </button>
+            )}
+          </div>
+          <a
+            href={p.exportHref}
+            download
+            aria-disabled={p.total === 0}
+            title="Downloads every matching row, not only this page"
+            className={cn(buttonVariants({ size: "lg" }), "max-sm:ml-auto", p.total === 0 && "pointer-events-none opacity-50")}
+          >
+            <Download aria-hidden />
+            <span>Export CSV</span>
+          </a>
+        </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto" aria-busy={p.busy === true || p.status === "loading"}>
-        <table className="w-full min-w-[640px] border-collapse text-sm">
-          <thead className="sticky top-0 z-10 border-b border-border bg-card">
+      <div className={cn("mt-4 min-h-0 flex-1", TABLE_BOX)} aria-busy={p.busy === true || p.status === "loading"}>
+        <table className={cn(TABLE, "min-w-[760px]")}>
+          <thead className="sticky top-0 z-10 bg-surface print:static">
             <tr>
               {p.columns.map((c) => {
                 const active = c.sortable === true && state.sort === c.key;
                 const sort = active ? (state.dir === "asc" ? "ascending" : "descending") : c.sortable ? "none" : undefined;
                 const Icon = active ? (state.dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
                 return (
-                  <th key={c.key} scope="col" aria-sort={sort} className={cn("whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", c.align === "right" ? "text-right" : "text-left")}>
+                  <th key={c.key} scope="col" aria-sort={sort} className={cn(headClass(c), "border-b border-border")}>
                     {c.sortable ? (
                       <button
                         type="button"
                         onClick={() => p.onSort?.(c.key, active ? (state.dir === "asc" ? "desc" : "asc") : (c.firstDir ?? "asc"))}
-                        className={cn("inline-flex items-center gap-1 uppercase hover:text-foreground", c.align === "right" && "flex-row-reverse", active && "text-foreground")}
+                        className={cn("-mx-2.5 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 transition-colors hover:bg-card hover:text-foreground", c.align === "right" && "flex-row-reverse", active && "font-bold text-foreground")}
                       >
                         {c.header}
-                        <Icon aria-hidden className={cn("h-3 w-3", !active && "opacity-40")} />
+                        <Icon aria-hidden className={cn("size-3.5", active ? "text-iris-foreground" : "opacity-40")} />
                       </button>
                     ) : (
                       c.header
@@ -134,13 +135,13 @@ export function DataListView<Row>(p: DataListViewProps<Row>) {
               })}
             </tr>
           </thead>
-          <tbody className={cn(p.busy && "opacity-60 transition-opacity")}>
+          <tbody className={cn("[&>tr:first-child>td]:border-t-0", p.busy && "opacity-60 transition-opacity")}>
             {p.status === "loading" &&
               Array.from({ length: 10 }).map((_, i) => (
-                <tr key={i} className={cn("border-b border-border/50", ROW_H)} aria-hidden>
+                <tr key={i} className={ROW_H} aria-hidden>
                   {p.columns.map((c) => (
-                    <td key={c.key} className="px-3">
-                      <div className={cn("h-3 rounded bg-muted skeleton-shimmer", c.align === "right" ? "ml-auto w-16" : "w-3/4")} />
+                    <td key={c.key} className={cellClass(c)}>
+                      <div className={cn("h-3 rounded-full bg-muted skeleton-shimmer", c.align === "right" ? "ml-auto w-16" : "w-3/4")} />
                     </td>
                   ))}
                 </tr>
@@ -149,11 +150,11 @@ export function DataListView<Row>(p: DataListViewProps<Row>) {
               p.rows.map((r, i) => {
                 const href = p.rowHref?.(r);
                 return (
-                  <tr key={p.rowKey ? p.rowKey(r) : i} className={cn("border-b border-border/50 hover:bg-muted/50", ROW_H)}>
+                  <tr key={p.rowKey ? p.rowKey(r) : i} className={cn("transition-colors hover:bg-card", ROW_H)}>
                     {p.columns.map((c, ci) => (
-                      <td key={c.key} className={cn("max-w-[22rem] truncate px-3 text-xs", c.align === "right" && "text-right")}>
+                      <td key={c.key} className={cn(cellClass(c), "max-w-[24rem] truncate", ci === 0 && "font-bold")}>
                         {ci === 0 && href ? (
-                          <Link href={href} className="font-medium text-primary hover:underline">
+                          <Link href={href} className="rounded text-primary hover:underline">
                             {c.cell(r)}
                           </Link>
                         ) : (
@@ -166,17 +167,17 @@ export function DataListView<Row>(p: DataListViewProps<Row>) {
               })}
           </tbody>
           {p.status === "ready" && p.rows.length > 0 && p.totals.length > 0 && (
-            <tfoot>
-              <tr className="border-t border-border bg-muted/30">
-                <td colSpan={Math.max(1, p.columns.length - 1)} className="px-3 py-2 text-xs font-medium text-muted-foreground">
+            <tfoot className="sticky bottom-0 bg-surface print:static">
+              <tr className="h-13">
+                <td colSpan={Math.max(1, p.columns.length - 1)} className="border-t border-border px-4 py-2 text-muted-foreground">
                   Total of all {fmt(p.total)} matching {noun}
                   {p.totals.length > 1 ? " (one total per currency)" : ""}
                 </td>
-                <td className="px-3 py-2 text-right text-xs font-semibold" data-testid="totals">
+                <td className="whitespace-nowrap border-t border-border px-4 py-2 text-right font-extrabold" data-testid="totals">
                   {p.totals.map((t) => (
                     <div key={t.currency} data-currency={t.currency}>
                       <AmountCell value={t.amount} currency={t.currency} />
-                      {p.totals.length > 1 && <span className="ml-1 text-muted-foreground">{t.currency}</span>}
+                      {p.totals.length > 1 && <span className="ml-1 font-medium text-muted-foreground">{t.currency}</span>}
                     </div>
                   ))}
                 </td>
@@ -185,43 +186,39 @@ export function DataListView<Row>(p: DataListViewProps<Row>) {
           )}
         </table>
         {p.status === "error" && (
-          <div className="p-6">
-            <StateBlock kind="error" title="This list could not be read" action={p.onRetry && <Button size="sm" variant="outline" onClick={p.onRetry}>Try again</Button>} />
-          </div>
+          <StateBlock className="bg-transparent" kind="error" title="This list could not be read" action={p.onRetry && <Button className="mt-3" onClick={p.onRetry}>Try again</Button>} />
         )}
         {p.status === "ready" && p.rows.length === 0 && (
-          <div className="p-6">
-            <StateBlock kind="empty" title={filtered ? `No ${noun} match` : `No ${noun} yet`} hint={filtered ? "Nothing matches this search. Try fewer words." : "Nothing matches. Try changing the filters or the period."} />
-          </div>
+          <StateBlock className="bg-transparent" kind="empty" title={filtered ? `No ${noun} match` : `No ${noun} yet`} hint={filtered ? "Nothing matches this search. Try fewer words." : "Nothing matches. Try changing the filters or the period."} />
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-xs text-muted-foreground md:px-6">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted-foreground print:hidden">
         <span className="num" data-testid="range">{p.status === "ready" ? rangeText(state.page, state.pageSize, p.rows.length, p.total) : "\u00A0"}</span>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1">
-            Rows
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 sm:mr-2">
+            <span className="max-sm:sr-only">Rows</span>
             <select
               aria-label="Rows per page"
               value={state.pageSize}
               onChange={(e) => p.onPageSize?.(Number(e.target.value))}
-              className="h-7 rounded-md border border-border bg-background px-1 text-xs"
+              className="h-10 cursor-pointer rounded-full bg-surface px-3 text-sm font-bold text-foreground"
             >
               {PAGE_SIZES.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
           </label>
-          <Button type="button" size="sm" variant="outline" aria-label="Previous page" disabled={state.page <= 0} onClick={() => p.onPage?.(state.page - 1)}>
-            <ChevronLeft aria-hidden />
+          <Button type="button" variant="outline" className={WHITE_PILL} aria-label="Previous page" disabled={state.page <= 0} onClick={() => p.onPage?.(state.page - 1)}>
+            <ChevronLeft aria-hidden className="sm:hidden" /><span className="max-sm:hidden">Previous</span>
           </Button>
-          <span className="num">Page {fmt(state.page + 1)} of {fmt(pages)}</span>
-          <Button type="button" size="sm" variant="outline" aria-label="Next page" disabled={state.page + 1 >= pages} onClick={() => p.onPage?.(state.page + 1)}>
-            <ChevronRight aria-hidden />
+          <span className="num px-1">Page {fmt(state.page + 1)} of {fmt(pages)}</span>
+          <Button type="button" variant="outline" className={WHITE_PILL} aria-label="Next page" disabled={state.page + 1 >= pages} onClick={() => p.onPage?.(state.page + 1)}>
+            <ChevronRight aria-hidden className="sm:hidden" /><span className="max-sm:hidden">Next</span>
           </Button>
         </div>
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -312,7 +309,7 @@ export function UrlChips({ param, options, label }: { param: string; options: re
   const patch = useUrlPatch();
   const current = options.find((o) => o.key !== "all" && o.key.toLowerCase() === (sp.get(param) ?? "").toLowerCase())?.key ?? "all";
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
       {options.map((o) => (
         <button
           key={o.key}
@@ -320,8 +317,8 @@ export function UrlChips({ param, options, label }: { param: string; options: re
           aria-pressed={current === o.key}
           onClick={() => patch({ [param]: o.key === "all" ? null : o.key, page: null })}
           className={cn(
-            "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-            current === o.key ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+            "h-10 cursor-pointer rounded-full px-4 text-[13px] font-bold transition-colors",
+            current === o.key ? "bg-iris text-white" : "bg-surface text-foreground hover:bg-accent",
           )}
         >
           {o.label}
