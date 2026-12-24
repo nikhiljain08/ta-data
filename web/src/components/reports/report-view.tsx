@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Building2, CalendarDays, Download, Printer } from "lucide-react";
@@ -26,6 +26,8 @@ import { pickOne } from "@/lib/url-state";
 
 const PERIOD_LABELS: Record<PeriodKey, string> = { fy: "This financial year", "last-fy": "Last financial year", month: "This month", all: "All dates", custom: "Custom dates" };
 const SIDES = [{ key: "receivable", label: "Receivable" }, { key: "payable", label: "Payable" }] as const;
+
+const noSubscribe = () => () => {};
 
 async function load(url: string): Promise<ReportResult> {
   const res = await fetch(`/w${url}`, { credentials: "same-origin" });
@@ -60,10 +62,12 @@ function Inner({ slug }: { slug: ReportKind }) {
   const all = scopeParam === "all";
   const company = all ? null : companyName;
 
-  const list: Company[] = companies ?? [];
+  // The shell may have read the companies before this part hydrates; the first render has to match the server's empty one.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const list: Company[] = hydrated ? (companies ?? []) : [];
   const inScope = all ? list : list.filter((c) => c.name === companyName);
   const synced = inScope.filter((c) => c.hasData === true);
-  const waiting = companiesLoading || (!all && list.length > 0 && companyName === null);
+  const waiting = !hydrated || companiesLoading || (!all && list.length > 0 && companyName === null);
   const url = reportApiUrl(slug, { company, period, page, side });
   const canLoad = !waiting && synced.length > 0 && !period.error;
   const q = useQuery({ queryKey: ["report", url], queryFn: () => load(url), enabled: canLoad, staleTime: 30_000, placeholderData: (prev) => prev });

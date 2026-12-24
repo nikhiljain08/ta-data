@@ -9,7 +9,7 @@ export function ShareBar({ label, value, share, tone = "iris" }: { label: ReactN
         <span className="min-w-0 truncate text-muted-foreground">{label}</span>
         <span className="shrink-0 font-bold">{value}</span>
       </div>
-      <div aria-hidden className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted">
+      <div aria-hidden className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted print:[print-color-adjust:exact]">
         <div className={cn("grow-right h-full rounded-full", tone === "iris" ? "bg-iris" : "bg-[var(--amber)]")} style={{ width: `${Math.min(Math.max(share, 0), 1) * 100}%` }} />
       </div>
     </div>

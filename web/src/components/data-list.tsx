@@ -87,7 +87,7 @@ export function DataListView<Row>(p: DataListViewProps<Row>) {
               value={p.searchText}
               onChange={(e) => p.onSearchText?.(e.target.value)}
               maxLength={100}
-              className="h-11 border-transparent pl-11 pr-10 sm:w-60 [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 border-transparent pl-11 pr-10 sm:w-68 [&::-webkit-search-cancel-button]:hidden"
             />
             {p.searchText !== "" && (
               <button type="button" aria-label="Clear search" onClick={() => p.onSearchText?.("")} className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">

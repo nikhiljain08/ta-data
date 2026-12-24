@@ -5,8 +5,8 @@ import { Money } from "@/components/ui/money";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
-export const TH = "whitespace-nowrap px-4 py-3.5 text-[13px] font-medium text-muted-foreground";
-export const TD = "border-t border-border px-4 py-3 text-sm print:px-2 print:py-1.5";
+export const TH = "whitespace-nowrap px-3 py-3.5 sm:px-4 text-[13px] font-medium text-muted-foreground";
+export const TD = "border-t border-border px-3 py-3 text-sm sm:px-4 print:px-2 print:py-1.5";
 export const NUM = "num text-right whitespace-nowrap";
 export const ROW = "transition-colors hover:bg-card";
 /** The line a table is read for. Plain ink on paper, where the tint is not printed. */
@@ -36,17 +36,18 @@ export function ReportPanel({ title, note, action, order, label, children, class
 export interface Figure {
   key: string;
   label: string;
-  value: string;
-  currency: string;
+  /** Money as the exact string, or a plain count. */
+  value: string | number;
+  currency?: string;
   note?: string;
 }
 
 /** The report's totals up front; the first is the one the report is about. Not printed: the table has them in full. */
 export function ReportFigures({ figures }: { figures: Figure[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 print:hidden">
+    <div className={cn("grid gap-4 sm:grid-cols-2 print:hidden", figures.length % 3 === 0 && "sm:grid-cols-3")}>
       {figures.map((f, i) => (
-        <FigureTile key={f.key} order={i + 1} tone={i === 0 ? "iris" : "plain"} label={f.label} note={f.note} value={<Money value={f.value} mode="compact" currency={f.currency} />} />
+        <FigureTile key={f.key} order={i + 1} tone={i === 0 ? "iris" : "plain"} label={f.label} note={f.note} value={typeof f.value === "number" ? <span className="num">{f.value.toLocaleString("en-IN")}</span> : <Money value={f.value} mode="compact" currency={f.currency} />} />
       ))}
     </div>
   );

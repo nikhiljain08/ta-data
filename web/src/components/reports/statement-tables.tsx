@@ -15,6 +15,11 @@ function sided(amount: string, natural: "Dr" | "Cr"): string {
   return shown === formatDecimal("0") ? shown : `${shown} ${natural === "Dr" ? "Cr" : "Dr"}`;
 }
 
+/** The same rule for a tile, where the side goes in the note. */
+function sidedFigure(amount: string, natural: "Dr" | "Cr"): { value: string; note?: string } {
+  return amount.startsWith("-") ? { value: absText(amount), note: natural === "Dr" ? "On the credit side" : "On the debit side" } : { value: amount };
+}
+
 function SectionRows({ section, natural }: { section: StatementSection; natural: "Dr" | "Cr" }) {
   return (
     <>
@@ -75,7 +80,7 @@ function Statement({ s, many, order }: { s: ProfitLossStatement; many: boolean; 
   const gross = s.grossProfit.startsWith("-");
   return (
     <ReportPanel order={order} label={`Profit and loss (${s.currency})`} title={many ? s.currency : "Income and expense"}>
-      <ReportTable label={`Profit and loss, ${s.currency}`} width="min-w-[420px]">
+      <ReportTable label={`Profit and loss, ${s.currency}`} width="">
         <tbody>
           {income.map((sec) => <SectionRows key={sec.key} section={sec} natural="Cr" />)}
           {s.stock !== null && <StockLine label="Closing stock" amount={s.stock.closing} />}
@@ -102,7 +107,7 @@ export function ProfitLossTable({ result }: { result: ProfitLossResult }) {
         return [
           { key: `${s.currency}-net`, label: `${s.netIsLoss ? "Net loss" : "Net profit"}${suffix}`, value: absText(s.netProfit), currency: s.currency, note: s.stockMissing ? "Opening and closing stock not counted" : undefined },
           { key: `${s.currency}-gross`, label: `${s.grossProfit.startsWith("-") ? "Gross loss" : "Gross profit"}${suffix}`, value: absText(s.grossProfit), currency: s.currency },
-          ...(sales ? [{ key: `${s.currency}-sales`, label: `${sales.label}${suffix}`, value: sales.total, currency: s.currency }] : []),
+          ...(sales ? [{ key: `${s.currency}-sales`, label: `${sales.label}${suffix}`, ...sidedFigure(sales.total, "Cr"), currency: s.currency }] : []),
         ];
       })} />
       {result.statements.map((s, i) => <Statement key={s.currency} s={s} many={many} order={4 + i} />)}
@@ -118,7 +123,7 @@ function Side({ title, sections, natural, total, totalLabel, order }: { title: s
   const shown = sections.filter((x) => x.rows.length > 0 || !/^0+\.0+$/.test(x.total));
   return (
     <ReportPanel title={title} order={order}>
-      <ReportTable label={title} width="min-w-[300px]">
+      <ReportTable label={title} width="">
         <tbody>
           {shown.length === 0 && (
             <tr>
@@ -160,6 +165,14 @@ export function BalanceSheetTable({ result }: { result: BalanceSheetResult }) {
   const many = result.statements.length > 1;
   return (
     <div className="space-y-4">
+      <ReportFigures figures={result.statements.flatMap((s) => {
+        const suffix = many ? ` (${s.currency})` : "";
+        return [
+          { key: `${s.currency}-assets`, label: `Total assets${suffix}`, ...sidedFigure(s.totalAssets, "Dr"), currency: s.currency },
+          { key: `${s.currency}-liabilities`, label: `Total liabilities${suffix}`, ...sidedFigure(s.totalLiabilities, "Cr"), currency: s.currency },
+          { key: `${s.currency}-diff`, label: `Difference${suffix}`, value: absText(s.difference), currency: s.currency, note: s.balanced ? "Both sides agree" : s.difference.startsWith("-") ? "More on the liabilities side" : "More on the assets side" },
+        ];
+      })} />
       {result.statements.map((s) => <Sheet key={s.currency} s={s} many={many} />)}
       <div className="space-y-1 text-xs text-muted-foreground">
         <p role="note">Profit for the period is not carried into capital here.</p>

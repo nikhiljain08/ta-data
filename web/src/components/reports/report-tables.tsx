@@ -92,10 +92,10 @@ export function RegisterTable({ result, showCompany, pager }: { result: Register
     <div className="space-y-4">
       <ReportFigures figures={result.totals.flatMap((t) => {
         const suffix = many ? ` (${t.currency})` : "";
-        const note = `${n(t.count)} voucher${t.count === 1 ? "" : "s"}`;
         return [
-          { key: `${t.currency}-amount`, label: `${amountLabel}${suffix}`, value: t.amount, currency: t.currency, note },
+          { key: `${t.currency}-amount`, label: `${amountLabel}${suffix}`, value: t.amount, currency: t.currency },
           ...(registered && t.voucherTotal !== undefined ? [{ key: `${t.currency}-total`, label: `Voucher total${suffix}`, value: t.voucherTotal, currency: t.currency }] : []),
+          { key: `${t.currency}-count`, label: `Vouchers${suffix}`, value: t.count },
         ];
       })} />
       <ReportPanel order={3} title="Vouchers" action={<Pill>{n(result.total)}</Pill>}>

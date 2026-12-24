@@ -91,7 +91,7 @@ export function ConfirmView({ view, anyway, toggle, resolve, back, send, busy }:
   const note = (i: Item) => <>
     <Badge tone={TONE[i.status]}>{i.reason || "New"}</Badge>
     {i.unknown && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">Is it in Tally?<Button variant="outline" size="sm" onClick={() => resolve(i.key, true)}>Yes</Button><Button variant="outline" size="sm" onClick={() => resolve(i.key, false)}>No</Button></div>}
-    {!i.unknown && i.kind === "voucher" && (i.status === "skip" || anyway.includes(i.key)) && <Label className="mt-1.5 min-h-9 text-xs font-semibold"><input type="checkbox" className="size-[18px] accent-[var(--iris)]" checked={anyway.includes(i.key)} onChange={() => toggle(i.key)} />Send anyway</Label>}
+    {!i.unknown && i.kind === "voucher" && (i.status === "skip" || anyway.includes(i.key)) && <Label className="mt-1.5 min-h-9 text-xs font-semibold"><input type="checkbox" className="size-[18px] accent-[var(--iris)] dark:[color-scheme:dark]" checked={anyway.includes(i.key)} onChange={() => toggle(i.key)} />Send anyway</Label>}
   </>;
   return <>
     <Head title="Check before sending" sub={`${view.file}. Select a voucher to see its entry.`} />

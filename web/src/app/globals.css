@@ -134,7 +134,7 @@
   --primary-foreground: #12162b;
   --secondary: #222741;
   --secondary-foreground: #f1f2fa;
-  --muted: #262b47;
+  --muted: #323960;
   --muted-foreground: #a9afc7;
   --accent: #282e4c;
   --accent-foreground: #f1f2fa;
@@ -306,6 +306,8 @@
     --warning: oklch(0.45 0.12 54);
     color-scheme: light;
   }
+  /* Printing restarts entrances, which would put half-faded panels on paper. */
+  .rise, .page-enter, .grow-up, .grow-right { animation: none !important; }
   html, body { height: auto !important; overflow: visible !important; }
   body,
   .print-flow {
@@ -323,4 +325,3 @@
     break-inside: avoid;
   }
 }
-

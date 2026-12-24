@@ -42,7 +42,7 @@ export function RecentChart({ title, unit, points, order, className }: { title: 
   if (!picked) return null;
   const under = ticks(shown);
   return (
-    <Panel order={order} className={cn("flex flex-col", className)}>
+    <Panel order={order} className={cn("flex flex-col print:hidden", className)}>
       <PanelHeader title={title} note="Press a bar to read it" action={<RoundLink href={picked.href} label={`Open ${picked.name}`} className="print:hidden"><ArrowUpRight aria-hidden /></RoundLink>} />
       <div aria-live="polite" className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-2">
         <div>

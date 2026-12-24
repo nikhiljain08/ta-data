@@ -79,7 +79,7 @@ export function Companies({ all, selected, onSave, first, order }: { all: { guid
         {all.map((c) => (
           <li key={c.guid}>
             <label className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-2 text-sm transition-colors", picked.has(c.guid) ? "font-bold text-foreground" : "text-muted-foreground hover:text-foreground")}>
-              <input type="checkbox" className="size-[18px] shrink-0 cursor-pointer accent-[var(--iris)]" checked={picked.has(c.guid)} onChange={() => toggle(c.guid)} /> {c.name}
+              <input type="checkbox" className="size-[18px] shrink-0 cursor-pointer accent-[var(--iris)] dark:[color-scheme:dark]" checked={picked.has(c.guid)} onChange={() => toggle(c.guid)} /> {c.name}
             </label>
           </li>
         ))}

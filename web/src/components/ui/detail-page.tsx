@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StateBlock } from "@/components/ui/state-block";
 import { cn } from "@/lib/utils";
 
-const FRAME = "min-h-full px-4 pb-8 pt-4 md:pl-3 md:pr-7";
+// Going to print restarts the entrance animation, which would put half-faded panels on paper.
+const FRAME = "min-h-full px-4 pb-8 pt-4 md:pl-3 md:pr-7 print:[&_*]:animate-none!";
 
 export interface BackTo {
   href: string;
