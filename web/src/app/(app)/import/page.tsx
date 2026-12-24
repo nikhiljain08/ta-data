@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { ChooseView, ConfirmView, ErrorsView, ResultView, SendingView, type Preview as View, type Run, type Screen } from "@/components/import/import-views";
+import { ChooseView, ConfirmView, ErrorsView, Head, ResultView, SendingView, UnderTitle, type Preview as View, type Run, type Screen } from "@/components/import/import-views";
 import { Button } from "@/components/ui/button";
 import { useAgentState } from "@/components/agent-panel";
 import { Notice } from "@/components/ui/notice";
@@ -92,15 +92,20 @@ function Import() {
 
   return (
     <div className="min-h-full px-4 pb-8 pt-4 md:pl-3 md:pr-7">
-      <StepPills steps={STEPS} at={AT[screen]} label="Steps" className="mb-5 print:hidden" />
-      {error && <Notice tone="danger" role="alert" icon={<AlertTriangle />} className="mb-4">{error}</Notice>}
-      {screen === "choose" && <>{blocked && <Notice role="status" icon={<AlertTriangle />} className="mb-4">{blocked}</Notice>}
-        <ChooseView companies={companies} company={company} setCompany={setCompany} onFile={check} busy={busy || !company || !!blocked} /></>}
-      {screen === "off" && <StateBlock kind="tally-off" hint="Open TallyPrime, load your company, and keep its HTTP server on port 9000." action={<Button onClick={back}>Try again</Button>} />}
-      {screen === "errors" && view && <ErrorsView view={view} back={back} />}
-      {screen === "confirm" && view && <ConfirmView view={view} anyway={anyway} toggle={toggle} resolve={resolve} back={back} send={send} busy={busy} />}
-      {screen === "send" && run && <SendingView run={run} stop={() => void act(async () => setRun(await api<Run>("stop", {})))} />}
-      {screen === "result" && run && <ResultView run={run} resolve={resolve} back={back} />}
+      <UnderTitle value={
+        <>
+          <StepPills steps={STEPS} at={AT[screen]} label="Steps" className="mb-5 print:hidden" />
+          {error && <Notice tone="danger" role="alert" icon={<AlertTriangle />} className="mb-4">{error}</Notice>}
+          {screen === "choose" && blocked && <Notice role="status" icon={<AlertTriangle />} className="mb-4">{blocked}</Notice>}
+        </>
+      }>
+        {screen === "choose" && <ChooseView companies={companies} company={company} setCompany={setCompany} onFile={check} busy={busy || !company || !!blocked} />}
+        {screen === "off" && <><Head kicker="Company books" title="Import from Excel" /><StateBlock kind="tally-off" hint="Open TallyPrime, load your company, and keep its HTTP server on port 9000." action={<Button onClick={back}>Try again</Button>} /></>}
+        {screen === "errors" && view && <ErrorsView view={view} back={back} />}
+        {screen === "confirm" && view && <ConfirmView view={view} anyway={anyway} toggle={toggle} resolve={resolve} back={back} send={send} busy={busy} />}
+        {screen === "send" && run && <SendingView run={run} stop={() => void act(async () => setRun(await api<Run>("stop", {})))} />}
+        {screen === "result" && run && <ResultView run={run} resolve={resolve} back={back} />}
+      </UnderTitle>
     </div>
   );
 }

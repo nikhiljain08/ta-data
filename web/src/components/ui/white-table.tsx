@@ -1,10 +1,11 @@
 import type { ReactNode, ThHTMLAttributes, TdHTMLAttributes } from "react";
+import { TABLE_BOX, headClass } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 
 /** A table on its own white surface; it scrolls inside itself. With `label` a keyboard can reach and scroll it. `wide` keeps many columns readable on a phone. */
 export function WhiteTable({ children, label, className, dense = false, wide = false }: { children: ReactNode; label?: string; className?: string; dense?: boolean; wide?: boolean }) {
   return (
-    <div {...(label ? { tabIndex: 0, role: "region", "aria-label": label } : {})} className={cn("overflow-auto rounded-2xl bg-surface print:overflow-visible", className)}>
+    <div {...(label ? { tabIndex: 0, role: "region", "aria-label": label } : {})} className={cn(TABLE_BOX, className)}>
       <table className={cn("w-full", dense ? "text-xs" : "text-sm", wide && "min-w-[640px]")}>{children}</table>
     </div>
   );
@@ -15,7 +16,7 @@ export function WhiteTableHead({ children }: { children: ReactNode }) {
 }
 
 export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th scope="col" className={cn("whitespace-nowrap px-4 py-3 text-xs font-semibold text-muted-foreground", className)} {...props} />;
+  return <th scope="col" className={cn(headClass({}), className)} {...props} />;
 }
 
 export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {

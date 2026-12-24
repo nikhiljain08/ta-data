@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, ChevronRight, Download, Send, Upload } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,9 @@ const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? o
 
 const Badge = ({ tone, children }: { tone?: PillTone; children: ReactNode }) => <Pill tone={tone ?? "quiet"} className="whitespace-normal">{children}</Pill>;
 const Row = ({ className, children }: { className?: string; children: ReactNode }) => <tr className={cn("border-t border-border first:border-0", className)}>{children}</tr>;
-const Head = ({ title, sub, actions }: { title: string; sub: string; actions?: ReactNode }) => <PageHeader kicker="Import from Excel" title={title} subtitle={sub} actions={actions} />;
+/** Steps and messages the page shows under every screen's title. */
+export const UnderTitle = createContext<ReactNode>(null);
+export const Head = ({ kicker = "Import from Excel", title, sub, actions }: { kicker?: string; title: string; sub?: string; actions?: ReactNode }) => <><PageHeader kicker={kicker} title={title} subtitle={sub} actions={actions} />{useContext(UnderTitle)}</>;
 const DownloadLink = ({ href, children, main }: { href: string; children: ReactNode; main?: boolean }) => (
   <a href={href} download className={buttonVariants({ variant: main ? "default" : "outline" })}><Download aria-hidden />{children}</a>
 );
@@ -46,7 +48,7 @@ const DOWNLOADS = [["Download sample", "Filled example. Try it on a test company
 
 export function ChooseView({ companies, company, setCompany, onFile, busy }: { companies: string[]; company: string; setCompany(c: string): void; onFile(f: File): void; busy: boolean }) {
   return <>
-    <PageHeader title="Import from Excel" subtitle="Nothing goes to Tally until you check it and confirm." />
+    <Head kicker="Company books" title="Import from Excel" sub="Nothing goes to Tally until you check it and confirm." />
     <div className="grid gap-4 lg:grid-cols-3">
       <Panel order={0} label="Choose a company and a file" className="flex flex-col gap-4 lg:col-span-2">
         <div className="grid gap-1.5">
