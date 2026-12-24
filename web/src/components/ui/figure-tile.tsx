@@ -26,7 +26,7 @@ export function FigureTile({ label, value, note, pill, tone = "plain", order, cl
       </div>
       <div>
         <p className={cn("break-words font-extrabold leading-none tracking-tight", iris ? "text-[clamp(1.25rem,10.5cqw,2.5rem)]" : "text-[clamp(1.125rem,9.5cqw,1.75rem)]")}>{value}</p>
-        {note && <p className={cn("mt-2 text-sm", iris ? "opacity-85" : "text-muted-foreground")}>{note}</p>}
+        {note && <p className={cn("mt-2 text-sm", iris ? "text-white" : "text-muted-foreground")}>{note}</p>}
       </div>
     </Panel>
   );

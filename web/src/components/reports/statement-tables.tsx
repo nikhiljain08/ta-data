@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { formatDecimal } from "@/lib/format/money";
 import { Notice } from "@/components/ui/notice";
-import { NUM, ReportFigures, ReportPanel, ReportTable, ROW, SUBTOTAL, TD, TOTAL } from "@/components/reports/report-parts";
+import { NOTICE_ON_PAPER, NUM, ReportFigures, ReportPanel, ReportTable, ROW, SUBTOTAL, TD, TOTAL } from "@/components/reports/report-parts";
 import type { BalanceSheetResult, BalanceSheetStatement, ProfitLossResult, ProfitLossSectionKey, ProfitLossStatement, StatementSection, StockMissing } from "@/lib/reports/types";
 
 const CREDIT: readonly ProfitLossSectionKey[] = ["sales", "direct-income", "indirect-income"];
@@ -57,7 +57,7 @@ const STOCK_WHY: Record<StockMissing, string> = {
 /** Said next to the profit it changes, not in the small print: without stock the profit is not Tally's. */
 function StockNote({ missing, many }: { missing: NonNullable<ProfitLossStatement["stockMissing"]>; many: boolean }) {
   return (
-    <Notice role="note" className="mt-4 print:px-0 print:text-foreground!">
+    <Notice role="note" className={cn("mt-4", NOTICE_ON_PAPER)}>
       <strong>Opening and closing stock are not counted, so profit can differ from Tally&apos;s.</strong> {STOCK_WHY[missing.reason]}
       {many && ` This is about ${missing.companies.join(", ")}.`}
     </Notice>
@@ -148,7 +148,7 @@ function Sheet({ s, many }: { s: BalanceSheetStatement; many: boolean }) {
     <section aria-label={`Balance sheet (${s.currency})`} className="space-y-4">
       {many && <h2 className="text-xl font-bold tracking-tight">{s.currency}</h2>}
       {!s.balanced && (
-        <Notice role="note" className="print:px-0 print:text-foreground!">
+        <Notice role="note" className={NOTICE_ON_PAPER}>
           <strong>{many ? `${s.currency}: ` : ""}Assets and liabilities do not agree.</strong> Difference{" "}
           <span className="num font-semibold">{formatDecimal(absText(s.difference))}</span>, {s.difference.startsWith("-") ? "more on the liabilities side" : "more on the assets side"}. It is shown as it is, not forced to balance.
         </Notice>

@@ -59,7 +59,7 @@ export function ChooseView({ companies, company, setCompany, onFile, busy }: { c
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && !busy) onFile(f); }}>
           <span aria-hidden className="flex size-14 items-center justify-center rounded-full bg-iris-light text-iris-foreground"><Upload className="size-6" /></span>
           <p className="text-xl font-extrabold tracking-tight">Drop your Excel file here</p>
-          <label className={cn(buttonVariants({ size: "lg" }), "cursor-pointer focus-within:ring-3 focus-within:ring-ring/50", busy && "pointer-events-none opacity-50")}>
+          <label className={cn(buttonVariants({ size: "lg" }), "cursor-pointer focus-within:ring-3 focus-within:ring-ring/50", busy && "pointer-events-none bg-muted text-muted-foreground")}>
             {busy ? "Checking…" : "Choose file"}
             <input type="file" accept=".xlsx" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }} />
           </label>

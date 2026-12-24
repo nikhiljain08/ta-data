@@ -29,14 +29,14 @@ export function PillBars({ bars, picked, compared, onPick, label, height = 170, 
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <div role="group" aria-label={label} className="relative flex items-end gap-1 sm:gap-1.5" style={{ height }}>
+        <div role="group" aria-label={label} className="relative flex items-end" style={{ height }}>
           {steps.map((s) => <span key={s} aria-hidden className="absolute inset-x-0 border-t border-dashed border-border" style={{ bottom: s * plot }} />)}
           {bars.map((b, i) => {
             const on = b.key === picked;
             // The end figures lean inwards, or they would leave the panel.
             const edge = i < 2 ? "left-0" : i > bars.length - 3 ? "right-0" : "left-1/2 -translate-x-1/2";
             return (
-              <button key={b.key} type="button" aria-label={b.label} aria-pressed={on} title={b.label} onClick={() => onPick(b.key)} className="group relative flex h-full min-w-0 flex-1 cursor-pointer items-end justify-center rounded-full">
+              <button key={b.key} type="button" aria-label={b.label} aria-pressed={on} title={b.label} onClick={() => onPick(b.key)} className="group relative flex h-full min-w-0 flex-1 px-0.5 sm:px-[3px] cursor-pointer items-end justify-center rounded-full">
                 {on && <span className={cn("num absolute whitespace-nowrap text-xs font-extrabold text-foreground", edge)} style={{ bottom: plot + 4 }}>{b.tip}</span>}
                 <span
                   className={cn("grow-up block w-full max-w-[18px] rounded-full transition-[height,background-color,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]", on ? "bg-iris" : b.key === compared ? "bg-[var(--amber)]" : "bg-bar group-hover:opacity-70")}
@@ -46,7 +46,7 @@ export function PillBars({ bars, picked, compared, onPick, label, height = 170, 
             );
           })}
         </div>
-        <div aria-hidden className="mt-2 flex gap-1 sm:gap-1.5">
+        <div aria-hidden className="mt-2 flex">
           {bars.map((b) => <span key={b.key} className="flex min-w-0 flex-1 justify-center whitespace-nowrap text-xs text-muted-foreground">{b.tick}</span>)}
         </div>
       </div>

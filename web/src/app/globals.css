@@ -304,6 +304,18 @@
     --surface: white;
     --ink: #12162b;
     --warning: oklch(0.45 0.12 54);
+    --iris-light: #e6e5fb;
+    --iris-foreground: #3a33b8;
+    --amber: #e9a53b;
+    --amber-light: #fbe9c6;
+    --amber-foreground: #6e4700;
+    --bar: #232842;
+    --track: #d3d6e4;
+    --success: #14603a;
+    --success-bg: #ddf3e5;
+    --warning-bg: #fbe9c6;
+    --danger: #a81d2e;
+    --danger-bg: #fbe1e4;
     color-scheme: light;
   }
   /* Printing restarts entrances, which would put half-faded panels on paper. */

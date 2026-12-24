@@ -136,11 +136,13 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - CI: the `Agent (v2)` test job always failed because `build.test.ts` needs the built website; the job now builds it first and also runs the website's tests.
 
 ## Full website revamp (Dec 2026, D89)
-- Design canvas: "TallySync dashboard redesign" (Claude Design). Code: tokens in `web/src/app/globals.css`, shared pieces in `web/src/components/{ui,charts,shell,dashboard}`.
+- Design canvas: "TallySync website redesign" (Claude Design), one board per page, taken from the built pages on the mock agent. Code: tokens in `web/src/app/globals.css`, shared pieces in `web/src/components/{ui,charts,shell,dashboard}`.
 - New page or panel: use `Panel` + `PanelHeader`, `Pill`, `Segmented`, `Button`; no own colours, borders round panels or text under 12px. Entrance: `order` on `Panel`, or class `rise` with `--i`.
 - `CountUpMoney` animates a plotted number but always ends on the exact decimal string. Sums on screen use `sumDecimal`, never floats.
 - The dashboard's months come from the analytics report (both financial years), so the `monthly-revenue` route and hook were removed (the agent's `monthly` query stays).
 - Removed: `use-sidebar-width.ts` (drag to resize). The rail's names are kept in `tally:rail-open`.
+- Tables: `ui/data-table` (or `ui/white-table` for free layouts); detail pages: `ui/detail-page`; lists: `ui/list-page`. Screen titles in the import go through `Head`, which shows the steps under them.
+- Checked: accessibility script 0 problems on 24 screens, 316 tests, production build. The import screens were seen only with invented replies: the mock has no `/api/import`.
 - Dev server can keep an old `globals.css` after a big change: save the file again.
 
 ## Layered install and update (D67, D80), state on 2026-12-22

@@ -89,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         >
           <div className="flex shrink-0 items-center">
-            <Link href="/" aria-label="TallySync, Dashboard" className={cn("flex items-center rounded-2xl text-foreground", wide ? "gap-2.5 text-base font-extrabold tracking-tight" : "w-10 flex-col text-[11px] font-extrabold leading-none")}>
+            <Link href="/" aria-label="TallySync, Dashboard" className={cn("flex items-center rounded-2xl text-foreground", wide ? "gap-2.5 text-base font-extrabold tracking-tight" : "w-10 flex-col text-xs font-extrabold leading-none")}>
               <Asterisk aria-hidden className="size-8" strokeWidth={2.6} />
               {wide ? "TallySync" : "Tally"}
             </Link>

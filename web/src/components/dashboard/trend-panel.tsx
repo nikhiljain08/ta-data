@@ -41,7 +41,13 @@ export function TrendPanel({ months, failed, currency, order, className }: { mon
 
   return (
     <Panel order={order} className={className}>
-      <PanelHeader title="Month by month" action={<p className="text-[13px] text-muted-foreground max-sm:hidden">Press a bar to see that month</p>} />
+      <PanelHeader title="Month by month" action={now && (
+          <div className="flex items-center gap-1.5">
+            <p className="mr-2 text-[13px] text-muted-foreground max-sm:hidden">Press a bar to see that month</p>
+            <Button size="icon" variant="outline" className="border-transparent" aria-label="Month before" disabled={at === 0} onClick={() => setChosen(list[at - 1]!.month)}><ChevronLeft aria-hidden /></Button>
+            <Button size="icon" variant="outline" className="border-transparent" aria-label="Month after" disabled={at === list.length - 1} onClick={() => setChosen(list[at + 1]!.month)}><ChevronRight aria-hidden /></Button>
+          </div>
+        )} />
       {!now ? (
         <StateBlock className="py-16" kind={months ? "empty" : failed ? "error" : "loading"} {...(months ? { title: "No vouchers yet", hint: "Months appear after the first sync brings in vouchers." } : failed ? { title: "The months could not be read" } : {})} />
       ) : (
@@ -54,10 +60,6 @@ export function TrendPanel({ months, failed, currency, order, className }: { mon
             <div className="flex-1">
               <p className="figure whitespace-nowrap text-xl sm:text-2xl font-extrabold tracking-tight">{before ? <Money value={before[measure]} mode="compact" currency={currency} /> : <span className="text-muted-foreground">None</span>}</p>
               <p className="mt-0.5 text-[13px] text-muted-foreground">{monthLabel(yearBefore(now.month))}</p>
-            </div>
-            <div className="flex gap-1.5 max-sm:hidden">
-              <Button size="icon" variant="outline" className="border-transparent" aria-label="Month before" disabled={at === 0} onClick={() => setChosen(list[at - 1]!.month)}><ChevronLeft aria-hidden /></Button>
-              <Button size="icon" variant="outline" className="border-transparent" aria-label="Month after" disabled={at === list.length - 1} onClick={() => setChosen(list[at + 1]!.month)}><ChevronRight aria-hidden /></Button>
             </div>
           </div>
           <div className="mt-3">

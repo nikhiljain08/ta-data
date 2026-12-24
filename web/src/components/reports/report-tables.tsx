@@ -7,7 +7,7 @@ import { DateText } from "@/components/ui/date-text";
 import { Notice } from "@/components/ui/notice";
 import { Pill } from "@/components/ui/pill";
 import { VoucherTypePill } from "@/components/ui/voucher-type-pill";
-import { NUM, ReportFigures, ReportPanel, ReportTable, ROW, SUBTOTAL, TD, TH, TOTAL } from "@/components/reports/report-parts";
+import { NOTICE_ON_PAPER, NUM, ReportFigures, ReportPanel, ReportTable, ROW, SUBTOTAL, TD, TH, TOTAL } from "@/components/reports/report-parts";
 import type { OutstandingResult, RegisterResult, TrialBalanceResult } from "@/lib/reports/types";
 
 const n = (x: number): string => x.toLocaleString("en-IN");
@@ -28,7 +28,7 @@ export function TrialBalanceTable({ result, showCompany }: { result: TrialBalanc
         ];
       })} />
       {result.totals.map((t) => !t.balanced && (
-        <Notice key={t.currency} role="note" className="print:px-0 print:text-foreground!">
+        <Notice key={t.currency} role="note" className={NOTICE_ON_PAPER}>
           <strong>{many ? `${t.currency}: ` : ""}Debit and credit do not match.</strong> Debit is {formatDecimal(t.debit)} and credit is {formatDecimal(t.credit)}; the difference is{" "}
           <span className="num font-semibold">{formatDecimal(t.difference.replace(/^-/, ""))}</span> {t.difference.startsWith("-") ? "more on the credit side" : "more on the debit side"}. Balances are as of the last sync, and Tally&apos;s own trial balance
           may include items this copy does not (for example opening stock and profit for the period).
@@ -117,7 +117,7 @@ export function RegisterTable({ result, showCompany, pager }: { result: Register
               <tr key={str(r["id"])} className={ROW}>
                 <td className={cn(TD, "whitespace-nowrap text-muted-foreground")}><DateText value={str(r["date"])} /></td>
                 <td className={TD}>
-                  <Link href={`/voucher/${str(r["id"])}`} className="num font-bold hover:text-primary hover:underline">{str(r["voucher_number"]) || `#${str(r["id"])}`}</Link>
+                  <Link href={`/voucher/${str(r["id"])}`} className="num whitespace-nowrap font-bold hover:text-primary hover:underline">{str(r["voucher_number"]) || `#${str(r["id"])}`}</Link>
                 </td>
                 <td className={TD}><VoucherTypePill type={str(r["voucher_type"])} /></td>
                 <td className={TD}>
