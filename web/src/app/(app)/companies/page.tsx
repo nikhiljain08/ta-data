@@ -12,7 +12,7 @@ import { useAllCompanyKpis, useCompanies } from "@/hooks/use-tally-data";
 export default function CompaniesPage() {
   const { data: companies = [], isLoading, isError, refetch } = useCompanies();
   const { data: kpi, isError: kpiError } = useAllCompanyKpis();
-  const { companyName, setCompanyName } = useCompanyContext();
+  const { companyName, pickCompany } = useCompanyContext();
   return (
     <div className="min-h-full px-4 pb-8 pt-4 md:pl-3 md:pr-7">
       <PageHeader
@@ -29,7 +29,7 @@ export default function CompaniesPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {companies.map((c, i) => (
-            <CompanyCard key={c.id} order={i} company={c} kpis={kpi?.companies.find((k) => String(k.companyId) === c.id)} failed={kpiError && !kpi} active={c.name === companyName} onSelect={() => setCompanyName(c.name)} />
+            <CompanyCard key={c.id} order={i} company={c} kpis={kpi?.companies.find((k) => String(k.companyId) === c.id)} failed={kpiError && !kpi} active={c.name === companyName} onSelect={() => pickCompany(c.name)} />
           ))}
         </div>
       )}

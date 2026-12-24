@@ -141,6 +141,7 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 - `CountUpMoney` animates a plotted number but always ends on the exact decimal string. Sums on screen use `sumDecimal`, never floats.
 - The dashboard's months come from the analytics report (both financial years), so the `monthly-revenue` route and hook were removed (the agent's `monthly` query stays).
 - Removed: `use-sidebar-width.ts` (drag to resize). The rail's names are kept in `tally:rail-open`.
+- Picked company survives a reload (D90): use `pickCompany` for a user's choice, `setCompanyName` only for the automatic one (`company-context.tsx`).
 - Tables: `ui/data-table` (or `ui/white-table` for free layouts); detail pages: `ui/detail-page`; lists: `ui/list-page`. Screen titles in the import go through `Head`, which shows the steps under them.
 - Checked: accessibility script 0 problems on 24 screens, 316 tests, production build. The import screens were seen only with invented replies: the mock has no `/api/import`.
 - Dev server can keep an old `globals.css` after a big change: save the file again.
