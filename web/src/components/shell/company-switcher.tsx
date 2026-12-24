@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, Check, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useCompanyContext } from "@/contexts/company-context";
+import { rememberedCompany, useCompanyContext } from "@/contexts/company-context";
 import { useCompanies, type Company } from "@/hooks/use-tally-data";
 import { cn } from "@/lib/utils";
+
+const noSubscribe = () => () => {};
 
 function Badge({ company, className }: { company: Company | null; className?: string }) {
   return (
@@ -20,10 +22,11 @@ function Badge({ company, className }: { company: Company | null; className?: st
 /** The company whose books every page shows. */
 export function CompanySwitcher() {
   const { data: companies = [] } = useCompanies();
-  const { companyName, setCompanyName } = useCompanyContext();
+  const { companyName, setCompanyName, pickCompany } = useCompanyContext();
+  const remembered = useSyncExternalStore(noSubscribe, rememberedCompany, () => null);
   const router = useRouter();
-  // The first company, until the user picks one.
-  const selected = companies.find((c) => c.name === companyName) ?? companies[0] ?? null;
+  // The first company, until the user picks one. It is not kept: a remembered company can be missing for a moment.
+  const selected = companies.find((c) => c.name === companyName) ?? companies.find((c) => c.name === remembered) ?? companies[0] ?? null;
   const name = selected?.name;
   useEffect(() => {
     if (name) setCompanyName(name);
@@ -43,7 +46,7 @@ export function CompanySwitcher() {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="text-xs text-muted-foreground">Switch company</DropdownMenuLabel>
           {companies.map((c) => (
-            <DropdownMenuItem key={c.id} onClick={() => setCompanyName(c.name)} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2">
+            <DropdownMenuItem key={c.id} onClick={() => pickCompany(c.name)} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2">
               <Badge company={c} />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate text-sm font-semibold">{c.name}</span>
