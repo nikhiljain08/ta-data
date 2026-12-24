@@ -29,11 +29,11 @@ export function StateBlock({ kind, title, hint, action, className }: StateBlockP
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className={cn("flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center", className)}
+      className={cn("flex flex-col items-center gap-2 rounded-3xl bg-card px-6 py-12 text-center", className)}
     >
-      <Icon aria-hidden className={cn("h-6 w-6 text-muted-foreground", spin && "motion-safe:animate-spin")} />
-      <p className="text-sm font-medium text-foreground">{title ?? d.title}</p>
-      {(hint ?? d.hint) && <p className="max-w-sm text-xs text-muted-foreground">{hint ?? d.hint}</p>}
+      <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-surface text-iris-foreground"><Icon aria-hidden className={cn("size-5", spin && "motion-safe:animate-spin")} /></span>
+      <p className="text-base font-bold tracking-tight text-foreground">{title ?? d.title}</p>
+      {(hint ?? d.hint) && <p className="max-w-sm text-sm text-muted-foreground">{hint ?? d.hint}</p>}
       {action}
     </div>
   );

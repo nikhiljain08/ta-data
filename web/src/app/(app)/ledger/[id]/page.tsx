@@ -1,17 +1,25 @@
 "use client";
 
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Printer } from "lucide-react";
+import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import type { adaptLedger } from "@/lib/local/detail-adapt";
+import { RecentChart } from "@/components/recent-chart";
+import { DataTable, type TableColumn } from "@/components/ui/data-table";
 import { DateText } from "@/components/ui/date-text";
+import { BackButton, DetailMessage, DetailPage, PanelRow } from "@/components/ui/detail-page";
+import { FactList } from "@/components/ui/fact-list";
+import { FigureTile } from "@/components/ui/figure-tile";
 import { Money } from "@/components/ui/money";
-import { PageHeader } from "@/components/ui/page-header";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/pill";
+import { PrintButton } from "@/components/ui/print-button";
 import { StateBlock } from "@/components/ui/state-block";
 import { DetailSkeleton } from "@/components/ui/table-skeleton";
 import { Button } from "@/components/ui/button";
-import { formatMoney } from "@/lib/format/money";
+import { VoucherFlags } from "@/components/ui/voucher-flags";
+import { VoucherLink } from "@/components/ui/voucher-link";
+import { VoucherTypePill } from "@/components/ui/voucher-type-pill";
+import { formatCompact, formatMoney } from "@/lib/format/money";
 
 type LedgerView = ReturnType<typeof adaptLedger> & { name?: string; parent?: string; gst_registration_type?: string; gstin?: string; pan?: string; mobile?: string; email?: string; state?: string; pincode?: string; synced_at?: string };
 
@@ -22,123 +30,78 @@ async function fetchLedger(id: string): Promise<LedgerView | null> {
   return res.json();
 }
 
-const th = "px-4 py-2 text-[10px] uppercase text-muted-foreground font-medium";
+type RecentVoucher = LedgerView["recent_vouchers"][number];
+
+const unsignedAmount = (v: RecentVoucher) => v.amount_text.replace(/^-/, "");
+
+const COLUMNS: TableColumn<RecentVoucher>[] = [
+  { key: "date", header: "Date", tone: "quiet", cell: (v) => <DateText value={v.date_raw} className="whitespace-nowrap" /> },
+  { key: "voucher", header: "Voucher", cell: (v) => <VoucherLink id={v.id} number={v.number} type={v.type} cancelled={v.is_cancelled} /> },
+  { key: "party", header: "Party", tone: "quiet", cell: (v) => v.party || "—" },
+  { key: "amount", header: "Amount", align: "right", tone: "strong", cell: (v) => <span className="num whitespace-nowrap">{formatMoney(unsignedAmount(v))} {v.side}</span> },
+];
 
 export default function LedgerDetailPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
   const { data: l, isLoading, isError, refetch } = useQuery({ queryKey: ["ledger-detail", params.id], queryFn: () => fetchLedger(params.id) });
 
   if (isLoading) return <DetailSkeleton />;
-  if (isError && !l) {
-    return (
-      <div className="p-6">
-        <StateBlock kind="error" title="This ledger could not be read" action={<button onClick={() => void refetch()} className="text-xs text-primary hover:underline">Try again</button>} />
-      </div>
-    );
-  }
-  if (!l) {
-    return (
-      <div className="p-6">
-        <StateBlock
-          kind="empty"
-          title="Ledger not found"
-          hint="It may belong to a company that is not synced."
-          action={<button onClick={() => router.push("/ledgers")} className="text-xs text-primary hover:underline">Back to ledgers</button>}
-        />
-      </div>
-    );
-  }
+  if (isError && !l) return <DetailMessage kind="error" title="This ledger could not be read" action={<Button onClick={() => void refetch()}>Try again</Button>} />;
+  if (!l) return <DetailMessage kind="empty" title="Ledger not found" hint="It may belong to a company that is not synced." action={<BackButton href="/ledgers" label="Back to ledgers" />} />;
 
-  const info = [
-    { label: "GSTIN", value: l.gstin || "—" },
-    { label: "GST type", value: l.gst_registration_type || "—" },
-    { label: "PAN", value: l.pan || "—" },
-    { label: "Mobile", value: l.mobile || "—" },
-    { label: "Email", value: l.email || "—" },
-    { label: "State", value: l.state || "—" },
-    { label: "Pincode", value: l.pincode || "—" },
+  const info: [string, string][] = [
+    ["GSTIN", l.gstin || "—"],
+    ["GST type", l.gst_registration_type || "—"],
+    ["PAN", l.pan || "—"],
+    ["Mobile", l.mobile || "—"],
+    ["Email", l.email || "—"],
+    ["State", l.state || "—"],
+    ["Pincode", l.pincode || "—"],
   ];
+  const recent = l.recent_vouchers;
 
   return (
-    <div className="min-h-full px-4 py-6 md:px-6 lg:px-8">
-      <button onClick={() => router.push("/ledgers")} className="mb-4 flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground print:hidden">
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to ledgers
-      </button>
-
-      <PageHeader
-        title={l.name ?? ""}
-        subtitle={`${String(l.parent ?? "")} · ${l.company_name}`}
-        actions={
-          <Button variant="outline" size="sm" className="gap-1.5 print:hidden" onClick={() => window.print()}>
-            <Printer className="h-3.5 w-3.5" /> Print
-          </Button>
-        }
-      />
-
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Closing balance</p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight"><Money value={l.closing_balance_text} mode="drcr" /></p>
+    <DetailPage kicker="Ledger" title={l.name ?? ""} subtitle={[l.parent, l.company_name].filter(Boolean).join(", ")} back={{ href: "/ledgers", label: "Back to ledgers" }} actions={<PrintButton />}>
+      <PanelRow>
+        <div className="flex min-w-0 flex-[1_1_17rem] flex-col gap-4">
+          <FigureTile tone="iris" order={0} className="flex-[1.4]" label="Closing balance" pill={l.parent && <Pill tone="white">{l.parent}</Pill>} value={<Money value={l.closing_balance_text} mode="drcr" />} />
+          <FigureTile order={1} className="flex-1" label="Opening balance" value={<Money value={l.opening_balance_text} mode="drcr" />} />
         </div>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Opening balance</p>
-          <p className="mt-2 text-lg font-medium"><Money value={l.opening_balance_text} mode="drcr" /></p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Vouchers</p>
-          <p className="num mt-2 text-lg font-medium">{l.voucher_count.toLocaleString("en-IN")}</p>
-        </div>
-      </div>
+        <RecentChart
+          order={2}
+          className="flex-[2_1_28rem]"
+          title="Voucher amounts"
+          unit="Amount on this ledger"
+          points={recent.map((v, i) => ({
+            key: `${v.id}-${i}`,
+            date: v.date_raw,
+            value: Number(unsignedAmount(v)),
+            figure: `${formatMoney(unsignedAmount(v))} ${v.side}`,
+            tip: formatCompact(unsignedAmount(v)),
+            name: v.number || `#${v.id}`,
+            pill: <><VoucherTypePill type={v.type} /><VoucherFlags cancelled={v.is_cancelled} /></>,
+            href: `/voucher/${v.id}`,
+          }))}
+        />
+        <Panel order={3} className="flex-[1_1_18rem]">
+          <PanelHeader title="Contact and tax" />
+          <FactList facts={info} />
+          {l.address.length > 0 && <p className="mt-3 text-sm text-muted-foreground">{l.address.join(", ")}</p>}
+        </Panel>
+      </PanelRow>
 
-      <section className="mb-5 overflow-hidden rounded-xl border border-border bg-card">
-        <p className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Recent vouchers</p>
-        {l.recent_vouchers.length === 0 ? (
-          <div className="p-4"><StateBlock kind="empty" title="No vouchers yet" hint="No voucher touches this ledger in the synced books." /></div>
+      <Panel order={4}>
+        <PanelHeader
+          title="Recent vouchers"
+          note={l.voucher_count > recent.length && recent.length > 0 ? `Showing the latest ${recent.length} of ${l.voucher_count.toLocaleString("en-IN")} vouchers.` : undefined}
+          action={<Pill>{l.voucher_count.toLocaleString("en-IN")} {l.voucher_count === 1 ? "voucher" : "vouchers"}</Pill>}
+        />
+        {recent.length === 0 ? (
+          <StateBlock className="mt-4 bg-surface" kind="empty" title="No vouchers yet" hint="No voucher touches this ledger in the synced books." />
         ) : (
-          <>
-            <div className="overflow-x-auto"><table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                  <th scope="col" className={`${th} text-left`}>Date</th>
-                  <th scope="col" className={`${th} text-left`}>Voucher</th>
-                  <th scope="col" className={`${th} text-left`}>Party</th>
-                  <th scope="col" className={`${th} text-right`}>Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {l.recent_vouchers.map((v) => (
-                  <tr key={v.id} className="border-b border-border/50 last:border-0">
-                    <td className="px-4 py-2"><DateText value={v.date_raw} /></td>
-                    <td className="px-4 py-2">
-                      <Link href={`/voucher/${v.id}`} className="text-primary hover:underline">{v.type} {v.number}</Link>
-                      {v.is_cancelled && <span className="ml-2 text-danger">Cancelled</span>}
-                    </td>
-                    <td className="px-4 py-2 text-muted-foreground">{v.party || "—"}</td>
-                    <td className="px-4 py-2 text-right"><span className="num">{formatMoney(v.amount_text.replace(/^-/, ""))} {v.side}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
-            {l.voucher_count > l.recent_vouchers.length && (
-              <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-                Showing the latest {l.recent_vouchers.length} of {l.voucher_count.toLocaleString("en-IN")} vouchers.
-              </p>
-            )}
-          </>
+          <DataTable label="Recent vouchers" className="[&>table]:min-w-[600px]" columns={COLUMNS} rows={recent} rowKey={(v, i) => `${v.id}-${i}`} />
         )}
-      </section>
-
-      <section className="rounded-xl border border-border bg-card p-4">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Contact and tax</p>
-        {info.map((f) => (
-          <div key={f.label} className="flex justify-between border-b border-border/50 py-2 text-xs last:border-0">
-            <span className="text-muted-foreground">{f.label}</span>
-            <span className="text-foreground">{f.value}</span>
-          </div>
-        ))}
-        {l.address.length > 0 && <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">{l.address.join(", ")}</p>}
-      </section>
-    </div>
+      </Panel>
+    </DetailPage>
   );
 }

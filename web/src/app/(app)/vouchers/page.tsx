@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense } from "react";
 import { AmountCell, DataList, UrlChips, type Column } from "@/components/data-list";
 import { DateText } from "@/components/ui/date-text";
-import { PageHeader } from "@/components/ui/page-header";
+import { ListPage } from "@/components/ui/list-page";
+import { VoucherFlags } from "@/components/ui/voucher-flags";
+import { VoucherTypePill } from "@/components/ui/voucher-type-pill";
 import { VOUCHER_TYPE_KEYS } from "@/lib/local/list-route";
 
 type VoucherRow = {
@@ -15,16 +16,16 @@ const TYPES = [{ key: "all", label: "All" }, ...VOUCHER_TYPE_KEYS.map((k) => ({ 
 
 const COLUMNS: Column<VoucherRow>[] = [
   { key: "voucher_number", header: "Voucher no.", sortable: true, cell: (r) => r.voucher_number || `#${r.id}` },
-  { key: "date", header: "Date", sortable: true, firstDir: "desc", cell: (r) => <DateText value={r.date} className="num" /> },
-  { key: "voucher_type", header: "Type", sortable: true, cell: (r) => r.voucher_type },
+  { key: "date", header: "Date", sortable: true, firstDir: "desc", tone: "quiet", cell: (r) => <DateText value={r.date} className="num" /> },
+  { key: "voucher_type", header: "Type", sortable: true, cell: (r) => <VoucherTypePill type={r.voucher_type} /> },
   {
     key: "party_ledger",
     header: "Party / narration",
     sortable: true,
     cell: (r) => (
       <span className="block min-w-0">
-        <span className="block truncate font-medium text-foreground">{r.party_ledger || "—"}</span>
-        {r.narration && <span className="block truncate text-[11px] text-muted-foreground">{r.narration}</span>}
+        <span className="block truncate font-bold text-foreground">{r.party_ledger || "—"}</span>
+        {r.narration && <span className="block truncate text-xs text-muted-foreground">{r.narration}</span>}
       </span>
     ),
   },
@@ -34,10 +35,10 @@ const COLUMNS: Column<VoucherRow>[] = [
     sortable: true,
     firstDir: "desc",
     align: "right",
+    tone: "strong",
     cell: (r) => (
       <>
-        {r.is_cancelled && <span className="mr-1.5 rounded bg-muted px-1 text-[10px] uppercase text-muted-foreground">Cancelled</span>}
-        {r.is_optional && !r.is_cancelled && <span className="mr-1.5 rounded bg-muted px-1 text-[10px] uppercase text-muted-foreground">Optional</span>}
+        <span className="mr-2"><VoucherFlags cancelled={r.is_cancelled} optional={r.is_optional && !r.is_cancelled} /></span>
         <AmountCell value={r.amount} currency={r.currency} className={r.is_cancelled ? "text-muted-foreground line-through" : undefined} />
       </>
     ),
@@ -46,18 +47,15 @@ const COLUMNS: Column<VoucherRow>[] = [
 
 export default function VouchersPage() {
   return (
-    <div className="page-enter flex h-full flex-col">
-      <PageHeader title="Vouchers" className="px-4 pt-4 md:px-6" />
-      <Suspense fallback={null}>
-        <DataList<VoucherRow>
-          kind="vouchers"
-          noun="vouchers"
-          columns={COLUMNS}
-          filters={<UrlChips param="type" label="Voucher type" options={TYPES} />}
-          rowHref={(r) => `/voucher/${r.id}`}
-          rowKey={(r) => String(r.id)}
-        />
-      </Suspense>
-    </div>
+    <ListPage title="Vouchers">
+      <DataList<VoucherRow>
+        kind="vouchers"
+        noun="vouchers"
+        columns={COLUMNS}
+        filters={<UrlChips param="type" label="Voucher type" options={TYPES} />}
+        rowHref={(r) => `/voucher/${r.id}`}
+        rowKey={(r) => String(r.id)}
+      />
+    </ListPage>
   );
 }

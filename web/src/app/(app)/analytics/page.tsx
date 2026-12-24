@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReadOnlyBadge } from "@/components/ui/read-only-badge";
 import { StateBlock } from "@/components/ui/state-block";
@@ -16,7 +17,7 @@ export default function AnalyticsPage() {
   const result = q.data;
 
   return (
-    <div className="page-enter mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
+    <div className="min-h-full px-4 pb-8 pt-4 md:pl-3 md:pr-7">
       <PageHeader
         title="Analytics"
         subtitle={result ? `${result.fy.label} so far, against the same days of ${result.previousFy.label}` : undefined}
@@ -29,7 +30,7 @@ export default function AnalyticsPage() {
       ) : synced.length === 0 ? (
         <StateBlock kind="never-synced" hint="Analytics need synced data. Open Tally and start a sync from Sync Center." />
       ) : q.isError && !result ? (
-        <StateBlock kind="error" action={<button type="button" className="text-xs text-primary hover:underline" onClick={() => void q.refetch()}>Try again</button>} />
+        <StateBlock kind="error" action={<Button size="sm" className="mt-2" onClick={() => void q.refetch()}>Try again</Button>} />
       ) : !result ? (
         <StateBlock kind="loading" />
       ) : result.groups.length === 0 ? (

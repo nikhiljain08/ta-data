@@ -1,10 +1,9 @@
 "use client";
 
-import { Suspense } from "react";
 import { AmountCell, DataList, UrlChips, type Column } from "@/components/data-list";
 import { PoStatusChip } from "@/components/po-status-chip";
 import { DateText } from "@/components/ui/date-text";
-import { PageHeader } from "@/components/ui/page-header";
+import { ListPage } from "@/components/ui/list-page";
 import { adaptPoRow } from "@/lib/local/po-adapt";
 
 type PoListRow = {
@@ -21,28 +20,25 @@ const STATUSES = [
 
 const COLUMNS: Column<PoListRow>[] = [
   { key: "voucher_number", header: "Order", sortable: true, cell: (r) => r.voucher_number || "(no number)" },
-  { key: "party_ledger", header: "Party", sortable: true, cell: (r) => r.party_ledger || "—" },
-  { key: "date", header: "Date", sortable: true, firstDir: "desc", cell: (r) => <DateText value={r.date} className="num" /> },
-  { key: "order_due_date", header: "Due", sortable: true, cell: (r) => <DateText value={r.order_due_date} className="num" /> },
+  { key: "party_ledger", header: "Party", sortable: true, cell: (r) => <span className="font-bold">{r.party_ledger || "—"}</span> },
+  { key: "date", header: "Date", sortable: true, firstDir: "desc", tone: "quiet", cell: (r) => <DateText value={r.date} className="num" /> },
+  { key: "order_due_date", header: "Due", sortable: true, tone: "quiet", cell: (r) => <DateText value={r.order_due_date} className="num" /> },
   { key: "items", header: "Items", align: "right", cell: (r) => <span className="num">{Number(r.item_count).toLocaleString("en-IN")}</span> },
   { key: "status", header: "Status", cell: (r) => <PoStatusChip status={adaptPoRow(r as unknown as Parameters<typeof adaptPoRow>[0]).status} /> },
-  { key: "amount", header: "Amount", sortable: true, firstDir: "desc", align: "right", cell: (r) => <AmountCell value={r.amount} currency={r.currency} /> },
+  { key: "amount", header: "Amount", sortable: true, firstDir: "desc", align: "right", tone: "strong", cell: (r) => <AmountCell value={r.amount} currency={r.currency} /> },
 ];
 
 export default function PurchaseOrdersPage() {
   return (
-    <div className="page-enter flex h-full flex-col">
-      <PageHeader title="Purchase orders" subtitle="Orders placed with suppliers" className="px-4 pt-4 md:px-6" />
-      <Suspense fallback={null}>
-        <DataList<PoListRow>
-          kind="purchase-orders"
-          noun="purchase orders"
-          columns={COLUMNS}
-          filters={<UrlChips param="status" label="Order status" options={STATUSES} />}
-          rowHref={(r) => `/purchase-order/${r.id}`}
-          rowKey={(r) => String(r.id)}
-        />
-      </Suspense>
-    </div>
+    <ListPage title="Purchase orders" subtitle="Orders placed with suppliers">
+      <DataList<PoListRow>
+        kind="purchase-orders"
+        noun="purchase orders"
+        columns={COLUMNS}
+        filters={<UrlChips param="status" label="Order status" options={STATUSES} />}
+        rowHref={(r) => `/purchase-order/${r.id}`}
+        rowKey={(r) => String(r.id)}
+      />
+    </ListPage>
   );
 }

@@ -22,7 +22,7 @@ export function Freshness({ lastSyncAt, syncing = false, now, className }: Fresh
         : `Updated ${formatAgo(lastSyncAt, now)}`;
   const dot = syncing ? "bg-primary motion-safe:animate-pulse" : level === "fresh" ? "bg-[var(--success)]" : level === "stale" ? "bg-[var(--warning)]" : "bg-muted-foreground";
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground", className)}>
+    <span className={cn("inline-flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-sm font-semibold text-foreground", className)}>
       <span aria-hidden className={cn("h-2 w-2 rounded-full", dot)} />
       {text}
     </span>

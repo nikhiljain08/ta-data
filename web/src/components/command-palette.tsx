@@ -15,6 +15,7 @@ import {
   Settings,
   ShoppingCart,
   Truck,
+  Upload,
   Users,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -39,6 +40,7 @@ const navItems: CommandItem[] = [
   { id: "stock", label: "Stock items", sublabel: "Quantity, rate and value", icon: Package, category: "Pages", href: "/stock" },
   { id: "purchase-orders", label: "Purchase orders", sublabel: "Orders placed with suppliers", icon: ShoppingCart, category: "Pages", href: "/purchase-orders" },
   { id: "reports", label: "Reports", sublabel: "Trial balance, day book, registers, outstanding", icon: FileText, category: "Pages", href: "/reports" },
+  { id: "import", label: "Import", sublabel: "Add ledgers and vouchers from Excel", icon: Upload, category: "Pages", href: "/import" },
   { id: "sync", label: "Sync Center", sublabel: "Sync status and history", icon: Activity, category: "Pages", href: "/sync" },
   { id: "companies", label: "Companies", sublabel: "Connected Tally companies", icon: Building2, category: "Pages", href: "/companies" },
   { id: "settings", label: "Settings", sublabel: "PIN, backup, updates, about", icon: Settings, category: "Pages", href: "/settings" },
@@ -97,7 +99,7 @@ export function PaletteBody({ query, index, onQuery, onIndex, onPick }: { query:
       <div ref={list} id="palette-list" role="listbox" aria-label="Results" className="max-h-[400px] overflow-y-auto overscroll-contain pb-2">
         {categories.map((cat) => (
           <div key={cat} role="group" aria-label={cat}>
-            <div aria-hidden className="px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{cat}</div>
+            <div aria-hidden className="px-4 py-2 text-xs font-semibold text-muted-foreground">{cat}</div>
             {items.map((item, i) =>
               item.category !== cat ? null : (
                 <div
@@ -122,7 +124,7 @@ export function PaletteBody({ query, index, onQuery, onIndex, onPick }: { query:
           </div>
         ))}
       </div>
-      <p className="border-t border-border bg-muted/50 px-4 py-2.5 text-[11px] text-muted-foreground">↑↓ to move · Enter to open · Esc to close</p>
+      <p className="border-t border-border bg-muted/50 px-4 py-2.5 text-xs text-muted-foreground">↑↓ to move · Enter to open · Esc to close</p>
     </>
   );
 }
@@ -160,14 +162,14 @@ export function CommandPalette() {
         onClick={() => change(true)}
         aria-label="Search (Ctrl K)"
         aria-haspopup="dialog"
-        className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-secondary px-3 py-1.5 text-sm text-muted-foreground transition-colors duration-100 hover:bg-accent"
+        className="flex h-11 shrink-0 cursor-pointer items-center gap-2.5 rounded-full bg-card px-3.5 text-sm text-muted-foreground transition-colors hover:bg-accent sm:pl-4 sm:pr-2"
       >
-        <Search aria-hidden className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Search…</span>
-        <kbd className="hidden rounded border border-border bg-background px-1 font-mono text-[10px] md:inline">Ctrl K</kbd>
+        <Search aria-hidden className="size-[18px]" />
+        <span className="hidden sm:inline xl:min-w-40 xl:text-left">Search<span className="hidden xl:inline"> vouchers, ledgers</span></span>
+        <kbd className="hidden rounded-full bg-surface px-2.5 py-1 font-sans text-xs font-semibold md:inline">Ctrl K</kbd>
       </button>
       <Dialog open={open} onOpenChange={change}>
-        <DialogContent showCloseButton={false} className="top-[15vh] block translate-y-0 overflow-hidden p-0 sm:max-w-[580px]">
+        <DialogContent showCloseButton={false} className="top-[15vh] block translate-y-0 overflow-hidden rounded-3xl p-0 sm:max-w-[580px]">
           <DialogTitle className="sr-only">Search</DialogTitle>
           <PaletteBody
             query={query}

@@ -12,13 +12,13 @@ function Figure({ label, hint, href, big = false, children }: { label: string; h
   const body = (
     <>
       <span className={cn("block font-medium text-foreground", big ? "text-sm" : "text-xs")}>{label}</span>
-      <span className={cn("figure mt-1.5 block break-words font-semibold leading-tight tracking-tight text-foreground", big ? "text-3xl" : "text-lg")}>{children}</span>
+      <span className={cn("figure mt-1.5 block break-words font-extrabold leading-tight tracking-tight text-foreground", big ? "text-3xl" : "text-lg")}>{children}</span>
       <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
     </>
   );
-  const cls = cn("block bg-card", big ? "px-5 py-5" : "px-5 py-3.5");
+  const cls = cn("block rounded-3xl bg-card p-5");
   return href === undefined ? <div className={cls}>{body}</div> : (
-    <Link href={href} className={cn(cls, "transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")}>{body}</Link>
+    <Link href={href} className={cn(cls, "transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{body}</Link>
   );
 }
 
@@ -42,14 +42,13 @@ export function KpiGroupBlock({ group, companies, heading = true }: { group: Cur
       {t === null ? (
         <StateBlock kind="never-synced" />
       ) : (
-        // The gaps show the border colour, so the figures read as one sheet, not seven boxes.
-        <div className="overflow-hidden rounded-xl border border-border bg-border">
-          <div className="grid gap-px md:grid-cols-3">
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-3">
             <Figure big label="Receivable" hint="Customers owe you" href="/reports/outstanding">{money(t.receivable)}</Figure>
             <Figure big label="Payable" hint="You owe suppliers" href="/reports/outstanding?side=payable">{money(t.payable)}</Figure>
             <Figure big label="Cash and bank" hint="An overdraft lowers it" href="/ledgers?type=Assets">{money(t.cashBank)}</Figure>
           </div>
-          <div className="mt-px grid grid-cols-2 gap-px lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Figure label="Sales" hint="This year, less returns" href="/vouchers?type=sales">{money(t.sales)}</Figure>
             <Figure label="Purchases" hint="This year, less returns" href="/vouchers?type=purchase">{money(t.purchases)}</Figure>
             <Figure label="Margin" hint="Sales minus purchases" href="/analytics">{money(t.margin)}</Figure>

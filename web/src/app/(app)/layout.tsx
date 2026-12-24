@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/sidebar";
-import { Topbar } from "@/components/topbar";
+import { Breadcrumbs, Topbar } from "@/components/topbar";
 import { ShellBanner } from "@/components/shell-status";
 import { SetupBanner } from "@/components/agent-panel";
 
@@ -12,8 +12,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Topbar />
         <SetupBanner />
         <ShellBanner />
+        <Breadcrumbs />
       </div>
-      <main id="content" tabIndex={-1} className="outline-none print-flow flex-1 overflow-auto print:overflow-visible">
+      <main id="content" tabIndex={-1} className="outline-none print-flow min-h-0 flex-1 overflow-auto print:overflow-visible">
         {children}
       </main>
     </AppShell>

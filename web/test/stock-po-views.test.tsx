@@ -23,7 +23,8 @@ describe("StockItemDetail", () => {
     expect(out).toContain("In");
     expect(out).toContain("Showing the latest 1 of 45");
     expect(out).toContain('href="/stock"');
-    expect(out).not.toContain("-50");
+    // Class names such as duration-500 hold "-50" too.
+    expect(out.replace(/class="[^"]*"/g, "")).not.toContain("-50");
   });
   it("no data: levels say Not available yet", () => {
     const empty = adaptStockDetail({ row: { ...sraw, opening_balance: "0", opening_rate: "0", opening_value: "0", closing_balance: "0", closing_rate: "0", closing_value: "0" }, lists: {}, voucherCount: 0 });

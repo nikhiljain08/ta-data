@@ -1,17 +1,21 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { Lock } from "lucide-react";
-import { agentCall, useAgentState, useAct, Backup, Chip, Pin, Updates, btn, card, type AgentSnapshot } from "@/components/agent-panel";
+import { useState, useSyncExternalStore } from "react";
+import { Lock, TriangleAlert } from "lucide-react";
+import { agentCall, useAgentState, useAct, Backup, Chip, Pin, Updates, type AgentSnapshot } from "@/components/agent-panel";
 import { RemoteAccessCard, RemoteSettings } from "@/components/agent/remote-access";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 import { StateBlock } from "@/components/ui/state-block";
 
-export function AboutView({ version, port, mode, layers }: { version?: string; port: string; mode?: string; layers?: { runtime: string; agent: string; web: string | null } }) {
-  const row = (k: string, v: string) => (<div className="flex justify-between gap-4 border-t border-border py-2 first:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right text-foreground">{v}</dd></div>);
+export function AboutView({ version, port, mode, layers, order }: { version?: string; port: string; mode?: string; layers?: { runtime: string; agent: string; web: string | null }; order?: number }) {
+  const row = (k: string, v: string) => (<div className="flex flex-wrap justify-between gap-x-6 gap-y-0.5 border-t border-border px-4 py-3 first:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="max-w-xs font-semibold text-foreground sm:text-right">{v}</dd></div>);
   return (
-    <section className={card} aria-label="About">
-      <h3 className="text-sm font-semibold text-foreground">About</h3>
-      <dl className="text-sm">
+    <Panel label="About" order={order}>
+      <PanelHeader title="About" />
+      <dl className="mt-3 rounded-2xl bg-surface text-sm">
         {layers ? (
           <>
             {row("Website", layers.web ?? "starting")}
@@ -24,59 +28,46 @@ export function AboutView({ version, port, mode, layers }: { version?: string; p
         {row("Data folder", "Held in TallySync's own app-data folder on this computer, encrypted")}
         {row("Tally", "Sync only reads. Tally changes only when you import from Excel and confirm.")}
       </dl>
-    </section>
+    </Panel>
   );
 }
 
-export function LockNowView({ pinSet, onLock }: { pinSet: boolean | null | undefined; onLock: () => void }) {
+export function LockNowView({ pinSet, onLock, order }: { pinSet: boolean | null | undefined; onLock: () => void; order?: number }) {
+  if (!pinSet) {
+    return (
+      <Panel label="Lock" order={order}>
+        <PanelHeader title="Lock now" note="Set a PIN above to be able to lock this website." />
+      </Panel>
+    );
+  }
   return (
-    <section className={card} aria-label="Lock">
-      <h3 className="text-sm font-semibold text-foreground">Lock now</h3>
-      {pinSet ? (
-        <>
-          <p className="text-xs text-muted-foreground">Sign out of this website. The PIN is asked for again next time.</p>
-          <button className={`${btn} inline-flex items-center gap-1.5`} onClick={onLock}><Lock aria-hidden className="h-3.5 w-3.5" /> Lock now</button>
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">Set a PIN above to be able to lock this website.</p>
-      )}
-    </section>
+    <Panel label="Lock" order={order} tone="iris" className="flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-0 flex-1 basis-56">
+        <h2 className="text-lg font-extrabold tracking-tight">Lock now</h2>
+        <p className="mt-1 text-xs">Sign out of this website. The PIN is asked for again next time.</p>
+      </div>
+      <Button className="bg-white text-iris hover:bg-white/90" onClick={onLock}><Lock aria-hidden /> Lock now</Button>
+    </Panel>
   );
 }
 
-export function RemovePinView({ onRemove }: { onRemove: (current: string) => Promise<string | null> }) {
+export function RemovePinView({ onRemove, order }: { onRemove: (current: string) => Promise<string | null>; order?: number }) {
   const [current, setCurrent] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   return (
-    <section className={card} aria-label="Remove PIN">
-      <h3 className="text-sm font-semibold text-foreground">Remove PIN</h3>
-      <p className="text-xs text-muted-foreground">Anyone who can open this computer&#8217;s browser will be able to read your accounts. Enter your current PIN to remove it.</p>
-      <div className="flex max-w-72 items-end gap-2">
-        <label className="grid flex-1 gap-1 text-xs text-muted-foreground">Current PIN
-          <input className="h-8 rounded-md border border-border bg-background px-2 text-sm" type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={current} onChange={(e) => setCurrent(e.target.value)} />
-        </label>
-        <button className={`${btn} whitespace-nowrap`} disabled={current === ""} onClick={() => void onRemove(current).then((err) => { setMsg(err); if (err === null) setCurrent(""); })}>Remove PIN</button>
+    <Panel label="Remove PIN" order={order}>
+      <PanelHeader title="Remove PIN" note={<>Anyone who can open this computer&#8217;s browser will be able to read your accounts. Enter your current PIN to remove it.</>} />
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <Field label="Current PIN" wrapClassName="max-w-72 flex-1 basis-40" type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <Button variant="outline" disabled={current === ""} onClick={() => void onRemove(current).then((err) => { setMsg(err); if (err === null) setCurrent(""); })}>Remove PIN</Button>
       </div>
-      {msg && <p role="alert" className="text-xs text-danger">{msg}</p>}
-    </section>
+      {msg && <p role="alert" className="mt-3 text-xs text-danger">{msg}</p>}
+    </Panel>
   );
 }
 
 export function BackupWarning() {
-  return (
-    <p role="note" className="rounded-md border border-[var(--warning)] bg-warning px-3 py-2 text-xs text-warning">
-      Keep your backup passphrase somewhere safe. It is never stored, and a backup cannot be opened without it. We cannot recover it for you.
-    </p>
-  );
-}
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="space-y-3">
-      <h2 className="text-base font-semibold text-foreground">{title}</h2>
-      {children}
-    </section>
-  );
+  return <Notice role="note" icon={<TriangleAlert />}>Keep your backup passphrase somewhere safe. It is never stored, and a backup cannot be opened without it. We cannot recover it for you.</Notice>;
 }
 
 export function SettingsSection() {
@@ -90,34 +81,34 @@ export function SettingsSection() {
   const removePin = async (current: string) => { const r = await agentCall<unknown>("clear-pin", { current }); void refetch(); return r.ok ? null : r.error; };
   const hasPinControls = s.pinSet !== null && s.pinSet !== undefined;
   return (
-    <div className="space-y-8">
-      <Group title="Who can open this website">
-        {hasPinControls && <Pin key={String(s.pinSet)} pinSet={s.pinSet === true} onSave={savePin} />}
-        <LockNowView pinSet={s.pinSet} onLock={lock} />
-        {s.pinSet === true && s.remoteAccess?.on !== true && <RemovePinView onRemove={removePin} />}
-      </Group>
-      {s.remoteAccess && (
-        <Group title="Open it on your phone">
-          <RemoteAccessCard key={String(s.remoteAccess.on)} r={s.remoteAccess} pinSet={s.pinSet === true} call={async (name, body) => { const r = await agentCall<unknown>(name, body); void refetch(); return r.ok ? null : r.error; }} />
-        </Group>
-      )}
-      <Group title="Your data">
-        <Backup />
-        <BackupWarning />
-      </Group>
-      <Group title="This copy of TallySync">
+    <div className="grid items-start gap-4 xl:grid-cols-2 [&>*]:min-w-0">
+      <div className="space-y-4">
+        {hasPinControls && <Pin order={0} key={String(s.pinSet)} pinSet={s.pinSet === true} onSave={savePin} />}
+        <LockNowView order={1} pinSet={s.pinSet} onLock={lock} />
+        {s.pinSet === true && s.remoteAccess?.on !== true && <RemovePinView order={2} onRemove={removePin} />}
+        <Backup order={3}><BackupWarning /></Backup>
         {s.update ? <UpdatesBlock u={s.update} act={act} /> : null}
-        <AboutView version={s.update?.version} mode={s.update?.mode} layers={s.update?.layers} port={port} />
-      </Group>
+      </div>
+      <div className="space-y-4">
+        {s.remoteAccess && <RemoteAccessCard order={1} key={String(s.remoteAccess.on)} r={s.remoteAccess} pinSet={s.pinSet === true} call={async (name, body) => { const r = await agentCall<unknown>(name, body); void refetch(); return r.ok ? null : r.error; }} />}
+        <AboutView order={2} version={s.update?.version} mode={s.update?.mode} layers={s.update?.layers} port={port} />
+      </div>
     </div>
   );
 }
 
 function UpdatesBlock({ u, act }: { u: NonNullable<AgentSnapshot["update"]>; act: (n: string) => Promise<unknown> }) {
   return (
-    <div className="space-y-2">
-      {u.mode === "manual" && <p className="text-xs text-muted-foreground"><Chip tone="info">Manual updates</Chip> {u.components && u.components.kind !== "off" ? "New versions of the website and of sync are installed from here when you ask. A new version of the app itself has to be downloaded and installed by you." : "This copy does not update itself. When a new version is available, use Download update and install it yourself."}</p>}
-      <Updates u={u} act={act as never} />
-    </div>
+    <Updates
+      order={4}
+      u={u}
+      act={act as never}
+      note={u.mode === "manual" && (
+        <div className="mt-3 space-y-2 text-xs text-muted-foreground">
+          <Chip tone="info">Manual updates</Chip>
+          <p>{u.components && u.components.kind !== "off" ? "New versions of the website and of sync are installed from here when you ask. A new version of the app itself has to be downloaded and installed by you." : "This copy does not update itself. When a new version is available, use Download update and install it yourself."}</p>
+        </div>
+      )}
+    />
   );
 }
