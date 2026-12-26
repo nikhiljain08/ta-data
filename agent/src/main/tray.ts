@@ -1,6 +1,6 @@
-import { Menu, Tray, nativeImage } from "electron";
+import { Menu, Tray, nativeImage, type NativeImage } from "electron";
 import type { AgentState } from "./controller";
-import { TRAY_ICON_DATA_URL } from "./tray-icon";
+import { TRAY_ICONS } from "./tray-icon";
 
 /** What the tray needs from the Controller. */
 export interface TrayControl {
@@ -20,8 +20,15 @@ const LABEL: Record<AgentState, string> = {
   "tally-busy": "Tally busy",
 };
 
+/** One image with a drawing per display scale, so Windows never has to shrink or stretch the icon. */
+export function trayImage(): NativeImage {
+  const image = nativeImage.createEmpty();
+  for (const i of TRAY_ICONS) image.addRepresentation({ scaleFactor: i.scale, width: i.size, height: i.size, dataURL: i.dataUrl });
+  return image;
+}
+
 export function createTray(ctl: TrayControl, openDashboard: () => void, quit: () => void): Tray {
-  const tray = new Tray(nativeImage.createFromDataURL(TRAY_ICON_DATA_URL));
+  const tray = new Tray(trayImage());
   const refresh = (): void => {
     const paused = ctl.state === "paused";
     tray.setToolTip(`TallySync: ${LABEL[ctl.state]}`);

@@ -109,7 +109,7 @@ describe("compiled main loads", () => {
       const fake = {
         app: { getVersion: () => "0.0.0", requestSingleInstanceLock: () => true, quit: noop, exit: (c) => events.push("exit" + c), on: noop,
                getPath: () => process.env.USER_DATA, whenReady: () => Promise.resolve(), isPackaged: false, setLoginItemSettings: noop },
-        BrowserWindow: Win, ipcMain: { handle: noop }, Menu: { buildFromTemplate: () => ({}) }, Tray, nativeImage: { createEmpty: () => ({}), createFromDataURL: (u) => { if (!String(u).startsWith("data:image/png;base64,")) throw new Error("bad tray icon"); return {}; } },
+        BrowserWindow: Win, ipcMain: { handle: noop }, Menu: { buildFromTemplate: () => ({}) }, Tray, nativeImage: { createEmpty: () => ({ addRepresentation: (r) => { if (!String(r.dataURL).startsWith("data:image/png;base64,")) throw new Error("bad tray icon"); } }), createFromDataURL: () => ({}) },
         shell: { openExternal: () => Promise.resolve() }, dialog: { showErrorBox: (t, m) => events.push("dialog:" + m) },
         // Fake DPAPI, async API only: any use of the deprecated sync calls fails the run.
         safeStorage: {
