@@ -115,5 +115,10 @@ First real try, check: the phone opens; Import is not in its menu; Sign out on t
 - Code: `agent/src/import/` (tests `cd agent && npx vitest run test/import`), page `web/src/app/(app)/import`, views `web/src/components/import/`. Trial: `docs/import-trial.md`. Spec, screens, plan (first, separate-app version): `docs/superpowers/`.
 - 2026-12-22 review fixes: preview id per tab; unclear replies are `unknown`; aliases, broken cells, date cells, commas, repeated numbers, numbering methods, amount FETCH.
 
+## Website look
+- 2026-12-26: D94 screens outside the website pages restyled; rail clipping fixed. Checked with the mock agent (`npm --prefix agent run mock`; `mock:data` rewrites the mock data files) and agent web tests (38/38).
+- 2026-12-26: Next.js 16.5.3 (D95): `next build` passes; dashboard, vouchers and a voucher page load on the mock agent's production build (`MOCK_PROD=1`) with no console errors.
+
 ## Packaging
 - 2026-12-26: website `node_modules` now shipped in the installer (D92); unsigned 0.1.0 built with `publish:local --no-publish`, installed and opened on Windows.
+- 2026-12-26: published unsigned 0.1.0 to `tallysync-downloads` (D93) with `publish:local -- --version 0.1.0 --unsigned`; release service then told by the owner; `check-update` offers runtime 0.1.0.
