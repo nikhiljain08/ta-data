@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { startWebServer, type WebServer } from "../src/main/web/server";
+import { FAVICON_ICO_BASE64, FAVICON_SVG } from "../src/main/web/favicon";
 import type { QueryApi } from "../src/main/query/types";
 import { QueryInputError } from "../src/main/query/validate";
 import type { AgentApi } from "../src/main/agent-api";
@@ -108,6 +109,26 @@ describe("sign-in", () => {
     expect((await call(s.port, { path: "/?c=nope" })).status).toBe(401);
     expect((await call(s.port, { headers: { Cookie: "ts_session=wrong" } })).status).toBe(401);
     expect((await post(s.port, "companies", "ts_session=wrong")).status).toBe(401);
+  });
+});
+
+describe("favicon", () => {
+  it("is served before the sign-in, and only to this computer's own names", async () => {
+    const s = await boot();
+    const svg = await call(s.port, { path: "/favicon.svg" });
+    expect(svg.status).toBe(200);
+    expect(svg.headers["content-type"]).toBe("image/svg+xml");
+    expect(svg.body).toContain("<svg");
+    const ico = await call(s.port, { path: "/favicon.ico" });
+    expect(ico.status).toBe(200);
+    expect(ico.headers["content-type"]).toBe("image/x-icon");
+    expect((await call(s.port, { path: "/favicon.ico", host: "evil.example:80" })).status).toBe(403);
+    expect((await call(s.port, { method: "POST", path: "/favicon.ico" })).status).toBe(401);
+  });
+  it("is the same as the website's, made by web/scripts/make-favicon.mjs", () => {
+    const web = join(__dirname, "../../web/src/app");
+    expect(FAVICON_SVG).toBe(readFileSync(join(web, "icon.svg"), "utf8").trim());
+    expect(Buffer.from(FAVICON_ICO_BASE64, "base64").equals(readFileSync(join(web, "favicon.ico")))).toBe(true);
   });
 });
 

@@ -43,6 +43,7 @@ export interface WebServer {
 
 class ActionInputError extends Error {}
 
+import { FAVICON_ICO_BASE64, FAVICON_SVG } from "./favicon";
 import { isValidPin, type PinStore } from "./pin";
 import { cameThroughProxy, cleanHost, deviceName, REMOTE_COOKIE, REMOTE_PIN_MIN, tailscaleLogin, type RemoteDevice, type RemoteStore } from "./remote";
 
@@ -52,6 +53,7 @@ type Visitor = { remote: false } | { remote: true; login: string; device: Remote
 const REMOTE_ACTIONS = new Set(["sync-now", "retry"]);
 
 const COOKIE = "ts_session";
+const FAVICON_ICO = Buffer.from(FAVICON_ICO_BASE64, "base64");
 const CODE_TTL_MS = 60_000;
 const BODY_MAX = 64 * 1024;
 const SECURITY_HEADERS = {
@@ -102,7 +104,7 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
   // The look of the website (D89): white page, one tinted panel, pill controls, ink button. Plain CSS: this page is drawn before the website runs.
   const PAGE_CSS = ":root{color-scheme:light dark;--bg:#fff;--fg:#12162b;--card:#f4f5fb;--surface:#fff;--line:#d5d9e8;--muted:#5c627a;--ink:#12162b;--ink-fg:#fff;--iris:#4b43db;--danger:#a81d2e;--danger-bg:#fbe1e4}@media (prefers-color-scheme:dark){:root{--bg:#0c0f1d;--fg:#f1f2fa;--card:#161a2e;--surface:#222741;--line:#323960;--muted:#a9afc7;--ink:#f1f2fa;--ink-fg:#12162b;--iris:#a6a1ff;--danger:#ffb3bc;--danger-bg:#4a1c25}}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font:15px/1.5 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--fg)}main{width:100%;max-width:24rem;background:var(--card);border-radius:1.75rem;padding:2rem}.mark{display:flex;align-items:center;gap:.6rem;font-weight:800;font-size:1.05rem;letter-spacing:-.01em;margin-bottom:1.5rem}.mark svg{width:2rem;height:2rem}h1{font-size:1.6rem;line-height:1.2;font-weight:800;letter-spacing:-.02em;margin:0 0 .35rem}p{margin:0 0 1rem}.lead{color:var(--muted)}label{display:grid;gap:.4rem;margin:1.25rem 0 1rem;font-size:.85rem;font-weight:600}input{font:inherit;font-size:1.1rem;letter-spacing:.3em;width:100%;height:3rem;padding:0 1.1rem;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;outline:none}input:focus-visible{border-color:var(--iris);box-shadow:0 0 0 3px color-mix(in srgb,var(--iris) 25%,transparent)}button{font:inherit;font-weight:700;width:100%;height:3rem;border:0;border-radius:999px;background:var(--ink);color:var(--ink-fg);cursor:pointer}button:hover{opacity:.88}button:focus-visible{outline:3px solid var(--iris);outline-offset:2px}.error{background:var(--danger-bg);color:var(--danger);border-radius:1rem;padding:.6rem .9rem;font-size:.9rem;font-weight:600}.hint{color:var(--muted);font-size:.85rem;margin:1.25rem 0 0}b{font-weight:700}";
   const MARK = '<div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v12"/><path d="M17.196 9 6.804 15"/><path d="m6.804 9 10.392 6"/></svg>TallySync</div>';
-  const page = (body: string): string => `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TallySync</title><style>${PAGE_CSS}</style><body><main>${MARK}${body}</main></body></html>`;
+  const page = (body: string): string => `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TallySync</title><link rel=icon href="/favicon.svg" type="image/svg+xml"><link rel=icon href="/favicon.ico" sizes="16x16 32x32 48x48"><style>${PAGE_CSS}</style><body><main>${MARK}${body}</main></body></html>`;
   const loginHtml = (note = "", remote = false): string =>
     page(`<h1>Welcome back</h1><p class="lead">Enter your PIN to open the dashboard.</p>${note === "" ? "" : `<p role="alert" class="error">${note}</p>`}<form method="post" action="/login"><label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" minlength="4" maxlength="12" autofocus required></label><button type="submit">Open</button></form><p class="hint">${remote ? "This is the PIN of TallySync on your computer. Forgot it? Change it there." : "Forgot it? Use <b>Open dashboard</b> from the TallySync tray icon, then set a new PIN in Settings."}</p>`);
   // A form post sends "Origin: null" under Referrer-Policy no-referrer, so the sign-in page needs same-origin to pass the Origin check below.
@@ -305,6 +307,11 @@ export async function startWebServer(o: WebServerOptions): Promise<WebServer> {
     if (v === null) return text(res, 403, "Forbidden");
     const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
     const code = url.searchParams.get("c");
+    // The icon is the same for everyone and says nothing, so it is served before the sign-in (the PIN page shows it too).
+    if ((req.method === "GET" || req.method === "HEAD") && (url.pathname === "/favicon.svg" || url.pathname === "/favicon.ico")) {
+      const svg = url.pathname === "/favicon.svg";
+      return send(res, 200, svg ? "image/svg+xml" : "image/x-icon", svg ? FAVICON_SVG : FAVICON_ICO, { "Cache-Control": "public, max-age=86400" });
+    }
     if (v.remote) {
       if (req.method === "POST" && url.pathname === "/login" && o.remote !== undefined) return originOk(req, v) ? remoteLogin(req, res, o.remote, v.login) : text(res, 403, "Forbidden");
       if (v.device === null) return signedOut(res, v);
