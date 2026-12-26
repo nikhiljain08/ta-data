@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tally Analytics",
-  description: "Modern analytics and data platform powered by Tally data",
+  title: "TallySync",
+  description: "Your TallyPrime books, read on this computer by TallySync.",
 };
 
 export default function RootLayout({
