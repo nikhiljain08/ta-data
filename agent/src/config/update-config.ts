@@ -108,7 +108,7 @@ export interface TrustedKey {
  * Make the pair with `release-service/scripts/publish.mjs keygen` on the developer's own computer and add only the public half here.
  * Empty = updates stay off until a key is added.
  */
-export const SHIPPED_KEYS: TrustedKey[] = [];
+export const SHIPPED_KEYS: TrustedKey[] = [{ id: "tallysync-1", key: "KnopdEHxk+m6TPtiOyv72X9NT14k6iJbuLyWtQVE1ko=" }];
 
 /** SHIPPED_KEYS, or `trust.publicKeys` in config.json, or TALLYSYNC_TRUST_KEYS as JSON; the last one set wins. */
 export function loadTrustedKeys(fileText: string | null, env: Record<string, string | undefined>): TrustedKey[] {
