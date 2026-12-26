@@ -116,46 +116,169 @@ namespace TallySync.Setup
             catch (FormatException) { return new byte[0]; }
         }
 
-        /// <summary>Downloads into <paramref name="file"/> and checks size and hash. A broken connection goes on from where it stopped.</summary>
+        // One connection to GitHub's file servers is often slow while several together are not, so the file comes in parts.
+        private const int Parts = 4;
+        // A smaller part is not worth its own connection.
+        private const long MinPart = 256 * 1024;
+        private static readonly TimeSpan ReportEvery = TimeSpan.FromMilliseconds(200);
+        private static readonly Regex ContentRange = new Regex(@"\Abytes ([0-9]+)-([0-9]+)/([0-9]+|\*)\z");
+
+        static Releases()
+        {
+            // .NET opens only two connections to one server unless told otherwise, which would cap the parts at two.
+            if (ServicePointManager.DefaultConnectionLimit < Parts + 1) ServicePointManager.DefaultConnectionLimit = Parts + 1;
+        }
+
+        /// <summary>One byte range of the file. <c>At</c> is the next byte to fetch, <c>To</c> the last one. A whole part is the file in one piece.</summary>
+        private sealed class Part
+        {
+            public long From, To, At;
+            public bool Whole;
+            public Exception Error;
+        }
+
+        /// <summary>What the parts of one download share.</summary>
+        private sealed class Job
+        {
+            public string Url;
+            public Release Release;
+            public FileStream File;
+            public Action<long> Progress;
+            public Func<bool> Cancelled;
+            public readonly object Lock = new object();
+            public long Done;
+            public DateTime Reported = DateTime.MinValue;
+            public volatile bool Stop;
+            public bool Stopping() { return Stop || Cancelled(); }
+        }
+
+        /// <summary>Downloads into <paramref name="file"/>, in parts at the same time when the server sends byte ranges, and checks size and hash. A broken part goes on from where it stopped.</summary>
         public static void Download(string url, Release release, FileStream file, Action<long> progress, Func<bool> cancelled)
         {
-            byte[] buffer = new byte[64 * 1024];
-            for (int attempt = 1; ; attempt++)
+            Job job = new Job { Url = url, Release = release, File = file, Progress = progress, Cancelled = cancelled };
+            int count = (int)Math.Min(Parts, Math.Max(1, release.Size / MinPart));
+            long each = release.Size / count;
+            Part[] parts = new Part[count];
+            for (int i = 0; i < count; i++)
+                parts[i] = new Part { From = i * each, At = i * each, To = i == count - 1 ? release.Size - 1 : (i + 1) * each - 1, Whole = count == 1 };
+            file.SetLength(0);
+            Thread[] others = new Thread[count - 1];
+            // The first answer shows whether the server sends ranges. Only then do the other parts start; if it does not, the first part becomes the whole file.
+            Action ranged = delegate
             {
-                try
+                file.SetLength(release.Size);
+                for (int i = 1; i < count; i++)
                 {
-                    HttpWebRequest r = Request(url);
-                    if (file.Length > 0) r.AddRange(file.Length);
-                    using (HttpWebResponse res = (HttpWebResponse)r.GetResponse())
-                    {
-                        if (res.StatusCode != HttpStatusCode.PartialContent) file.SetLength(0);
-                        file.Seek(0, SeekOrigin.End);
-                        using (Stream s = res.GetResponseStream())
-                        {
-                            int n;
-                            while ((n = s.Read(buffer, 0, buffer.Length)) > 0)
-                            {
-                                if (cancelled()) { r.Abort(); throw new OperationCanceledException(); }
-                                if (file.Length + n > release.Size) throw new SetupException("The download is not the expected file.");
-                                Save(file, buffer, n);
-                                progress(file.Length);
-                            }
-                        }
-                    }
-                    if (file.Length == release.Size) break;
+                    Part p = parts[i];
+                    others[i - 1] = new Thread(delegate() { Run(job, p, null); }) { IsBackground = true };
+                    others[i - 1].Start();
                 }
-                catch (WebException e)
-                {
-                    HttpWebResponse res = e.Response as HttpWebResponse;
-                    if (res != null && res.StatusCode == HttpStatusCode.NotFound) throw new SetupException("The download is not available right now. Please try again later.");
-                    if (cancelled()) throw new OperationCanceledException();
-                }
-                catch (IOException) { if (cancelled()) throw new OperationCanceledException(); }
-                if (attempt == Attempts) throw new SetupException("The download was interrupted. Check the internet connection and try again.");
-                for (int i = 0; i < attempt * 10; i++) { if (cancelled()) throw new OperationCanceledException(); Thread.Sleep(100); }
-            }
+            };
+            Run(job, parts[0], count > 1 ? ranged : null);
+            foreach (Thread t in others) if (t != null) t.Join();
+            Exception error = null;
+            foreach (Part p in parts) if (error == null && p.Error is SetupException) error = p.Error;
+            foreach (Part p in parts) if (error == null && p.Error != null) error = p.Error;
+            if (error != null) throw error;
+            progress(release.Size);
             file.Flush();
             CheckHash(file, release);
+        }
+
+        /// <summary>Fetches one part, trying again where it stopped. Any problem is kept in the part and stops the other parts.</summary>
+        private static void Run(Job job, Part part, Action ranged)
+        {
+            byte[] buffer = new byte[64 * 1024];
+            try
+            {
+                for (int attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        HttpWebRequest r = Request(job.Url);
+                        if (!part.Whole || part.At > 0) r.AddRange(part.At, part.To);
+                        using (HttpWebResponse res = (HttpWebResponse)r.GetResponse())
+                        {
+                            if (res.StatusCode == HttpStatusCode.PartialContent)
+                            {
+                                if (!Answers(res.Headers[HttpResponseHeader.ContentRange], part, job.Release.Size)) throw new SetupException("The download is not the expected file.");
+                                if (ranged != null) { ranged(); ranged = null; }
+                            }
+                            else if (part.Whole || ranged != null)
+                            {
+                                ranged = null;
+                                Restart(job, part);
+                            }
+                            // A part that suddenly gets the whole file is tried again; the server may only have stumbled.
+                            else throw new IOException("A range was not sent.");
+                            using (Stream s = res.GetResponseStream())
+                            {
+                                int n;
+                                while ((n = s.Read(buffer, 0, buffer.Length)) > 0)
+                                {
+                                    if (job.Stopping()) { r.Abort(); throw new OperationCanceledException(); }
+                                    if (part.At + n > part.To + 1) throw new SetupException("The download is not the expected file.");
+                                    Write(job, part, buffer, n);
+                                }
+                            }
+                        }
+                        if (part.At == part.To + 1) return;
+                    }
+                    catch (WebException e)
+                    {
+                        HttpWebResponse res = e.Response as HttpWebResponse;
+                        if (res != null && res.StatusCode == HttpStatusCode.NotFound) throw new SetupException("The download is not available right now. Please try again later.");
+                        if (job.Stopping()) throw new OperationCanceledException();
+                    }
+                    catch (IOException) { if (job.Stopping()) throw new OperationCanceledException(); }
+                    if (attempt == Attempts) throw new SetupException("The download was interrupted. Check the internet connection and try again.");
+                    for (int i = 0; i < attempt * 10; i++) { if (job.Stopping()) throw new OperationCanceledException(); Thread.Sleep(100); }
+                }
+            }
+            catch (Exception e)
+            {
+                part.Error = e;
+                job.Stop = true;
+            }
+        }
+
+        /// <summary>Whether a Content-Range answer starts exactly where the part goes on, stays inside it and belongs to a file of the expected size.</summary>
+        private static bool Answers(string header, Part part, long size)
+        {
+            Match m = ContentRange.Match(header ?? "");
+            long from, to, total;
+            if (!m.Success || !long.TryParse(m.Groups[1].Value, out from) || !long.TryParse(m.Groups[2].Value, out to)) return false;
+            if (m.Groups[3].Value != "*" && (!long.TryParse(m.Groups[3].Value, out total) || total != size)) return false;
+            return from == part.At && to >= from && to <= part.To;
+        }
+
+        /// <summary>The server sent the whole file: this part becomes the whole download, from the first byte.</summary>
+        private static void Restart(Job job, Part part)
+        {
+            lock (job.Lock)
+            {
+                job.Done -= part.At - part.From;
+                part.Whole = true;
+                part.From = part.At = 0;
+                part.To = job.Release.Size - 1;
+                job.File.SetLength(0);
+            }
+        }
+
+        private static void Write(Job job, Part part, byte[] buffer, int n)
+        {
+            long report = -1;
+            lock (job.Lock)
+            {
+                job.File.Seek(part.At, SeekOrigin.Begin);
+                Save(job.File, buffer, n);
+                part.At += n;
+                job.Done += n;
+                // Telling the window about every 64 KB queues more updates than it can draw, and the shown number falls behind.
+                DateTime now = DateTime.UtcNow;
+                if (now - job.Reported >= ReportEvery) { job.Reported = now; report = job.Done; }
+            }
+            if (report >= 0) job.Progress(report);
         }
 
         public static void CheckHash(FileStream file, Release release)
