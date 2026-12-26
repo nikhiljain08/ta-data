@@ -114,3 +114,6 @@ First real try, check: the phone opens; Import is not in its menu; Sign out on t
 ## Excel importer
 - Code: `agent/src/import/` (tests `cd agent && npx vitest run test/import`), page `web/src/app/(app)/import`, views `web/src/components/import/`. Trial: `docs/import-trial.md`. Spec, screens, plan (first, separate-app version): `docs/superpowers/`.
 - 2026-12-22 review fixes: preview id per tab; unclear replies are `unknown`; aliases, broken cells, date cells, commas, repeated numbers, numbering methods, amount FETCH.
+
+## Packaging
+- 2026-12-26: website `node_modules` now shipped in the installer (D92); unsigned 0.1.0 built with `publish:local --no-publish`, installed and opened on Windows.

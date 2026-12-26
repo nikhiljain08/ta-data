@@ -176,3 +176,6 @@ See `WORKFLOW.md` (commands). Tests per CLAUDE.md snapshot: 262 passing (not re-
 ## Excel importer (Dec 2026)
 - D81/D83: Rule 0 has one exception, the Excel import. It is the website page Import (`web/src/app/(app)/import`), served by the agent (`agent/src/import/`, `/api/import/*`). The separate `importer/` app is gone. Tested only against a fake Tally; final review findings all fixed. Real-Tally trial (`docs/import-trial.md`) NOT done; dummy company only until it passes. Import XML tags, `LanguageName` alias read and voucher amount FETCH are unverified on TallyPrime 7.
 - `agent/src/tally/guard.ts` still blocks all writes; the importer must not change it.
+
+## Packaging (Dec 2026)
+- D92: installed builds lacked the website's `node_modules` (dashboard stuck on "starting"); fixed in `agent/electron-builder.yml`. First Windows install-and-run check passed 2026-12-26 (unsigned 0.1.0, dashboard loads, data kept). Install agent deps with `npm ci --ignore-scripts` + `node node_modules\electron\install.js` (no Windows SDK here). A stale `web/.next/dev/types` breaks `next build`: delete `web/.next`.

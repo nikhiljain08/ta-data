@@ -21,6 +21,13 @@ files:
 extraResources:
   - from: dist/web-app
     to: web-app
+  # electron-builder always drops a node_modules folder at the top of a copied folder, so the standalone server's
+  # own dependencies are copied as a folder of their own; nested node_modules inside them are named to keep them.
+  - from: dist/web-app/node_modules
+    to: web-app/node_modules
+    filter:
+      - "**/*"
+      - "**/node_modules/**"
 npmRebuild: false
 # A .node file cannot load from inside the asar.
 asarUnpack:
