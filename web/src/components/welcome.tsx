@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Asterisk } from "lucide-react";
 import { useDashboard } from "@/hooks/use-tally-data";
@@ -15,6 +14,7 @@ import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { StepPills } from "@/components/ui/step-pills";
+import { useIsClient, useStoredValue } from "@/hooks/use-stored-value";
 
 const STEPS = ["Welcome", "Sign-in PIN", "Connect Tally", "Companies", "First sync", "Done"] as const;
 
@@ -23,19 +23,17 @@ export function Welcome() {
   const router = useRouter();
   const { data: s, error, refetch } = useAgentState();
   const { act } = useAct();
-  const [welcomed, setWelcomed] = useState(false);
-  const [pinSkipped, setPinSkipped] = useState(false);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    setWelcomed(sessionStorage.getItem("ts-welcomed") === "1");
-    setPinSkipped(localStorage.getItem(PIN_SKIPPED_KEY) === "1");
-    setReady(true);
-  }, []);
+  const [welcomedValue, setWelcomed] = useStoredValue("session", "ts-welcomed");
+  const [pinSkippedValue, setPinSkipped] = useStoredValue("local", PIN_SKIPPED_KEY);
+  const welcomed = welcomedValue === "1";
+  const pinSkipped = pinSkippedValue === "1";
+  const [, setWizard] = useStoredValue("local", WIZARD_KEY);
+  const ready = useIsClient();
   if (!ready) return null;
   if (!s) return <Shell step={0}>{error ? <Notice tone="danger" role="alert">{error.message}</Notice> : <p className="text-sm text-muted-foreground">Checking TallySync…</p>}</Shell>;
 
   const syncing = stillReading(s.progress);
-  const finish = () => { localStorage.removeItem(WIZARD_KEY); router.replace("/"); };
+  const finish = () => { setWizard(null); router.replace("/"); };
 
   if (!welcomed) {
     return (
@@ -43,7 +41,7 @@ export function Welcome() {
         <Panel order={0} className="p-6">
           <p className="max-w-2xl text-sm leading-relaxed text-foreground">TallySync reads your accounts from TallyPrime on this computer and keeps them up to date here. Syncing only reads. Tally changes only when you import from Excel and confirm. Setup takes about a minute.</p>
           <div className="my-5"><StepList steps={["Set a PIN that protects this website", "Connect to Tally", "Choose which companies to sync", "Watch the first sync"]} /></div>
-          <Button size="lg" onClick={() => { sessionStorage.setItem("ts-welcomed", "1"); setWelcomed(true); }}>Get started</Button>
+          <Button size="lg" onClick={() => setWelcomed("1")}>Get started</Button>
         </Panel>
       </Shell>
     );
@@ -52,7 +50,7 @@ export function Welcome() {
     return (
       <Shell step={1}>
         <Pin pinSet={false} onSave={async (pin, current) => { const r = await agentCall<unknown>("set-pin", { pin, current }); void refetch(); return r.ok ? null : r.error; }} />
-        <Button variant="ghost" className="h-auto min-h-10 whitespace-normal text-muted-foreground" onClick={() => { localStorage.setItem(PIN_SKIPPED_KEY, "1"); setPinSkipped(true); }}>Skip for now (a reminder stays on every page)</Button>
+        <Button variant="ghost" className="h-auto min-h-10 whitespace-normal text-muted-foreground" onClick={() => setPinSkipped("1")}>Skip for now (a reminder stays on every page)</Button>
       </Shell>
     );
   }

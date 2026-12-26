@@ -118,6 +118,7 @@ First real try, check: the phone opens; Import is not in its menu; Sign out on t
 ## Website look
 - 2026-12-26: D94 screens outside the website pages restyled; rail clipping fixed. Checked with the mock agent (`npm --prefix agent run mock`; `mock:data` rewrites the mock data files) and agent web tests (38/38).
 - 2026-12-26: Next.js 16.5.3 (D95): `next build` passes; dashboard, vouchers and a voucher page load on the mock agent's production build (`MOCK_PROD=1`) with no console errors.
+- 2026-12-26: D96 lint and tests green (website lint 0 errors / 4 warnings, website 320/320, agent 1286/1286); welcome flow checked on the mock agent: steps saved across a reload, dashboard keeps the PIN bar and does not jump to /welcome.
 
 ## Packaging
 - 2026-12-26: website `node_modules` now shipped in the installer (D92); unsigned 0.1.0 built with `publish:local --no-publish`, installed and opened on Windows.

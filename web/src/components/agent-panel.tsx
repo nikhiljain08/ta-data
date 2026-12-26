@@ -10,6 +10,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Td, Th, WhiteTable, WhiteTableHead } from "@/components/ui/white-table";
 import { cn } from "@/lib/utils";
+import { useStoredValue } from "@/hooks/use-stored-value";
 
 // The agent's own control API, same origin as this page (the cookie from the PIN sign-in rides along).
 type Reply<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -258,14 +259,13 @@ export function SetupBanner() {
   const router = useRouter();
   // Setup is done at the computer; a phone has nothing to choose there.
   const firstRun = !!s && s.selected === null && s.remote !== true;
-  const [flag, setFlag] = useState(false);
+  const [wizard, setWizard] = useStoredValue("local", WIZARD_KEY);
   useEffect(() => {
     if (!s) return;
-    if (firstRun) localStorage.setItem(WIZARD_KEY, "active");
-    else if (s.state !== "syncing") localStorage.removeItem(WIZARD_KEY);
-    setFlag(localStorage.getItem(WIZARD_KEY) === "active");
-  }, [s, firstRun, pathname]);
-  const goWelcome = firstRun || (flag && s?.state === "syncing");
+    if (firstRun) setWizard("active");
+    else if (s.state !== "syncing") setWizard(null);
+  }, [s, firstRun, setWizard]);
+  const goWelcome = firstRun || (wizard === "active" && s?.state === "syncing");
   useEffect(() => {
     if (goWelcome && !pathname.startsWith("/welcome")) router.replace("/welcome");
   }, [goWelcome, pathname, router]);
