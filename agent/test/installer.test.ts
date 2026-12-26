@@ -148,6 +148,44 @@ describe.skipIf(compiler() === null && process.platform !== "win32")("the compil
     expect(ranges).toHaveLength(2);
     expect(ranges[1]).toMatch(/^bytes=[1-9]/);
   }, 20_000);
+  it("downloads in parts at the same time when the server sends ranges, and a broken part goes on alone", async () => {
+    const ranges: string[] = [];
+    let open = 0, most = 0, broke = false;
+    handler = (q, s) => {
+      if (q.url === "/r") return void s.writeHead(302, { Location: "/real" }).end();
+      const m = /^bytes=(\d+)-(\d+)$/.exec(q.headers.range ?? "");
+      if (!m) return void s.end(big);
+      ranges.push(m[0]);
+      const from = Number(m[1]), to = Number(m[2]);
+      open++;
+      most = Math.max(most, open);
+      s.on("close", () => open--);
+      s.writeHead(206, { "Content-Length": to - from + 1, "Content-Range": `bytes ${from}-${to}/${big.length}` });
+      s.flushHeaders();
+      if (from > 0 && !broke) {
+        broke = true;
+        return void s.write(big.subarray(from, from + 50_000), () => setTimeout(() => s.destroy(), 100));
+      }
+      // Held open a little, so the parts overlap.
+      setTimeout(() => s.end(big.subarray(from, to + 1)), 300);
+    };
+    expect(await ask("download", `${base}/r`, sha(big), String(big.length))).toBe("saved 700000");
+    // 700 000 bytes make two parts of 350 000.
+    expect(most).toBe(2);
+    expect(ranges).toEqual(["bytes=0-349999", "bytes=350000-699999", "bytes=400000-699999"]);
+  }, 20_000);
+  it("refuses a range answer for another place or another file", async () => {
+    handler = (q, s) => {
+      const from = Number(/bytes=(\d+)-/.exec(q.headers.range ?? "")?.[1] ?? 0);
+      s.writeHead(206, { "Content-Range": `bytes ${from + 1}-${big.length - 1}/${big.length}` }).end(big.subarray(from + 1));
+    };
+    expect(await ask("download", `${base}/r`, sha(big), String(big.length))).toMatch(/not the expected file/);
+    handler = (q, s) => {
+      const from = Number(/bytes=(\d+)-/.exec(q.headers.range ?? "")?.[1] ?? 0);
+      s.writeHead(206, { "Content-Range": `bytes ${from}-${big.length - 1}/${big.length + 1}` }).end(big.subarray(from));
+    };
+    expect(await ask("download", `${base}/r`, sha(big), String(big.length))).toMatch(/not the expected file/);
+  }, 20_000);
   it("refuses a changed, a longer and a missing file, and stops when asked", async () => {
     handler = (_q, s) => s.end(big);
     expect(await ask("download", `${base}/r`, sha(app), String(big.length))).toMatch(/damaged or not the expected/);

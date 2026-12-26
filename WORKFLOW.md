@@ -124,3 +124,4 @@ First real try, check: the phone opens; Import is not in its menu; Sign out on t
 ## Packaging
 - 2026-12-26: website `node_modules` now shipped in the installer (D92); unsigned 0.1.0 built with `publish:local --no-publish`, installed and opened on Windows.
 - 2026-12-26: published unsigned 0.1.0 to `tallysync-downloads` (D93) with `publish:local -- --version 0.1.0 --unsigned`; release service then told by the owner; `check-update` offers runtime 0.1.0.
+- 2026-12-26: small installer downloads in parallel parts (D98); `npx vitest run test/installer.test.ts` 14/14 on Windows, real 122 MB download 6.1 MB/s.
