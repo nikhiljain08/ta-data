@@ -98,8 +98,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
 
-          <nav aria-label="Main" className="-mx-2 my-3 flex min-h-0 flex-1 flex-col justify-center overflow-y-auto overflow-x-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {/* my-auto, not centring: a menu taller than the window must still scroll to its first entry. */}
+          <nav aria-label="Main" className="-mx-4 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-4 pb-6 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* my-auto, not justify-center: a centred menu taller than the window spills past the top, under the logo, where it cannot be scrolled to.
+                The padding is room for the picked entry's glow, which the scroll box would otherwise cut. */}
             <div className="my-auto space-y-3.5">
               {NAV.map((group) => (
                 <ul key={group[0]!.href} className="space-y-1.5">
