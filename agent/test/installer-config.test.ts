@@ -22,8 +22,12 @@ describe("installer is per-user and stays in the app's own folder", () => {
   });
   it("no custom NSIS script, include file or extra resource that could write elsewhere", () => {
     for (const k of ["script", "include", "warningsAsErrors"]) if (k !== "warningsAsErrors") expect(cfg["nsis"][k]).toBeUndefined();
-    // The one extra resource is the built website app, copied into the app's own resources folder (D66).
-    expect(cfg["extraResources"]).toEqual([{ from: "dist/web-app", to: "web-app" }]);
+    // The built website app, copied into the app's own resources folder (D66), and its node_modules as a second copy
+    // because electron-builder drops node_modules from the first (D92). Both land under web-app.
+    expect(cfg["extraResources"]).toEqual([
+      { from: "dist/web-app", to: "web-app" },
+      { from: "dist/web-app/node_modules", to: "web-app/node_modules", filter: ["**/*", "**/node_modules/**"] },
+    ]);
     expect(cfg["extraFiles"]).toBeUndefined();
   });
   it("no absolute or parent path anywhere in the config", () => {

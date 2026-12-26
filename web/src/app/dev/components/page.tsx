@@ -11,6 +11,8 @@ const KINDS: StateKind[] = ["loading", "empty", "never-synced", "syncing", "stal
 
 export default function ComponentPreview() {
   if (process.env.NODE_ENV === "production") notFound();
+  // A server component drawn once per request, never re-rendered; Freshness measures against the real clock, so a fixed time would show every sample as days old.
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const ago = (h: number) => new Date(now - h * 3_600_000).toISOString();
   return (
