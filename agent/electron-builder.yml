@@ -35,6 +35,8 @@ asarUnpack:
 win:
   target:
     - nsis
+  # The app's .exe, the installer and uninstaller, the Start menu shortcut and the taskbar. Made by web/scripts/make-favicon.mjs.
+  icon: assets/icon.ico
   # Never ask for admin: the agent needs no rights outside the user's own profile.
   requestedExecutionLevel: asInvoker
   # electron-updater rejects an update whose signature or publisher does not match.

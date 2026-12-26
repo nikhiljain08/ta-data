@@ -16,7 +16,7 @@ const app = {
   relaunch: () => { events.push("relaunch"); }, exit: (c) => { say({ exit: c, events }); process.exit(c); },
 };
 const fake = {
-  app, Menu: { buildFromTemplate: () => ({}) }, Tray, nativeImage: { createFromDataURL: () => ({}) },
+  app, Menu: { buildFromTemplate: () => ({}) }, Tray, nativeImage: { createEmpty: () => ({ addRepresentation: () => {} }), createFromDataURL: () => ({}) },
   shell: { openExternal: async (url) => { say({ open: url }); } }, dialog: { showErrorBox: (_t, m) => say({ dialog: m }) },
   safeStorage: { isAsyncEncryptionAvailable: async () => true, encryptStringAsync: async (s) => xor(s), decryptStringAsync: async (b) => ({ result: xor(b).toString("utf8"), shouldReEncrypt: false }) },
 };

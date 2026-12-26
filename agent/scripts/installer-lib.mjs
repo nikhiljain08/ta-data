@@ -97,7 +97,7 @@ export function compile(config, out, { sources = ["Ed25519.cs", "Release.cs", "S
     const args = ["-nologo", "-optimize+", "-warnaserror+", `-target:${target}`, "-platform:anycpu", `-out:${out}`, ...REFS.map((r) => `-r:${r}`)];
     // The compiler that comes with Windows knows C# 5 only; hold mcs to the same.
     if (process.platform !== "win32") args.push("-langversion:5");
-    if (target === "winexe") args.push(`-win32manifest:${join(AGENT, "installer/app.manifest")}`);
+    if (target === "winexe") args.push(`-win32manifest:${join(AGENT, "installer/app.manifest")}`, `-win32icon:${join(AGENT, "assets/icon.ico")}`);
     execFileSync(bin, [...args, cfg, ...sources], { stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
   } catch (e) {
     throw new Error(`The installer could not be compiled:\n${e.stdout ?? ""}${e.stderr ?? e.message}`);

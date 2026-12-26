@@ -120,6 +120,7 @@ First real try, check: the phone opens; Import is not in its menu; Sign out on t
 - 2026-12-26: Next.js 16.5.3 (D95): `next build` passes; dashboard, vouchers and a voucher page load on the mock agent's production build (`MOCK_PROD=1`) with no console errors.
 - 2026-12-26: D96 lint and tests green (website lint 0 errors / 4 warnings, website 320/320, agent 1286/1286); welcome flow checked on the mock agent: steps saved across a reload, dashboard keeps the PIN bar and does not jump to /welcome.
 - 2026-12-26: D97 favicon; agent web tests 40/40; on the mock agent the website links `/w/favicon.ico` and `/w/icon.svg`, the agent serves `/favicon.ico` and `/favicon.svg`, all 200; readable at 16 and 32 px on light and dark.
+- 2026-12-26: D98 tray and Windows icons. Real Electron loads the tray image (16 px, scales 1/1.5/2); icon pulled back out of `TallySync Agent.exe` (electron-builder `--dir`), `TallySyncAgentSetup.exe` (NSIS, `--prepackaged`) and the small `TallySyncSetup.exe`: all the new mark. Fake electrons in `build.test.ts` and `fixtures/fake-electron.cjs` now have `createEmpty`/`addRepresentation`. Agent suite 1288/1289 twice, a different load-sensitive test each time (`components-install`, `tally-monitor`); both pass alone.
 
 ## Packaging
 - 2026-12-26: website `node_modules` now shipped in the installer (D92); unsigned 0.1.0 built with `publish:local --no-publish`, installed and opened on Windows.
